@@ -1,3 +1,9 @@
+## [1.26.3](https://github.com/SkeLLLa/klopit/compare/v1.26.2...v1.26.3) (2026-12-14)
+
+### 🛠 Fixes
+
+* **deps:** bump the all-minor-patch group across 1 directory with 22 updates ([4966050](https://github.com/SkeLLLa/klopit/commit/496605080a665db8840e51a9bcbaad5a7945393a))
+
 ## [1.26.2](https://github.com/SkeLLLa/klopit/compare/v1.26.1...v1.26.2) (2026-11-01)
 
 ### 🛠 Fixes
