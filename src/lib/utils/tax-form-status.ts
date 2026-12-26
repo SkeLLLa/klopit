@@ -4,6 +4,7 @@ export interface IncompleteCounts {
   missingCostCount?: number | undefined;
   inconsistentCarryInCount?: number | undefined;
   unassignedOverlapCount?: number | undefined;
+  unmatchedShortCoverCount?: number | undefined;
 }
 
 /** True when the results must not be filed. Absent counts (old summaries) are 0. */
@@ -15,7 +16,8 @@ export function isTaxFormIncomplete(
     (counts.missingRateCount ?? 0) +
       (counts.missingCostCount ?? 0) +
       (counts.inconsistentCarryInCount ?? 0) +
-      (counts.unassignedOverlapCount ?? 0) >
+      (counts.unassignedOverlapCount ?? 0) +
+      (counts.unmatchedShortCoverCount ?? 0) >
     0
   );
 }

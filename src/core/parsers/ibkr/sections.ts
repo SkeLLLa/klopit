@@ -15,6 +15,7 @@ export const SUPPORTED_SECTIONS: ReadonlySet<string> = new Set([
   'Corporate Actions',
   'Mark-to-Market Performance Summary',
   'Interest',
+  'Borrow Fee Details',
   'Change in Dividend Accruals',
   // Read for the account id stamped on trades, carry-ins and corporate actions.
   'Account Information',

@@ -19,6 +19,7 @@ void describe('isTaxFormIncomplete', () => {
       'missingCostCount',
       'inconsistentCarryInCount',
       'unassignedOverlapCount',
+      'unmatchedShortCoverCount',
     ] as const) {
       assert.equal(isTaxFormIncomplete({ [key]: 1 }), true, key);
     }

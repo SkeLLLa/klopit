@@ -182,6 +182,8 @@ export interface TaxSummaryRecord {
   inconsistentCarryInCount?: number | undefined;
   /** See TaxSummary.unassignedOverlapCount. Absent on older summaries. */
   unassignedOverlapCount?: number | undefined;
+  /** See TaxSummary.unmatchedShortCoverCount. Absent on older summaries. */
+  unmatchedShortCoverCount?: number | undefined;
   pit38: Pit38Fields;
   pitZg: PitZgFields[];
   /**

@@ -288,6 +288,20 @@
                   quantity: String(warning.quantity),
                   date: formatDate(warning.before),
                 })}
+              {:else if warning.kind === 'short-cover-unmatched'}
+                {m.import_warning_short_cover_unmatched({
+                  symbol: warning.instrument,
+                  account: formatAccount(warning.account),
+                  quantity: String(warning.quantity),
+                  date: formatDate(warning.before),
+                })}
+              {:else if warning.kind === 'short-position-open'}
+                {m.import_warning_short_position_open({
+                  symbol: warning.instrument,
+                  account: formatAccount(warning.account),
+                  quantity: String(warning.quantity),
+                  date: formatDate(warning.openedAt),
+                })}
               {:else}
                 {m.import_warning_carry_in_cost_prorated({
                   symbol: warning.symbol,
