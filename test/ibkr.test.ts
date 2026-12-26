@@ -926,3 +926,108 @@ void describe('IBKR ADR detection', () => {
     assert.equal(r.warnings.length, 0);
   });
 });
+
+void describe('InteractiveBrokersParser: short sales and borrow fees', () => {
+  void it('parses the Trades Code column into positionEffect', () => {
+    const result = parseFixture('short-sale.csv');
+    assert.deepEqual(
+      result.trades.map((t) => [t.type, t.quantity, t.positionEffect]),
+      [
+        ['sell', 10, 'open'],
+        ['sell', 6, 'open'],
+        ['buy', 6, 'close'],
+        ['buy', 10, 'close'],
+      ],
+    );
+    assert.equal(result.trades[0].commission, 0.43129567);
+    assert.equal(result.trades[2].proceeds, 2307.6);
+  });
+
+  void it('parses Borrow Fee Details rows into transaction fees and drops totals', () => {
+    const result = parseFixture('short-sale.csv');
+    assert.deepEqual(
+      result.transactionFees.map((fee) => ({
+        symbol: fee.symbol,
+        isin: fee.isin,
+        currency: fee.currency,
+        date: [
+          fee.datetime.getFullYear(),
+          fee.datetime.getMonth() + 1,
+          fee.datetime.getDate(),
+        ],
+        amount: fee.amount,
+        description: fee.description,
+      })),
+      [
+        {
+          symbol: 'TSLA',
+          isin: 'US88160R1014',
+          currency: 'USD',
+          date: [2026, 6, 26],
+          amount: 0.07,
+          description: 'Borrow Fee',
+        },
+        {
+          symbol: 'TSLA',
+          isin: 'US88160R1014',
+          currency: 'USD',
+          date: [2026, 6, 29],
+          amount: 0.03,
+          description: 'Borrow Fee',
+        },
+        {
+          symbol: 'TSLA',
+          isin: 'US88160R1014',
+          currency: 'USD',
+          date: [2026, 7, 27],
+          amount: 0.04,
+          description: 'Borrow Fee',
+        },
+        {
+          symbol: 'TSLA',
+          isin: 'US88160R1014',
+          currency: 'USD',
+          date: [2026, 7, 28],
+          amount: 0.02,
+          description: 'Borrow Fee',
+        },
+      ],
+    );
+    assert.equal(result.warnings.length, 0);
+    assert.equal(result.skippedRows.length, 0);
+  });
+
+  void it('keeps non-negative borrow fee rows visible as skipped', () => {
+    const result = parseLines([
+      'Statement,Data,Period,"January 1, 2026 - December 31, 2026"',
+      'Borrow Fee Details,Header,Currency,Value Date,Symbol,Quantity,Price,Value,Fee Rate (%),Borrow Fee,Code',
+      'Borrow Fee Details,Data,USD,2026-06-26,TSLA,16,383,6128,0.4127,-0.07,Po',
+      'Borrow Fee Details,Data,USD,2026-06-27,TSLA,16,383,6128,0.4127,0.07,Re',
+      'Borrow Fee Details,Data,Total,,,,,,,-0.16,',
+    ]);
+    assert.equal(result.transactionFees.length, 1);
+    assert.equal(result.transactionFees[0].amount, 0.07);
+    assert.equal(result.skippedRows.length, 1);
+    assert.equal(result.skippedRows[0].kind, 'known-unsupported');
+    assert.equal(result.skippedRows[0].section, 'Borrow Fee Details');
+    assert.equal(result.skippedRows[0].description, 'Borrow Fee Re');
+  });
+
+  void it('reports a parse failure when Borrow Fee Details lacks required columns', () => {
+    const result = parseLines([
+      'Statement,Data,Period,"January 1, 2026 - December 31, 2026"',
+      'Borrow Fee Details,Header,Currency,Value Date,Symbol',
+      'Borrow Fee Details,Data,USD,2026-06-26,TSLA',
+    ]);
+    assert.equal(result.transactionFees.length, 0);
+    assert.ok(
+      result.warnings.some(
+        (w) =>
+          w.section === 'Borrow Fee Details' &&
+          w.message.includes('Borrow Fee'),
+      ),
+    );
+    assert.equal(result.skippedRows.length, 1);
+    assert.equal(result.skippedRows[0].kind, 'parse-failure');
+  });
+});

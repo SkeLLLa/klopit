@@ -275,6 +275,20 @@ If the queue is empty before all shares are consumed, the calculator does not st
 - **Shortfalls.** A sell larger than the account's holding no longer throws. The missing shares have cost 0 and the sell is flagged `costBasisMissing`. If another account held the instrument at that time the app shows `transfer-suggested` (move the shares from that account); otherwise `shortfall-add-carry-in` (a carry-in is missing). Nothing is moved automatically (the user adds a transfer). Warnings are aggregated per (account, instrument, kind) with summed quantities and the earliest date, and a donor's holding is offered only once. Once a queue has had a shortfall (in any period), every later sell from it is also flagged `costBasisMissing`, because its remaining lots are likely mis-ordered.
 - Each lot remembers its `acquiredAt` (buy date, or the carry-in placement date).
 
+#### Short sales (IBKR)
+
+IBKR's Trades `Code` column distinguishes opening (`O`) from closing (`C`, e.g. `C;P`) trades. An opening sell (negative quantity, code `O`) opens a **short lot** instead of being a shortfall; a closing buy (positive quantity, code `C`) covers open short lots FIFO. Per [art. 24 ust. 13–14 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/), income from a short sale is determined on the day the borrowed securities are returned or bought back:
+
+```
+proceedsPln = opening sell proceeds × opening sell's NBP rate   (art. 11a ust. 1)
+costPln     = cover price × cover's NBP rate
+            + cover commission × cover commission rate
+            + opening sell commission × opening commission rate (art. 11a ust. 2)
+gainLossPln = proceedsPln − costPln
+```
+
+The result is recorded on the **cover date** (the tax year in which the borrowed shares are returned), as a `sell` result with `short: true` and `openedAt` pointing at the opening sale. Covers consume short lots FIFO, matching IBKR's Realized P/L column. A stock split while short adjusts the open short lots with the same ratio as long lots. An open short at the end of the tax year records no result and raises a `short-position-open` warning. A closing buy with no opening short sale in the session is kept as a long lot, raises `short-cover-unmatched`, and makes the form a draft; import the earlier statement containing the opening sale into the same session (trades outside the tax year still feed the FIFO state). Mergers of open short positions are not remodelled. `Borrow Fee Details` rows are imported as transaction fees (description `Borrow Fee`), but are not deducted from capital gains.
+
 **Only sells within the tax period** are recorded as results. Buys and sells outside the period still affect the FIFO queue state (they are "processed through" to maintain correct lot ordering).
 
 **Example:**
@@ -810,11 +824,16 @@ When you download your Activity Statement from Interactive Brokers and import it
    - Currency and payment date
    - Only credit interest (positive amounts) — debit interest and purchase accrued interest are excluded
 
+7. **Borrow Fees**
+   - Stock-borrow charges from `Borrow Fee Details` (negative `Borrow Fee` postings)
+   - Currency, value date, symbol and amount, stored as transaction fees (description `Borrow Fee`)
+   - Not deducted from capital gains; non-negative reversal/credit rows are shown as skipped
+
 ### How import warnings work
 
 IBKR Activity Statements contain many section types. kloPIT now classifies every section header into four buckets:
 
-- **Supported** — parsed into app data (`Trades`, `Dividends`, `Withholding Tax`, `Corporate Actions`, `Interest` (credit interest), `Change in Dividend Accruals` (ADR fees), `Account Information` (account id), carry-in positions, statement year, symbol-to-ISIN mapping)
+- **Supported** — parsed into app data (`Trades`, `Dividends`, `Withholding Tax`, `Corporate Actions`, `Interest` (credit interest), `Borrow Fee Details` (transaction fees), `Change in Dividend Accruals` (ADR fees), `Account Information` (account id), carry-in positions, statement year, symbol-to-ISIN mapping)
 - **Ignorable** — safely skipped because they are statement metadata or redundant summaries
 - **Known unsupported** — not parsed yet, but shown to you explicitly
 - **Unknown** — unrecognized section names, also shown explicitly
@@ -1012,7 +1031,7 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 
 ### Current scope
 
-- ✅ Stock trades (capital gains)
+- ✅ Stock trades (capital gains), including IBKR short sales (open/cover FIFO)
 - ✅ Dividends (with foreign withholding)
 - ✅ Corporate actions (stock splits, mergers) and share transfers between accounts
 - ✅ Per-account FIFO and RSU/ESPP incentive regimes
@@ -1028,6 +1047,7 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 
 ### Known limitations
 
+- Short sales are recognized from IBKR's opening/closing `Code` column; other brokers' short trades and short positions carried in from a prior year are not yet supported (import the earlier statement into the session). Borrow fees are imported but not deducted from capital gains.
 - No automatic backup — data is local only. Export a backup (Settings → Backup) before clearing browser storage.
 - No password-protected sessions — anyone with access to your computer can see data
 - PIT-38(18) form fields only — changes annually
@@ -1113,6 +1133,7 @@ Key Polish tax law provisions used in kloPIT calculations:
 | Credit interest tax 19%               | Art. 30a ust. 1 pkt 3 ustawy o PIT       | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)             |
 | Foreign tax deduction cap             | Art. 30a ust. 9 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)             |
 | FIFO method                           | Art. 24 ust. 10 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)              |
+| Short sale income (return date)       | Art. 24 ust. 13–14 ustawy o PIT          | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)              |
 | Exchange rate conversion              | Art. 11a ust. 1 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)             |
 | Loss carry-forward (5 years)          | Art. 9 ust. 3 ustawy o PIT               | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/)               |
 | Rounding to full PLN                  | Art. 63 § 1 Ordynacji podatkowej         | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                         |

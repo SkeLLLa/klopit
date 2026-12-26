@@ -38,6 +38,18 @@ function isSummaryRow(fields: string[]): boolean {
 }
 
 /**
+ * IBKR Trades `Code` flags relevant to position direction: `O` = Opening Trade,
+ * `C` = Closing Trade (e.g. `C;P` = closing trade, partial execution). An
+ * opening sell starts a short position; a closing buy covers one.
+ */
+function parsePositionEffect(code: string): 'open' | 'close' | undefined {
+  const flags = new Set(code.split(';').map((part) => part.trim()));
+  if (flags.has('C')) return 'close';
+  if (flags.has('O')) return 'open';
+  return undefined;
+}
+
+/**
  * Regex to match split descriptions: "NVDA(...) Split 10 for 1" or "TSLA(...)
  * Reverse Split 1 for 3"
  */
@@ -122,6 +134,9 @@ class InteractiveBrokersParser extends CsvStatementParser {
             break;
           case 'Interest':
             this.parseInterest({ fields, rawLine });
+            break;
+          case 'Borrow Fee Details':
+            this.parseBorrowFeeDetails({ fields, rawLine });
             break;
           case 'Change in Dividend Accruals':
             this.parseDividendAccrual({ fields, rawLine });
@@ -444,6 +459,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
       names: commissionNames,
       fallbackIdx: 11,
     });
+    // Optional column: absent in older statements / minimal test rows.
+    const codeIdx = this.col({ section, names: ['Code'], fallbackIdx: 15 });
 
     const discriminator = this.field(fields, ix('DataDiscriminator'));
     // Only process Order and Trade rows (Total rows are filtered upstream in processRow).
@@ -486,6 +503,7 @@ class InteractiveBrokersParser extends CsvStatementParser {
       const quantity = Math.abs(rawQuantity);
       const proceeds = Math.abs(rawProceeds ?? 0);
       const commission = Math.abs(rawCommission ?? 0);
+      const positionEffect = parsePositionEffect(this.field(fields, codeIdx));
 
       this.trades.push({
         symbol,
@@ -498,6 +516,7 @@ class InteractiveBrokersParser extends CsvStatementParser {
         commission,
         commissionCurrency,
         type,
+        ...(positionEffect ? { positionEffect } : {}),
         account: this.rowAccount(section, fields),
       });
     } catch {
@@ -907,6 +926,79 @@ class InteractiveBrokersParser extends CsvStatementParser {
         description: description || undefined,
       });
     }
+  }
+
+  /**
+   * IBKR `Borrow Fee Details`: stock-borrow charges on short positions. A
+   * negative `Borrow Fee` cell is a fee posting; totals are filtered upstream.
+   * Rows are kept as transaction fees (description "Borrow Fee") so they
+   * survive import and backup; they do not reduce capital gains here.
+   * Non-negative rows (reversals/credits) stay visible as skipped rows.
+   */
+  private parseBorrowFeeDetails(args: {
+    fields: string[];
+    rawLine: string;
+  }): void {
+    const { fields, rawLine } = args;
+    const section = 'Borrow Fee Details';
+    if (
+      this.rejectMissingColumns({
+        section,
+        required: ['Currency', 'Value Date', 'Symbol', 'Borrow Fee'],
+        fields,
+        rawLine,
+      })
+    ) {
+      return;
+    }
+    const ix = this.cols(section, {
+      'Currency': 2,
+      'Value Date': 3,
+      'Symbol': 4,
+      'Borrow Fee': 9,
+    });
+    const currency = this.field(fields, ix('Currency'));
+    const rawDate = this.field(fields, ix('Value Date'));
+    const symbol = this.field(fields, ix('Symbol'));
+    const fee = this.num(fields, ix('Borrow Fee'));
+    const codeIdx = this.col({ section, names: ['Code'], fallbackIdx: 10 });
+    const code = this.field(fields, codeIdx);
+
+    const datetime = parseDateTime({ value: rawDate });
+    if (!datetime || fee === undefined) {
+      this.reportParseFailure({
+        section,
+        rawLine,
+        message: 'Could not parse borrow fee row: missing date or borrow fee',
+        currency: currency || undefined,
+        symbol: symbol || undefined,
+        datetime: rawDate || undefined,
+        description: code || undefined,
+      });
+      return;
+    }
+
+    if (fee >= 0) {
+      this.addSkippedRow({
+        section,
+        kind: 'known-unsupported',
+        rawLine,
+        currency: currency || undefined,
+        symbol: symbol || undefined,
+        datetime: rawDate || undefined,
+        description: code ? `Borrow Fee ${code}` : 'Borrow Fee',
+      });
+      return;
+    }
+
+    this.transactionFees.push({
+      symbol,
+      isin: this.symbolToIsin.get(symbol),
+      currency,
+      datetime,
+      amount: Math.abs(fee),
+      description: 'Borrow Fee',
+    });
   }
 
   private parseDividendAccrual(args: {

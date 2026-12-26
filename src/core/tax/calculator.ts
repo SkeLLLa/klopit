@@ -227,5 +227,8 @@ function buildSummary(args: {
     unassignedOverlapCount: args.carryInWarnings.filter(
       (w) => w.kind === 'account-unassigned' && w.overlap,
     ).length,
+    unmatchedShortCoverCount: args.carryInWarnings.filter(
+      (w) => w.kind === 'short-cover-unmatched',
+    ).length,
   };
 }

@@ -152,12 +152,148 @@ export type CarryInWarning =
       kind: 'transfer-invalid';
       instrument: string;
       date: Date;
+    }
+  | {
+      /**
+       * A buy marked as closing a short has no opening short sale in the
+       * imported history (e.g. the opening statement is not in this session).
+       * The remainder is treated as a long lot and the form is a draft.
+       */
+      kind: 'short-cover-unmatched';
+      instrument: string;
+      isin?: string | undefined;
+      account: string;
+      quantity: number;
+      before: Date;
+    }
+  | {
+      /**
+       * A short position opened in the tax year was still open at its end. Its
+       * income is determined when the borrowed shares are returned or bought
+       * back (art. 24 ust. 13 updof), so no result is recorded for it yet.
+       */
+      kind: 'short-position-open';
+      instrument: string;
+      isin?: string | undefined;
+      account: string;
+      quantity: number;
+      openedAt: Date;
     };
 
 /** A transfer asked for more shares than its source account held. */
 interface TransferShortfall {
   action: EnrichedCorporateAction;
   missing: number;
+}
+
+/**
+ * An open short-position lot: the shares sold short by an opening sell (IBKR
+ * `Code` O) and not yet bought back. The opening sale's proceeds are the
+ * revenue of the short-sale income determined on the cover date (art. 24 ust.
+ * 13–14 updof); the covering buy supplies its cost. Covers consume short lots
+ * FIFO (art. 24 ust. 10 updof).
+ */
+interface ShortLot {
+  quantity: number;
+  /** Opening sale proceeds per share in PLN (opening-date NBP rate). */
+  proceedsPerSharePln: number;
+  /** Opening sale commission per share in PLN (opening-date NBP rate). */
+  commissionPerSharePln: number;
+  /** Opening sale gross proceeds per share in the trade currency. */
+  proceedsPerShare: number;
+  /** Opening sale commission per share in the trade currency. */
+  commissionPerShare: number;
+  price: number;
+  currency: string;
+  exchangeRate: number;
+  /** Opening sale had no NBP rate; its proceeds were counted as 0. */
+  rateUnavailable?: boolean | undefined;
+  openedAt: Date;
+  symbol: string;
+  isin?: string | undefined;
+  account?: string | undefined;
+}
+
+interface UnmatchedShortCover {
+  trade: EnrichedTrade;
+  quantity: number;
+}
+
+interface OpenShortPosition {
+  symbol: string;
+  isin?: string | undefined;
+  account?: string | undefined;
+  quantity: number;
+  openedAt: Date;
+}
+
+function getOrCreateShortLots(
+  shortQueues: Map<string, ShortLot[]>,
+  key: string,
+): ShortLot[] {
+  let lots = shortQueues.get(key);
+  if (!lots) {
+    lots = [];
+    shortQueues.set(key, lots);
+  }
+  return lots;
+}
+
+function cloneShortQueues(
+  queues: Map<string, ShortLot[]>,
+): Map<string, ShortLot[]> {
+  return new Map(
+    [...queues].map(([key, lots]) => [key, lots.map((lot) => ({ ...lot }))]),
+  );
+}
+
+/** Snapshot of open short positions, aggregated per FIFO queue. */
+function openShortPositions(
+  queues: Map<string, ShortLot[]>,
+): OpenShortPosition[] {
+  const positions: OpenShortPosition[] = [];
+  for (const lots of queues.values()) {
+    if (lots.length === 0) continue;
+    const first = lots[0];
+    const quantity = lots.reduce((sum, lot) => sum + lot.quantity, 0);
+    const openedAt = lots.reduce(
+      (earliest, lot) => (lot.openedAt < earliest ? lot.openedAt : earliest),
+      first.openedAt,
+    );
+    positions.push({
+      symbol: first.symbol,
+      isin: first.isin,
+      account: first.account,
+      quantity,
+      openedAt,
+    });
+  }
+  return positions;
+}
+
+/** Apply a stock split to open short lots (same ratio as long lots). */
+function applyShortSplit(args: {
+  lots: ShortLot[];
+  numerator: number;
+  denominator: number;
+}): ShortLot[] {
+  if (args.denominator === 0) {
+    throw new Error('Stock split denominator cannot be zero');
+  }
+  const factor = args.numerator / args.denominator;
+  if (factor === 0) {
+    throw new Error('Stock split factor cannot be zero');
+  }
+  if (factor === 1) return args.lots.map((lot) => ({ ...lot }));
+  return args.lots.map((lot) => ({
+    ...lot,
+    quantity: lot.quantity * factor,
+    proceedsPerSharePln: lot.proceedsPerSharePln / factor,
+    commissionPerSharePln: lot.commissionPerSharePln / factor,
+    proceedsPerShare: lot.proceedsPerShare / factor,
+    commissionPerShare: lot.commissionPerShare / factor,
+    price: lot.price / factor,
+  }));
 }
 
 type TimelineEvent =
@@ -360,6 +496,26 @@ export function calculateCapitalGains(
       before: action.datetime,
     });
   }
+  for (const { trade, quantity } of pass.unmatchedShortCovers) {
+    args.onWarning?.({
+      kind: 'short-cover-unmatched',
+      instrument: trade.symbol,
+      isin: trade.isin,
+      account: trade.account ?? '',
+      quantity,
+      before: trade.datetime,
+    });
+  }
+  for (const position of pass.openShorts) {
+    args.onWarning?.({
+      kind: 'short-position-open',
+      instrument: position.symbol,
+      isin: position.isin,
+      account: position.account ?? '',
+      quantity: position.quantity,
+      openedAt: position.openedAt,
+    });
+  }
   const { all: warnings, visible } = shortfallWarnings({
     requests: pass.shortfalls,
     accounts: assigned.accounts,
@@ -440,6 +596,8 @@ function runPass(
   results: TradeResult[];
   shortfalls: ShortfallRequest[];
   transferShortfalls: TransferShortfall[];
+  unmatchedShortCovers: UnmatchedShortCover[];
+  openShorts: OpenShortPosition[];
   timeline: TimelineEvent[];
   isinMapFor: IsinMapFor;
   sellOrigins: Map<TradeResult, EnrichedTrade>;
@@ -448,8 +606,10 @@ function runPass(
   const { trades, carryInPositions, accounts } = args.assigned;
   const symbolCountryMap = args.symbolCountryMap ?? new Map<string, string>();
   const lotQueues = new Map<string, FifoLot[]>();
+  const shortQueues = new Map<string, ShortLot[]>();
   const results: TradeResult[] = [];
   const sellOrigins = new Map<TradeResult, EnrichedTrade>();
+  const unmatchedShortCovers: UnmatchedShortCover[] = [];
 
   // Build unified timeline (carry-ins are added below, after reconciliation)
   const timeline: TimelineEvent[] = [
@@ -506,8 +666,25 @@ function runPass(
   >();
   const shortfalls: ShortfallRequest[] = [];
   const transferShortfalls: TransferShortfall[] = [];
+  // Short positions open at the end of the tax year, before any later event.
+  const periodEndTime = new Date(
+    taxPeriod.to.getFullYear(),
+    taxPeriod.to.getMonth(),
+    taxPeriod.to.getDate(),
+    23,
+    59,
+    59,
+    999,
+  ).getTime();
+  let openShortsAtPeriodEnd: Map<string, ShortLot[]> | undefined;
 
   for (const event of timeline) {
+    if (
+      openShortsAtPeriodEnd === undefined &&
+      event.datetime.getTime() > periodEndTime
+    ) {
+      openShortsAtPeriodEnd = cloneShortQueues(shortQueues);
+    }
     if (event.kind === 'carry-in') {
       getOrCreateLots(lotQueues, event.key).push({
         quantity: event.quantity,
@@ -538,6 +715,7 @@ function runPass(
         isNewSplit,
         taintedQueues,
         lotQueues,
+        shortQueues,
         results,
         taxPeriod,
         symbolCountryMap,
@@ -547,21 +725,26 @@ function runPass(
       processTrade({
         trade: event.trade,
         lotQueues,
+        shortQueues,
         results,
         taxPeriod,
         symbolCountryMap,
         taintedQueues,
         transferShort,
         shortfalls,
+        unmatchedShortCovers,
       });
       if (results.length > before && event.trade.type === 'sell') {
         sellOrigins.set(results[results.length - 1], event.trade);
       }
     }
   }
+  openShortsAtPeriodEnd ??= cloneShortQueues(shortQueues);
 
   return {
     results,
+    unmatchedShortCovers,
+    openShorts: openShortPositions(openShortsAtPeriodEnd),
     shortfalls,
     transferShortfalls,
     timeline,
@@ -679,7 +862,11 @@ function simulateHoldings(
       }
       const qty = (net.get(key) ?? 0) + sign * event.trade.quantity;
       net.set(key, qty);
-      if (qty < -1e-9 && !shortfalls.has(key)) {
+      // An opening short sale (IBKR Code O) legitimately makes the position
+      // negative; a closing sell without enough shares still is a shortfall.
+      const opensShort =
+        event.trade.type === 'sell' && event.trade.positionEffect === 'open';
+      if (qty < -1e-9 && !shortfalls.has(key) && !opensShort) {
         shortfalls.set(key, { datetime: event.datetime, quantity: -qty });
       }
     } else if (isTransfer(event.action)) {
@@ -1152,6 +1339,7 @@ function processAction(args: {
   isNewSplit: (key: string, action: EnrichedCorporateAction) => boolean;
   taintedQueues: Set<string>;
   lotQueues: Map<string, FifoLot[]>;
+  shortQueues: Map<string, ShortLot[]>;
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
@@ -1169,92 +1357,111 @@ function applyActionToQueue(args: {
   isNewSplit: (key: string, action: EnrichedCorporateAction) => boolean;
   taintedQueues: Set<string>;
   lotQueues: Map<string, FifoLot[]>;
+  shortQueues: Map<string, ShortLot[]>;
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
 }): void {
   const { action, lotQueues, key } = args;
   const lots = lotQueues.get(key);
-
-  if (!lots || lots.length === 0) return;
+  const shorts = args.shortQueues.get(key);
 
   if (action.type === 'stock-split') {
+    if (!lots?.length && !shorts?.length) return;
     // The same split reported by two sources applies once per queue.
     if (!args.isNewSplit(key, action)) return;
-    const newLots = applyStockSplit({
-      lots,
-      numerator: action.numerator,
-      denominator: action.denominator,
-    });
-    lotQueues.set(key, newLots);
-  } else {
-    // action.type === 'merger'
-    const mergerResult = applyMerger({
-      lots,
-      conversionRatio: action.conversionRatio ?? 0,
-      cashPerShare: action.cashPerShare ?? 0,
-      cashCurrency: action.cashCurrency ?? '',
-      cashExchangeRate: action.cashExchangeRate,
-      newSharesValue: action.newSharesValue,
-    });
-
-    // Remove old symbol lots
-    lotQueues.delete(key);
-
-    // Move new lots to target symbol
-    const targetKey = mergerTargetKey(
-      action,
-      args.account,
-      args.isinMapFor(args.account),
-    );
-    if (targetKey && args.taintedQueues.has(key)) {
-      args.taintedQueues.add(targetKey);
-    }
-    if (mergerResult.newLots.length > 0 && targetKey) {
-      const targetLots = getOrCreateLots(lotQueues, targetKey);
-      targetLots.push(...mergerResult.newLots);
-    }
-
-    // Record cash proceeds as synthetic sell (if in tax period)
-    if (
-      mergerResult.cashProceeds > 0 &&
-      isInPeriod({ datetime: action.datetime, taxPeriod: args.taxPeriod })
-    ) {
-      const cashExRate = action.cashExchangeRate;
-      const proceedsPln = mergerResult.cashProceeds * cashExRate;
-      const costPln = mergerResult.cashCostPln;
-      args.results.push({
-        symbol: action.symbol,
-        datetime: action.datetime,
-        type: 'sell',
-        source: 'corporate-action',
-        quantity: 0,
-        price: 0,
-        proceeds: mergerResult.cashProceeds,
-        commission: 0,
-        currency: mergerResult.cashCurrency,
-        exchangeRate: cashExRate,
-        proceedsPln,
-        costPln,
-        gainLossPln: proceedsPln - costPln,
-        taxPln: Math.max(proceedsPln - costPln, 0) * TAX_RATE,
-        rateUnavailable:
-          action.cashRateUnavailable || mergerResult.costRateUnavailable,
-        costRateUnavailable: mergerResult.costRateUnavailable,
-        country: args.symbolCountryMap.get(action.symbol) ?? 'XX',
-        foreignTaxPln: 0,
-        foreignTaxOriginal: 0,
-        ...(mergerResult.costMissing || args.taintedQueues.has(key)
-          ? { costBasisMissing: true }
-          : {}),
+    if (lots && lots.length > 0) {
+      const newLots = applyStockSplit({
+        lots,
+        numerator: action.numerator,
+        denominator: action.denominator,
       });
+      lotQueues.set(key, newLots);
     }
+    if (shorts && shorts.length > 0) {
+      args.shortQueues.set(
+        key,
+        applyShortSplit({
+          lots: shorts,
+          numerator: action.numerator,
+          denominator: action.denominator,
+        }),
+      );
+    }
+    return;
+  }
+
+  // Mergers are applied to long lots only; open short positions in a merger
+  // target are not remodelled.
+  if (!lots || lots.length === 0) return;
+
+  // action.type === 'merger'
+  const mergerResult = applyMerger({
+    lots,
+    conversionRatio: action.conversionRatio ?? 0,
+    cashPerShare: action.cashPerShare ?? 0,
+    cashCurrency: action.cashCurrency ?? '',
+    cashExchangeRate: action.cashExchangeRate,
+    newSharesValue: action.newSharesValue,
+  });
+
+  // Remove old symbol lots
+  lotQueues.delete(key);
+
+  // Move new lots to target symbol
+  const targetKey = mergerTargetKey(
+    action,
+    args.account,
+    args.isinMapFor(args.account),
+  );
+  if (targetKey && args.taintedQueues.has(key)) {
+    args.taintedQueues.add(targetKey);
+  }
+  if (mergerResult.newLots.length > 0 && targetKey) {
+    const targetLots = getOrCreateLots(lotQueues, targetKey);
+    targetLots.push(...mergerResult.newLots);
+  }
+
+  // Record cash proceeds as synthetic sell (if in tax period)
+  if (
+    mergerResult.cashProceeds > 0 &&
+    isInPeriod({ datetime: action.datetime, taxPeriod: args.taxPeriod })
+  ) {
+    const cashExRate = action.cashExchangeRate;
+    const proceedsPln = mergerResult.cashProceeds * cashExRate;
+    const costPln = mergerResult.cashCostPln;
+    args.results.push({
+      symbol: action.symbol,
+      datetime: action.datetime,
+      type: 'sell',
+      source: 'corporate-action',
+      quantity: 0,
+      price: 0,
+      proceeds: mergerResult.cashProceeds,
+      commission: 0,
+      currency: mergerResult.cashCurrency,
+      exchangeRate: cashExRate,
+      proceedsPln,
+      costPln,
+      gainLossPln: proceedsPln - costPln,
+      taxPln: Math.max(proceedsPln - costPln, 0) * TAX_RATE,
+      rateUnavailable:
+        action.cashRateUnavailable || mergerResult.costRateUnavailable,
+      costRateUnavailable: mergerResult.costRateUnavailable,
+      country: args.symbolCountryMap.get(action.symbol) ?? 'XX',
+      foreignTaxPln: 0,
+      foreignTaxOriginal: 0,
+      ...(mergerResult.costMissing || args.taintedQueues.has(key)
+        ? { costBasisMissing: true }
+        : {}),
+    });
   }
 }
 
 function processTrade(args: {
   trade: EnrichedTrade;
   lotQueues: Map<string, FifoLot[]>;
+  shortQueues: Map<string, ShortLot[]>;
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
@@ -1262,140 +1469,266 @@ function processTrade(args: {
   taintedQueues: Set<string>;
   transferShort: Map<string, { account: string; missing: number }[]>;
   shortfalls: ShortfallRequest[];
+  unmatchedShortCovers: UnmatchedShortCover[];
 }): void {
   const { trade, lotQueues, results, taxPeriod } = args;
   const key = lotKey(trade);
-  const lots = getOrCreateLots(lotQueues, key);
+  // Float subtraction leaves ~1e-15 residue (e.g. 0.1+0.2 != 0.3).
+  // Compare against epsilon scaled to trade size, capped so a real
+  // fractional shortfall cannot disappear on very large trades.
+  const qtyEpsilon = Math.min(
+    Math.max(Math.abs(trade.quantity), 1) * 1e-9,
+    1e-8,
+  );
 
   if (trade.type === 'buy') {
-    // Incentive shares: income taxed at acquisition is part of the cost.
-    const incentive = isIncentiveBuy(trade)
-      ? incentiveExtraCost(trade)
-      : undefined;
-    const rateUnavailable =
-      trade.rateUnavailable || (incentive?.rateUnavailable ?? false);
-    const costPerSharePln =
-      trade.price * trade.exchangeRate +
-      (trade.quantity > 0 && incentive
-        ? incentive.extraCostPln / trade.quantity
-        : 0);
     const commissionPln = trade.commission * trade.commissionExchangeRate;
     const commissionPerSharePln =
       trade.quantity > 0 ? commissionPln / trade.quantity : 0;
 
-    lots.push({
-      quantity: trade.quantity,
-      costPerSharePln,
-      commissionPerSharePln,
-      rateUnavailable,
-      ...(incentive?.costMissing ? { costMissing: true } : {}),
-      acquiredAt: trade.datetime,
-    });
-
-    if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
-      results.push({
-        symbol: trade.symbol,
-        datetime: trade.datetime,
-        type: 'buy',
-        source: trade.source ?? 'trade',
-        quantity: trade.quantity,
-        price: trade.price,
-        proceeds: 0,
-        commission: trade.commission,
-        currency: trade.currency,
-        exchangeRate: trade.exchangeRate,
-        proceedsPln: 0,
-        costPln: 0,
-        gainLossPln: 0,
-        taxPln: 0,
-        rateUnavailable,
-        country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
-        foreignTaxPln: 0,
-        foreignTaxOriginal: 0,
-      });
-    }
-  } else {
-    // Sell — consume lots FIFO
-    // Gross proceeds go to PIT-38 poz. 22; the sell commission is a cost
-    // (poz. 23) per the MF PIT-38 brochure, so gain/loss is unchanged.
-    const proceedsPln = trade.proceeds * trade.exchangeRate;
-    const sellCommissionPln = trade.commission * trade.commissionExchangeRate;
-
-    let totalCostPln = 0;
+    // A buy covers open short lots FIFO first. The short-sale income is
+    // determined on the cover date (art. 24 ust. 13–14 updof): the opening
+    // sale's proceeds less the cover price and both commissions.
     let remainingQty = trade.quantity;
-    let costRateUnavailable = false;
-    let costMissing = false;
+    const shorts = args.shortQueues.get(key);
+    let coveredQty = 0;
+    let coverProceedsPln = 0;
+    let coverProceedsOriginal = 0;
+    let openingCommissionPln = 0;
+    let openingCommissionOriginal = 0;
+    let coverPricePln = 0;
+    let coverCommissionPln = 0;
+    let earliestOpenedAt: Date | undefined;
+    let firstCurrency: string | undefined;
+    let firstRate: number | undefined;
+    let proceedsRateUnavailable = false;
+    if (shorts) {
+      while (remainingQty > qtyEpsilon && shorts.length > 0) {
+        const lot = shorts[0];
+        const usedQty = Math.min(remainingQty, lot.quantity);
+        coveredQty += usedQty;
+        coverProceedsPln += usedQty * lot.proceedsPerSharePln;
+        coverProceedsOriginal += usedQty * lot.proceedsPerShare;
+        openingCommissionPln += usedQty * lot.commissionPerSharePln;
+        openingCommissionOriginal += usedQty * lot.commissionPerShare;
+        coverPricePln += usedQty * trade.price * trade.exchangeRate;
+        coverCommissionPln += usedQty * commissionPerSharePln;
+        firstCurrency ??= lot.currency;
+        firstRate ??= lot.exchangeRate;
+        if (lot.rateUnavailable) proceedsRateUnavailable = true;
+        if (earliestOpenedAt === undefined || lot.openedAt < earliestOpenedAt) {
+          earliestOpenedAt = lot.openedAt;
+        }
 
-    // Float subtraction leaves ~1e-15 residue (e.g. 0.1+0.2 != 0.3).
-    // Compare against epsilon scaled to trade size, capped so a real
-    // fractional shortfall cannot disappear on very large trades.
-    const qtyEpsilon = Math.min(
-      Math.max(Math.abs(trade.quantity), 1) * 1e-9,
-      1e-8,
-    );
+        remainingQty -= usedQty;
+        if (lot.quantity - usedQty <= qtyEpsilon) shorts.shift();
+        else lot.quantity -= usedQty;
+      }
+      if (shorts.length === 0) args.shortQueues.delete(key);
+    }
 
-    while (remainingQty > qtyEpsilon && lots.length > 0) {
-      const lot = lots[0];
-      const usedQty = Math.min(remainingQty, lot.quantity);
-      if (lot.rateUnavailable) costRateUnavailable = true;
-
-      totalCostPln +=
-        usedQty * (lot.costPerSharePln + lot.commissionPerSharePln);
-      remainingQty -= usedQty;
-      if (lot.costMissing) costMissing = true;
-
-      if (lot.quantity - usedQty <= qtyEpsilon) {
-        lots.shift();
-      } else {
-        lot.quantity -= usedQty;
+    if (coveredQty > qtyEpsilon) {
+      const costPln = coverPricePln + coverCommissionPln + openingCommissionPln;
+      const gainLossPln = coverProceedsPln - costPln;
+      if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
+        results.push({
+          symbol: trade.symbol,
+          datetime: trade.datetime,
+          type: 'sell',
+          source: trade.source ?? 'trade',
+          quantity: coveredQty,
+          price: coverProceedsOriginal / coveredQty,
+          proceeds: coverProceedsOriginal,
+          commission: openingCommissionOriginal,
+          currency: firstCurrency ?? trade.currency,
+          exchangeRate:
+            coverProceedsOriginal > 0
+              ? coverProceedsPln / coverProceedsOriginal
+              : (firstRate ?? trade.exchangeRate),
+          proceedsPln: coverProceedsPln,
+          costPln,
+          sellCommissionPln: openingCommissionPln,
+          gainLossPln,
+          taxPln: Math.max(gainLossPln, 0) * TAX_RATE,
+          rateUnavailable: trade.rateUnavailable || proceedsRateUnavailable,
+          costRateUnavailable: trade.rateUnavailable,
+          country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
+          foreignTaxPln: 0,
+          foreignTaxOriginal: 0,
+          short: true,
+          openedAt: earliestOpenedAt ?? trade.datetime,
+        });
       }
     }
 
     if (remainingQty > qtyEpsilon) {
-      // The account sold shares its history does not explain: they cost 0 and
-      // the result is a draft. Nothing is moved between accounts.
-      costMissing = true;
-      args.taintedQueues.add(key);
-      let unexplained = remainingQty;
-      const explained: { account: string; quantity: number }[] = [];
-      for (const entry of args.transferShort.get(key) ?? []) {
-        const used = Math.min(unexplained, entry.missing);
-        if (used <= 0) continue;
-        entry.missing -= used;
-        unexplained -= used;
-        explained.push({ account: entry.account, quantity: used });
+      if (trade.positionEffect === 'close') {
+        // Buy marked as closing a short without an opening short sale in the
+        // imported history: the opening proceeds are unknown. Flag the form
+        // as a draft; the remainder is still kept as a long lot for later
+        // sells.
+        args.unmatchedShortCovers.push({ trade, quantity: remainingQty });
       }
-      args.shortfalls.push({ trade, missing: remainingQty, explained });
-    }
-    if (args.taintedQueues.has(key)) costMissing = true;
 
-    totalCostPln += sellCommissionPln;
+      const lots = getOrCreateLots(lotQueues, key);
+      // Incentive shares: income taxed at acquisition is part of the cost.
+      const incentive = isIncentiveBuy(trade)
+        ? incentiveExtraCost(trade)
+        : undefined;
+      const rateUnavailable =
+        trade.rateUnavailable || (incentive?.rateUnavailable ?? false);
+      const costPerSharePln =
+        trade.price * trade.exchangeRate +
+        (trade.quantity > 0 && incentive
+          ? incentive.extraCostPln / trade.quantity
+          : 0);
 
-    if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
-      const foreignTaxOriginal = Math.max(trade.foreignTax ?? 0, 0);
-      results.push({
-        symbol: trade.symbol,
-        datetime: trade.datetime,
-        type: 'sell',
-        source: trade.source ?? 'trade',
-        quantity: trade.quantity,
-        price: trade.price,
-        proceeds: trade.proceeds,
-        commission: trade.commission,
-        currency: trade.currency,
-        exchangeRate: trade.exchangeRate,
-        proceedsPln,
-        costPln: totalCostPln,
-        sellCommissionPln,
-        gainLossPln: proceedsPln - totalCostPln,
-        taxPln: Math.max(proceedsPln - totalCostPln, 0) * TAX_RATE,
-        rateUnavailable: trade.rateUnavailable || costRateUnavailable,
-        costRateUnavailable,
-        country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
-        foreignTaxPln: foreignTaxOriginal * (trade.foreignTaxExchangeRate ?? 0),
-        foreignTaxOriginal,
-        ...(costMissing ? { costBasisMissing: true } : {}),
+      lots.push({
+        quantity: remainingQty,
+        costPerSharePln,
+        commissionPerSharePln,
+        rateUnavailable,
+        ...(incentive?.costMissing ? { costMissing: true } : {}),
+        acquiredAt: trade.datetime,
       });
+
+      if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
+        const fraction = trade.quantity > 0 ? remainingQty / trade.quantity : 0;
+        results.push({
+          symbol: trade.symbol,
+          datetime: trade.datetime,
+          type: 'buy',
+          source: trade.source ?? 'trade',
+          quantity: remainingQty,
+          price: trade.price,
+          proceeds: 0,
+          commission: trade.commission * fraction,
+          currency: trade.currency,
+          exchangeRate: trade.exchangeRate,
+          proceedsPln: 0,
+          costPln: 0,
+          gainLossPln: 0,
+          taxPln: 0,
+          rateUnavailable,
+          country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
+          foreignTaxPln: 0,
+          foreignTaxOriginal: 0,
+        });
+      }
     }
+    return;
+  }
+
+  // Sell — consume long lots FIFO. If the broker marked the remainder as an
+  // opening trade, it opens (or adds to) a short position instead of being an
+  // unexplained shortfall.
+  // Gross proceeds go to PIT-38 poz. 22; the sell commission is a cost
+  // (poz. 23) per the MF PIT-38 brochure, so gain/loss is unchanged.
+  const lots = getOrCreateLots(lotQueues, key);
+  let totalCostPln = 0;
+  let remainingQty = trade.quantity;
+  let costRateUnavailable = false;
+  let costMissing = false;
+
+  while (remainingQty > qtyEpsilon && lots.length > 0) {
+    const lot = lots[0];
+    const usedQty = Math.min(remainingQty, lot.quantity);
+    if (lot.rateUnavailable) costRateUnavailable = true;
+
+    totalCostPln += usedQty * (lot.costPerSharePln + lot.commissionPerSharePln);
+    remainingQty -= usedQty;
+    if (lot.costMissing) costMissing = true;
+
+    if (lot.quantity - usedQty <= qtyEpsilon) {
+      lots.shift();
+    } else {
+      lot.quantity -= usedQty;
+    }
+  }
+
+  const shortOpenQty =
+    remainingQty > qtyEpsilon && trade.positionEffect === 'open'
+      ? remainingQty
+      : 0;
+
+  if (shortOpenQty > 0) {
+    // Opening short sale: proceeds are deferred to the cover date (art. 24
+    // ust. 13–14 updof). Covers consume these lots FIFO (art. 24 ust. 10).
+    const shorts = getOrCreateShortLots(args.shortQueues, key);
+    shorts.push({
+      quantity: shortOpenQty,
+      proceedsPerSharePln:
+        trade.quantity > 0
+          ? (trade.proceeds * trade.exchangeRate) / trade.quantity
+          : 0,
+      commissionPerSharePln:
+        trade.quantity > 0
+          ? (trade.commission * trade.commissionExchangeRate) / trade.quantity
+          : 0,
+      proceedsPerShare:
+        trade.quantity > 0 ? trade.proceeds / trade.quantity : 0,
+      commissionPerShare:
+        trade.quantity > 0 ? trade.commission / trade.quantity : 0,
+      price: trade.price,
+      currency: trade.currency,
+      exchangeRate: trade.exchangeRate,
+      ...(trade.rateUnavailable ? { rateUnavailable: true } : {}),
+      openedAt: trade.datetime,
+      symbol: trade.symbol,
+      isin: trade.isin,
+      account: trade.account,
+    });
+  } else if (remainingQty > qtyEpsilon) {
+    // The account sold shares its history does not explain: they cost 0 and
+    // the result is a draft. Nothing is moved between accounts.
+    costMissing = true;
+    args.taintedQueues.add(key);
+    let unexplained = remainingQty;
+    const explained: { account: string; quantity: number }[] = [];
+    for (const entry of args.transferShort.get(key) ?? []) {
+      const used = Math.min(unexplained, entry.missing);
+      if (used <= 0) continue;
+      entry.missing -= used;
+      unexplained -= used;
+      explained.push({ account: entry.account, quantity: used });
+    }
+    args.shortfalls.push({ trade, missing: remainingQty, explained });
+  }
+  if (args.taintedQueues.has(key)) costMissing = true;
+
+  const closedQty = trade.quantity - shortOpenQty;
+  if (closedQty <= qtyEpsilon) return;
+
+  const fraction = trade.quantity > 0 ? closedQty / trade.quantity : 0;
+  const proceedsPln = trade.proceeds * trade.exchangeRate * fraction;
+  const sellCommissionPln =
+    trade.commission * trade.commissionExchangeRate * fraction;
+  totalCostPln += sellCommissionPln;
+
+  if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
+    const foreignTaxOriginal = Math.max(trade.foreignTax ?? 0, 0) * fraction;
+    results.push({
+      symbol: trade.symbol,
+      datetime: trade.datetime,
+      type: 'sell',
+      source: trade.source ?? 'trade',
+      quantity: closedQty,
+      price: trade.price,
+      proceeds: trade.proceeds * fraction,
+      commission: trade.commission * fraction,
+      currency: trade.currency,
+      exchangeRate: trade.exchangeRate,
+      proceedsPln,
+      costPln: totalCostPln,
+      sellCommissionPln,
+      gainLossPln: proceedsPln - totalCostPln,
+      taxPln: Math.max(proceedsPln - totalCostPln, 0) * TAX_RATE,
+      rateUnavailable: trade.rateUnavailable || costRateUnavailable,
+      costRateUnavailable,
+      country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
+      foreignTaxPln: foreignTaxOriginal * (trade.foreignTaxExchangeRate ?? 0),
+      foreignTaxOriginal,
+      ...(costMissing ? { costBasisMissing: true } : {}),
+    });
   }
 }

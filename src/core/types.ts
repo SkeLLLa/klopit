@@ -63,6 +63,12 @@ export interface Trade {
   commission: number;
   commissionCurrency: string;
   type: 'buy' | 'sell';
+  /**
+   * Broker-reported position effect (IBKR Trades `Code`: O = opening, C =
+   * closing). A sell marked `open` starts a short position; a buy marked
+   * `close` covers one. Absent when the broker/row does not say.
+   */
+  positionEffect?: 'open' | 'close' | undefined;
   /** Origin of this trade; absent means regular trade. */
   source?: TradeSource | undefined;
   /**
@@ -361,6 +367,14 @@ export interface TradeResult {
   foreignTaxOriginal: number;
   /** Sell consumed a carry-in lot with no known acquisition cost. */
   costBasisMissing?: boolean | undefined;
+  /**
+   * True when this sell result closes a short position (opening sell matched
+   * with a cover buy). `datetime` is the cover date (art. 24 ust. 13 updof),
+   * `proceedsPln` came from the opening sale and `costPln` from the cover.
+   */
+  short?: boolean | undefined;
+  /** Opening sale date of a closed short position; set with `short`. */
+  openedAt?: Date | undefined;
 }
 
 /** Warning on a dividend result */
@@ -586,6 +600,12 @@ export interface TaxSummary {
    * account may be wrong.
    */
   unassignedOverlapCount: number;
+  /**
+   * Buy trades marked as closing a short whose opening sale is missing from the
+   * imported history: their proceeds (the opening sale) are unknown, so the
+   * form is a draft.
+   */
+  unmatchedShortCoverCount: number;
 }
 
 /**

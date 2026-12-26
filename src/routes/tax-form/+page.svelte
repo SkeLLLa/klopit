@@ -57,6 +57,8 @@
   const inconsistentCarryInCount = $derived(taxSummary?.inconsistentCarryInCount ?? 0);
   // Rows without an account of an instrument also held in an assigned account.
   const unassignedOverlapCount = $derived(taxSummary?.unassignedOverlapCount ?? 0);
+  // Buy trades closing a short whose opening short sale is not in this session.
+  const unmatchedShortCoverCount = $derived(taxSummary?.unmatchedShortCoverCount ?? 0);
   const incomplete = $derived(isTaxFormIncomplete(taxSummary));
   const stale = $derived(
     isSessionStale({
@@ -295,6 +297,18 @@
               <div>
                 <p class="font-medium">{m.tax_form_unassigned_overlap_title()}</p>
                 <p>{m.tax_form_unassigned_overlap_body({ count: unassignedOverlapCount })}</p>
+                <a
+                  href={localizeHref('/data')}
+                  class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
+                >
+                  {m.nav_data()}
+                </a>
+              </div>
+            {/if}
+            {#if unmatchedShortCoverCount > 0}
+              <div>
+                <p class="font-medium">{m.tax_form_unmatched_short_cover_title()}</p>
+                <p>{m.tax_form_unmatched_short_cover_body({ count: unmatchedShortCoverCount })}</p>
                 <a
                   href={localizeHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"

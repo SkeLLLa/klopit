@@ -22,6 +22,10 @@ void describe('classifySection', () => {
       'supported',
     );
     assert.equal(
+      classifySection({ section: 'Borrow Fee Details' }),
+      'supported',
+    );
+    assert.equal(
       classifySection({ section: 'Change in Dividend Accruals' }),
       'supported',
     );

@@ -1,0 +1,20 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,Period,"January 1, 2026 - December 18, 2026"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,Test User
+Account Information,Data,Account,U0000000
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Underlying,Listing Exch,Multiplier,Type,Code
+Financial Instrument Information,Data,Stocks,TSLA,TESLA INC,76792991,US88160R1014,TSLA,NASDAQ,1,COMMON,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,TSLA,"2026-06-25, 15:44:16",-10,374.07,375.12,3740.7,-0.43129567,-3740.26870433,0,-10.5,O
+Trades,Data,Order,Stocks,USD,TSLA,"2026-06-25, 15:55:55",-6,374.44,375.12,2246.64,-0.398926034,-2246.241073966,0,-4.08,O
+Trades,Data,Order,Stocks,USD,TSLA,"2026-06-26, 11:26:06",6,384.6,379.71,-2307.6,-0.34367525,2244.161223,-63.782453,-29.34,C;P
+Trades,Data,Order,Stocks,USD,TSLA,"2026-07-28, 10:52:10",10,304.92,307.44,-3049.2,-0.35228725,3742.348556,692.796269,25.2,C
+Borrow Fee Details,Header,Currency,Value Date,Symbol,Quantity,Price,Value,Fee Rate (%),Borrow Fee,Code
+Borrow Fee Details,Data,USD,2026-06-26,TSLA,16,383,6128,0.4127,-0.07,Po
+Borrow Fee Details,Data,USD,2026-06-29,TSLA,10,388,3880,0.2684,-0.03,Po
+Borrow Fee Details,Data,USD,2026-07-27,TSLA,10,320,3200,0.4081,-0.04,Po
+Borrow Fee Details,Data,USD,2026-07-28,TSLA,10,316,3160,0.2782,-0.02,Po
+Borrow Fee Details,Data,Total,,,,,,,-0.16,
+Borrow Fee Details,Data,Total in PLN,,,,,,,-0.64,
