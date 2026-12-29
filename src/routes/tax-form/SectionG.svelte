@@ -10,12 +10,26 @@
     pit38,
     dividendAddBackPln = 0,
     mergerIncomePln = 0,
+    domesticMergerIncomePln = 0,
   }: {
     pit38: Pit38Fields;
     dividendAddBackPln?: number;
+    /** All merger income, from Poland and abroad. */
     mergerIncomePln?: number;
+    /** Its part from Poland, taxed in poz. 46 and not 47. */
+    domesticMergerIncomePln?: number;
   } = $props();
 </script>
+
+{#snippet mergerIncome(amountPln: number)}
+  {#if amountPln > 0}
+    <FormField
+      label={m.tax_g_merger_income_label()}
+      value={amountPln}
+      help={m.tax_g_merger_income_help()}
+    />
+  {/if}
+{/snippet}
 
 <div
   class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
@@ -29,14 +43,9 @@
   />
   <div class="space-y-0.5">
     <FormField label={m.tax_g_flat_rate_tax()} poz={46} value={pit38[46]} />
+    {@render mergerIncome(domesticMergerIncomePln)}
     <FormField label={m.tax_g_dividend_tax()} poz={47} value={pit38[47]} />
-    {#if mergerIncomePln > 0}
-      <FormField
-        label={m.tax_g_merger_income_label()}
-        value={mergerIncomePln}
-        help={m.tax_g_merger_income_help()}
-      />
-    {/if}
+    {@render mergerIncome(mergerIncomePln - domesticMergerIncomePln)}
     <FormField
       label={m.tax_g_foreign_withholding()}
       poz={48}

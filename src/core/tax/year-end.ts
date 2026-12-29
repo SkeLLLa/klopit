@@ -153,6 +153,21 @@ function dayKey(sale: YearEndDisposal): string {
   ].join('|');
 }
 
+/**
+ * Whether two rows of different sessions can be one sale: one instrument and
+ * day, and no two different accounts.
+ */
+function canBeSameSale(a: YearEndDisposal, b: YearEndDisposal): boolean {
+  return (
+    dayKey(a) === dayKey(b) &&
+    (!a.account || !b.account || a.account === b.account)
+  );
+}
+
+function totalQuantity(sales: readonly YearEndDisposal[]): number {
+  return sales.reduce((sum, sale) => sum + sale.quantity, 0);
+}
+
 /** Take the first row with this key out of `rows`; false when there is none. */
 function takeMatch(rows: YearEndDisposal[], sale: YearEndDisposal): boolean {
   const key = saleKey(sale);
@@ -257,9 +272,8 @@ export function findYearEndProblems(args: {
   const countsThere = (s: PreviousYearSession, sale: YearEndDisposal) =>
     !usesSettlement(s) || !settlesHere(sale);
 
-  const ours = yearEndDisposals({ trades: args.trades, year: year - 1 }).filter(
-    settlesHere,
-  );
+  const allOurs = yearEndDisposals({ trades: args.trades, year: year - 1 });
+  const ours = allOurs.filter(settlesHere);
   // What the settlement basis left out of the year before.
   const countedThere = sessions
     .filter((s) => !usesSettlement(s))
@@ -301,34 +315,58 @@ export function findYearEndProblems(args: {
   const allLeftOut =
     sessions.length > 0 &&
     sessions.every((s) => s.calculated && usesSettlement(s));
-  const statusOf = (
-    sale: YearEndDisposal,
-  ): 'counted' | 'left-out' | 'unknown' => {
-    const key = saleKey(sale);
-    const found = calculated.flatMap((s) =>
+  const exactRows = (sale: YearEndDisposal) =>
+    calculated.flatMap((s) =>
       s.disposals
-        .filter((other) => saleKey(other) === key)
+        .filter((other) => saleKey(other) === saleKey(sale))
         .map((other) => countsThere(s, other)),
     );
-    if (found.includes(true)) return 'counted';
-    return found.length > 0 || allLeftOut ? 'left-out' : 'unknown';
+  // A sale typed in by hand may be split or timed differently, so the rows left
+  // over on both sides are compared by quantity per instrument and day.
+  const oursLeft = ours.filter((sale) => exactRows(sale).length === 0);
+  const theirsLeft = calculated.flatMap((s) => {
+    const unmatched = [...allOurs];
+    return s.disposals
+      .filter((sale) => !takeMatch(unmatched, sale))
+      .map((sale) => ({ sale, counted: countsThere(s, sale) }));
+  });
+  const similarRows = (sale: YearEndDisposal) => {
+    const theirs = theirsLeft.filter((row) => canBeSameSale(row.sale, sale));
+    const wanted = oursLeft.filter((other) => canBeSameSale(other, sale));
+    // Fewer shares there: at least a part of ours is another sale.
+    return totalQuantity(theirs.map((row) => row.sale)) <
+      totalQuantity(wanted) - 1e-8
+      ? []
+      : theirs.map((row) => row.counted);
+  };
+  const statusOf = (sale: YearEndDisposal) => {
+    const exact = exactRows(sale);
+    const similar = exact.length > 0 ? [] : similarRows(sale);
+    const counted = exact.includes(true) || similar.includes(true);
+    // Lots of one sale can carry different settlement dates, so both can hold.
+    const leftOut =
+      similar.includes(false) || (!counted && (exact.length > 0 || allLeftOut));
+    return { counted, leftOut };
   };
 
   const answer = options.boundarySales;
   if (answer === 'previous-year') {
     raise(
       'basis-switch-gap',
-      ours.filter((sale) => statusOf(sale) === 'left-out'),
+      ours.filter((sale) => statusOf(sale).leftOut),
     );
   } else if (answer === 'this-year') {
     raise(
       'boundary-sales-doubled',
-      ours.filter((sale) => statusOf(sale) === 'counted'),
+      ours.filter((sale) => statusOf(sale).counted),
     );
   }
   const nothingToAsk =
     ours.length > 0
-      ? ours.every((sale) => statusOf(sale) === 'left-out')
+      ? ours.every((sale) => {
+          const { counted, leftOut } = statusOf(sale);
+          return leftOut && !counted;
+        })
       : allLeftOut;
   return {
     boundarySales: answer ?? (nothingToAsk ? 'this-year' : undefined),

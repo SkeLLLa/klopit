@@ -763,6 +763,8 @@ export interface TaxSummary {
   totalDividendAddBackPln?: number | undefined;
   /** Merger income included in `totalDividendsPln`. */
   totalMergerIncomePln?: number | undefined;
+  /** Its part taxed in poz. 46: from companies in Poland. */
+  domesticMergerIncomePln?: number | undefined;
   totalCreditInterestPln: number;
   totalCreditInterestForeignTaxPln: number;
   /**

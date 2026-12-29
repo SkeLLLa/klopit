@@ -156,7 +156,7 @@ void describe('importFile', () => {
       brokerId: 'ibkr',
       files: [new File([text], 'again.csv')],
     });
-    assert.match(refused.message, /^again\.csv was not imported: all its/);
+    assert.match(refused.message, /^again\.csv was not imported: its rows/);
     assert.equal(await db.trades.count(), 3);
 
     // A third equal fill is not in the session yet.
@@ -165,6 +165,50 @@ void describe('importFile', () => {
       text: csv(TRADES_HEADER, BUY, BUY, BUY),
     });
     assert.equal(await db.trades.count(), 6);
+  });
+
+  void it('compares the other rows of a file without income', async () => {
+    const importOld = async (text: string) => {
+      const session = await createSession({ year: 2026 });
+      await importText({ sessionId: session.id, text });
+      await db.sessions.update(session.id, {
+        files: [
+          { name: 'old.csv', broker: 'ibkr', size: 1, importedAt: new Date() },
+        ],
+      });
+      return session.id;
+    };
+    const actions = readFileSync(
+      join(import.meta.dirname, 'fixtures', 'ib', 'corporate-actions.csv'),
+      'utf8',
+    );
+    let sessionId = await importOld(actions);
+    assert.equal(await db.corporateActions.count(), 3);
+    // What the user filled in later does not make it another file.
+    await db.corporateActions.toCollection().modify({
+      mergerTreatment: 'taxable',
+      newSharesValue: 1500,
+    });
+    await assert.rejects(
+      importText({ sessionId, text: actions }),
+      refusal('duplicate-rows'),
+    );
+    assert.equal(await db.corporateActions.count(), 3);
+
+    const HEADER =
+      'Mark-to-Market Performance Summary,Header,Asset Category,Symbol,Prior Quantity,Current Quantity';
+    const AAPL = 'Mark-to-Market Performance Summary,Data,Stocks,AAPL,25,30';
+    sessionId = await importOld(csv(HEADER, AAPL));
+    await assert.rejects(
+      importText({ sessionId, text: csv(HEADER, AAPL) }),
+      refusal('duplicate-rows'),
+    );
+    assert.equal(await db.carryInPositions.count(), 1);
+    await importText({
+      sessionId,
+      text: csv(HEADER, AAPL, AAPL.replace('AAPL', 'MSFT')),
+    });
+    assert.equal(await db.carryInPositions.count(), 3);
   });
 
   void it('does not compare rows when every record has a hash', async () => {

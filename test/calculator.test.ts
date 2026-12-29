@@ -1343,6 +1343,30 @@ void describe('mergers in section G', () => {
     assert.deepEqual(taxable.codes, []);
   });
 
+  void it('Polish company: poz. 46, told apart from foreign mergers', () => {
+    // Ten shares cost 10. New shares 1,500 and cash 500: income 1,990.
+    const buy = { datetime: new Date(2024, 0, 15), quantity: 10 };
+    const action = { mergerTreatment: 'taxable' } as const;
+    const result = calculate2024({
+      trades: [
+        plnTrade({ ...buy, symbol: 'PKO', price: 1 }),
+        plnTrade({ ...buy, symbol: 'OLD', price: 100 }),
+      ],
+      corporateActions: [
+        merger({ ...action, symbol: 'PKO', targetSymbol: 'PEO' }),
+        merger(action),
+      ],
+      symbolCountryMap: new Map([
+        ['PKO', 'PL'],
+        ['OLD', 'US'],
+      ]),
+    });
+    // 19% of 1,990 = 378.10; the US merger: 19% of 1,000.
+    assert.deepEqual([result.pit38[46], result.pit38[47]], [378, 190]);
+    assert.equal(result.summary.totalMergerIncomePln, 2990);
+    assert.equal(result.summary.domesticMergerIncomePln, 1990);
+  });
+
   void it('unclassified: the cash is a sale and the form a draft', () => {
     const { pit38, find } = runMerger({});
     assert.deepEqual([pit38[22], pit38[23], pit38[47]], [500, 250, 0]);

@@ -739,7 +739,7 @@ A fee is matched by the borrowing period, from the settlement of the opening sal
 
 **Problem:** importing the same file twice doubled the income.
 
-**Decision:** the SHA-256 of each imported file is stored with the session, and an identical file is refused. Rows are not compared: two equal fills on one day are normal, so removing "duplicates" could delete real trades. Overlapping statements therefore still duplicate rows, which the docs state. The exception is a session with a file from before the hash was stored: a file of the same broker is refused when **every** income row is already there, counting equal rows. It is all or nothing, so no single row is ever dropped. Hash, rows, file record and warnings are written in one transaction; the hash is computed before it starts.
+**Decision:** the SHA-256 of each imported file is stored with the session, and an identical file is refused. Rows are not compared: two equal fills on one day are normal, so removing "duplicates" could delete real trades. Overlapping statements therefore still duplicate rows, which the docs state. The exception is a session with a file from before the hash was stored: a file of the same broker is refused when **every** income row (or, in a file without income, every other row) is already there, counting equal rows. It is all or nothing, so no single row is ever dropped. Hash, rows, file record and warnings are written in one transaction; the hash is computed before it starts.
 
 ---
 

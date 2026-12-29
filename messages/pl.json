@@ -564,7 +564,7 @@
   "importcheck_corporate_action_row": "Niezaimportowane zdarzenie korporacyjne: {description}",
   "importcheck_docs_link": "Więcej informacji",
   "importcheck_duplicate_file": "Nie zaimportowano {fileName}: w tej sesji jest już plik o tej samej treści.",
-  "importcheck_duplicate_rows": "Nie zaimportowano {fileName}: wszystkie transakcje, dywidendy, podatki i odsetki z tego pliku są już w tej sesji.",
+  "importcheck_duplicate_rows": "Nie zaimportowano {fileName}: wiersze z tego pliku są już w tej sesji.",
   "importcheck_fields_missing": "{section}: brakujące lub nieczytelne pola: {fields}.",
   "importcheck_lending": "{section}: niezaimportowane wiersze z pożyczek papierów wartościowych: {count}. Tego przychodu nie ma w wyniku.",
   "importcheck_merger": "{section}: niezaimportowane wiersze fuzji, przejęć lub wezwań: {count}. Nie ma ich w wyniku. Wykup za gotówkę wpisz jako sprzedaż. Datą rozrachunku jest dzień przejęcia akcji.",

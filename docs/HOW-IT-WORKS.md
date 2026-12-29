@@ -1024,7 +1024,7 @@ When you download your Activity Statement from Interactive Brokers and import it
 
 ### Files are imported whole or not at all
 
-- **The same file twice:** each file's SHA-256 is stored with the session, and a file with identical content is refused. This compares whole files. Two statements with overlapping periods still duplicate the rows they share. Files imported before DB v18 have no stored hash. While the session has such a file of the same broker, a new file is refused if all its trades, dividends, taxes and interest are already in the session.
+- **The same file twice:** each file's SHA-256 is stored with the session, and a file with identical content is refused. This compares whole files. Two statements with overlapping periods still duplicate the rows they share. Files imported before DB v18 have no stored hash. While the session has such a file of the same broker, a new file is refused if all its trades, dividends, taxes and interest are already in the session. For a file without any of these, its corporate actions, carry-ins and fees are compared.
 - **Nothing found:** an IBI or Schwab file that yields no rows is an error, not an empty success.
 - **One transaction:** rows, file record, broker country and warnings are stored together. If the session was deleted in the meantime, nothing is stored.
 - **Unreadable values are never zero:** a trade with a missing or unreadable quantity, price, proceeds or commission is skipped and reported. So is a date that does not exist (31 February) and a number with a decimal comma (`1,5`); a comma is accepted only between groups of three digits (`1,234.50`).

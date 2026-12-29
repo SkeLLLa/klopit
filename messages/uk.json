@@ -564,7 +564,7 @@
   "importcheck_corporate_action_row": "Неімпортована корпоративна дія: {description}",
   "importcheck_docs_link": "Докладніше",
   "importcheck_duplicate_file": "{fileName} не імпортовано: у цій сесії вже є файл з таким самим вмістом.",
-  "importcheck_duplicate_rows": "{fileName} не імпортовано: усі угоди, дивіденди, податки та відсотки з цього файлу вже є в цій сесії.",
+  "importcheck_duplicate_rows": "{fileName} не імпортовано: рядки з цього файлу вже є в цій сесії.",
   "importcheck_fields_missing": "{section}: відсутні або нечитабельні поля: {fields}.",
   "importcheck_lending": "{section}: неімпортованих рядків позики цінних паперів: {count}. Цього доходу немає в результаті.",
   "importcheck_merger": "{section}: неімпортованих рядків злиття, поглинання або оферти: {count}. Їх немає в результаті. Викуп за гроші введіть як продаж. Дата розрахунку: день, коли акції було викуплено.",
