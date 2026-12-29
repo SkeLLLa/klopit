@@ -28,9 +28,7 @@ interface RatesTableContent {
   headers: [string, string, string];
   /** Limit of a treaty that applies only from a given year. */
   fromYear: (args: { rate: string; year: number; before: string }) => string;
-  unverified: string;
   checkedTreaty: string;
-  checkedPwc: string;
 }
 
 interface TreatyRatesPageContent {
@@ -53,26 +51,15 @@ export interface TreatyRateRow {
   code: string;
   name: string;
   limit: string;
-  /** Set when the rate was not checked against the treaty text. */
-  unverified?: string | undefined;
   checked: string;
 }
-
-/**
- * Rates matched only to PwC Worldwide Tax Summaries, not to the treaty text.
- * The same list is in docs/HOW-IT-WORKS.md; a test compares the two.
- */
-const PWC_ONLY = new Set(
-  'BD DE ET GE IR IT KG KW LB MA MD ME MK NL PH SE SY TJ TR TW UZ ZW'.split(
-    ' ',
-  ),
-);
 
 const SOURCES = docsSources({
   keys: [
     'art30a',
     'mfTreaties',
     'kis709525',
+    'kis107-2025',
     'kis574003',
     'nsa1171-22',
     'kis666421',
@@ -90,7 +77,11 @@ const SECTIONS: {
   items?: DocsSourceKey[][];
 }[] = [
   { id: 'rule', body: [['art30a', 'kis709525'], []] },
-  { id: 'rates', body: [['mfTreaties'], []], items: [['art30a'], []] },
+  {
+    id: 'rates',
+    body: [['mfTreaties'], []],
+    items: [['art30a'], [], ['kis107-2025', 'kis709525']],
+  },
   {
     id: 'missing',
     body: [['art30a'], []],
@@ -130,11 +121,12 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         title: 'What is the limit for each country?',
         body: [
           'The table is built from the rates kloPIT calculates with. They are the treaty rates for ordinary individual investors. The lower rates that treaties give to large, mostly corporate, shareholdings are left out.',
-          'Rates marked “unverified” were compared only with PwC Worldwide Tax Summaries, because the Ministry of Finance publishes those treaties as scans. Check the treaty text before you rely on them. The other rates were checked against the treaty texts in December 2026.',
+          'All rates were checked in December 2026 against the treaty texts published by the Ministry of Finance or in the Journal of Laws (Dziennik Ustaw).',
         ],
         items: [
           'Thailand: the treaty allows 20%, but the credit still stops at the Polish 19%. For Greece the treaty rate itself is 19%.',
           'Georgia: 10% for dividends paid up to the end of 2023 (1999 treaty), 5% from 2024. Malaysia: the 1977 treaty exempted dividends from any separate Malaysian tax, so in our reading there is nothing to credit up to the end of 2023; from 2024 the limit is 5%.',
+          'Russia and Belarus: each suspended parts of its treaty with Poland on its own (Russia in August 2023, Belarus from June 2024) and may withhold more. According to KIS this does not change the Polish limit: 10% for Russia and 15% for Belarus. The excess is not credited, and getting it back from those countries may be impossible in practice.',
         ],
       },
       'missing': {
@@ -188,9 +180,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       headers: ['Country', 'Credit limit', 'Checked against'],
       fromYear: ({ rate, year, before }) =>
         `${rate} for dividends paid from ${String(year)}, ${before} before`,
-      unverified: 'unverified',
       checkedTreaty: 'Treaty text',
-      checkedPwc: 'PwC only, not the treaty text',
     },
     exampleTable: {
       headers: ['Amount', 'Treaty limit, 15%', '19% limit'],
@@ -251,11 +241,12 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         title: 'Jaki limit obowiązuje dla poszczególnych krajów?',
         body: [
           'Tabela powstaje ze stawek, którymi liczy kloPIT. Są to stawki z umów dla zwykłych inwestorów indywidualnych. Pominęliśmy niższe stawki, które umowy przewidują przy dużych udziałach, głównie dla spółek.',
-          'Stawki z oznaczeniem „niepotwierdzona” porównaliśmy tylko z opracowaniem PwC Worldwide Tax Summaries, bo Ministerstwo Finansów publikuje te umowy jako skany. Zanim na nich polegasz, sprawdź tekst umowy. Pozostałe stawki sprawdziliśmy z tekstami umów w grudniu 2026.',
+          'Wszystkie stawki porównaliśmy w grudniu 2026 roku z tekstami umów opublikowanymi przez Ministerstwo Finansów lub w Dzienniku Ustaw.',
         ],
         items: [
           'Tajlandia: umowa pozwala na 20%, ale odliczenie i tak kończy się na polskich 19%. W przypadku Grecji sama stawka z umowy wynosi 19%.',
           'Gruzja: 10% dla dywidend wypłaconych do końca 2023 roku (umowa z 1999 roku), 5% od 2024 roku. Malezja: umowa z 1977 roku zwalniała dywidendy z odrębnego podatku malezyjskiego, więc według naszego odczytania do końca 2023 roku nie ma czego odliczyć; od 2024 roku limit wynosi 5%.',
+          'Rosja i Białoruś: oba państwa jednostronnie zawiesiły część postanowień umów z Polską (Rosja w sierpniu 2023 roku, Białoruś od czerwca 2024 roku) i mogą pobierać wyższy podatek. Według KIS nie zmienia to limitu w Polsce: 10% dla Rosji i 15% dla Białorusi. Nadwyżki się nie odlicza, a jej odzyskanie w tych państwach może być w praktyce niemożliwe.',
         ],
       },
       'missing': {
@@ -265,7 +256,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
           'Niektóre kraje, które podpisały umowę z Polską, pominęliśmy celowo:',
         ],
         items: [
-          'Pakistan: według naszego odczytania art. 10 umowy limity dotyczą tylko spółek, które mają co najmniej jedną trzecią udziałów w wypłacającym. Osoby fizycznej nie obejmuje żaden limit procentowy.',
+          'Pakistan: według naszego odczytania art. 10 umowy limity dotyczą tylko spółek, które mają co najmniej jedną trzecią udziałów w spółce wypłacającej dywidendę. Osoby fizycznej nie obejmuje żaden limit procentowy.',
           'Malta: według naszego odczytania art. 10 stawka 10% ogranicza tylko podatek polski. Podatek maltański jest ograniczony podatkiem od zysków spółki, a nie procentem dywidendy.',
           'Algieria, Nigeria, Urugwaj i Zambia: umowy podpisano, ale nigdy nie weszły w życie.',
         ],
@@ -288,8 +279,8 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       'up-to-19': {
         title: 'Czy można odliczyć do 19% niezależnie od umowy?',
         body: [
-          'Można, ale jest to sporne. Art. 30a ust. 9 ustawy o PIT określa tylko limit 19% i nie wspomina o stawce z umowy. Naczelny Sąd Administracyjny (NSA) oparł się na tym brzmieniu w wyroku II FSK 1171/22 z 28 lutego 2023, a KIS przyjęła je w jednej ponownie wydanej interpretacji.',
-          'W innych sprawach KIS nadal stosuje stawkę z umowy, powołując się na art. 30a ust. 2. Tak było w grudniu 2023 i ponownie we wrześniu 2026. Wyrok lub interpretacja chroni tylko osobę, której dotyczy, więc limit 19% może skończyć się sporem.',
+          'Można, ale jest to sporne. Art. 30a ust. 9 ustawy o PIT określa tylko limit 19% i nie wspomina o stawce z umowy. Naczelny Sąd Administracyjny (NSA) oparł się na tym brzmieniu w wyroku II FSK 1171/22 z 28 lutego 2023 r., a KIS przyjęła je w jednej ponownie wydanej interpretacji.',
+          'W innych sprawach KIS nadal stosuje stawkę z umowy, powołując się na art. 30a ust. 2. Tak było w grudniu 2023 roku i ponownie we wrześniu 2026 roku. Wyrok lub interpretacja chroni tylko osobę, której dotyczy, więc limit 19% może skończyć się sporem.',
           'Płatności zastępujące dywidendę (payment in lieu), otrzymywane za okres pożyczenia akcji, zachowują w kloPIT limit z umowy, bo wyroki ich nie dotyczą.',
         ],
       },
@@ -306,12 +297,10 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       },
     },
     ratesTable: {
-      headers: ['Kraj', 'Limit odliczenia', 'Sprawdzono z'],
+      headers: ['Kraj', 'Limit odliczenia', 'Porównano z'],
       fromYear: ({ rate, year, before }) =>
         `${rate} dla dywidend wypłaconych od ${String(year)} roku, wcześniej ${before}`,
-      unverified: 'niepotwierdzona',
       checkedTreaty: 'Tekst umowy',
-      checkedPwc: 'Tylko PwC, bez tekstu umowy',
     },
     exampleTable: {
       headers: ['Kwota', 'Limit z umowy, 15%', 'Limit 19%'],
@@ -372,11 +361,12 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         title: 'Який ліміт діє для кожної країни?',
         body: [
           'Таблицю створено зі ставок, за якими рахує kloPIT. Це ставки договорів для звичайних приватних інвесторів. Нижчі ставки, які договори передбачають для великих часток, переважно для компаній, тут не наведено.',
-          'Ставки з позначкою «не підтверджено» ми звірили лише з оглядом PwC Worldwide Tax Summaries, бо Міністерство фінансів Польщі публікує ці договори як скани. Перш ніж покладатися на них, перевірте текст договору. Решту ставок звірено з текстами договорів у грудні 2026 року.',
+          'Усі ставки ми звірили в грудні 2026 року з текстами договорів, опублікованими Міністерством фінансів Польщі або в Dziennik Ustaw.',
         ],
         items: [
           'Таїланд: договір дозволяє 20%, але зарахування все одно обмежене польськими 19%. Для Греції сама ставка договору становить 19%.',
           'Грузія: 10% для дивідендів, виплачених до кінця 2023 року (договір 1999 року), 5% з 2024 року. Малайзія: договір 1977 року звільняв дивіденди від окремого малайзійського податку, тому, за нашим тлумаченням, до кінця 2023 року зараховувати нічого; з 2024 року ліміт становить 5%.',
+          'Росія та Білорусь: кожна з держав в односторонньому порядку призупинила частину положень договору з Польщею (Росія в серпні 2023 року, Білорусь із червня 2024 року) і може утримувати більший податок. За позицією KIS, це не змінює ліміту в Польщі: 10% для Росії та 15% для Білорусі. Надлишок не зараховується, а повернути його в цих державах на практиці може бути неможливо.',
         ],
       },
       'missing': {
@@ -394,30 +384,30 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       'withheld': {
         title: 'Чи саме стільки утримує іноземна держава?',
         body: [
-          'Ні. Таблиця показує, скільки можна зарахувати в Польщі, а не скільки утримають з дивіденду. Держава може утримати більше або менше. США типово утримують 30%, а 15% лише тоді, коли брокер має чинну форму W-8BEN.',
-          'Якщо утримано менше за ліміт, зараховується утримана сума. Якщо не утримано нічого, зараховувати нема чого, і в Польщі ви сплачуєте повні 19%.',
+          'Ні. Таблиця показує, скільки можна зарахувати в Польщі, а не скільки утримають з дивіденду. Держава може утримати більше або менше. За замовчуванням США утримують 30%, а 15% лише тоді, коли брокер має дійсну форму W-8BEN.',
+          'Якщо утримано менше за ліміт, зараховується утримана сума. Якщо не утримано нічого, зараховувати нічого, і в Польщі ви сплачуєте повні 19%.',
           'Якщо згодом вам повернуть податок, зарахований у Польщі, додайте його в декларації за рік повернення (ст. 45 ч. 3a).',
         ],
       },
       'example': {
         title: 'Скільки сплатити з 1000 злотих дивідендів зі США?',
         body: [
-          'Компанія зі США виплатила 1000 злотих дивідендів, з яких утримано 300 злотих податку, бо брокер не мав чинної форми W-8BEN. Усі суми вже перераховано у злоті.',
+          'Компанія зі США виплатила 1000 злотих дивідендів, з яких утримано 300 злотих податку, бо брокер не мав дійсної форми W-8BEN. Усі суми вже перераховано у злоті.',
           'За ліміту договору половина американського податку не зменшує податок у Польщі. Ці 150 злотих потрібно повертати через IRS.',
         ],
       },
       'up-to-19': {
         title: 'Чи можна зарахувати до 19% незалежно від договору?',
         body: [
-          'Можна, але це спірно. Ст. 30a ч. 9 закону про PIT встановлює лише ліміт 19% і не згадує ставку договору. Вищий адміністративний суд Польщі (NSA) спирався на це формулювання в рішенні II FSK 1171/22 від 28 лютого 2023, а KIS погодилася з ним в одній повторно виданій інтерпретації.',
-          'В інших справах KIS і далі застосовує ставку договору, посилаючись на ст. 30a ч. 2. Так було у грудні 2023 і знову у вересні 2026. Рішення або інтерпретація захищає лише того, кого стосується, тому ліміт 19% може призвести до спору.',
+          'Можна, але це спірно. Ст. 30a ч. 9 закону про PIT встановлює лише ліміт 19% і не згадує ставку договору. Вищий адміністративний суд Польщі (NSA) спирався на це формулювання в рішенні II FSK 1171/22 від 28 лютого 2023 року, а KIS погодилася з ним в одній повторно виданій інтерпретації.',
+          'В інших справах KIS і далі застосовує ставку договору, посилаючись на ст. 30a ч. 2. Так було у грудні 2023 року і знову у вересні 2026 року. Рішення або інтерпретація захищає лише того, кого стосується, тому ліміт 19% може призвести до спору.',
           'Для виплат замість дивідендів (payment in lieu), які надходять, поки ваші акції позичено, у kloPIT діє ліміт договору, бо рішення суду їх не стосуються.',
         ],
       },
       'klopit': {
         title: 'Як kloPIT застосовує ці ліміти?',
         body: [
-          'kloPIT обирає ліміт за країною джерела та роком виплати. Типово діє ліміт договору. Щоб застосувати 19%, змініть «Ліміт зарахування іноземного податку з дивідендів» на сторінці Налаштування; вибір окремий для кожної сесії.',
+          'kloPIT обирає ліміт за країною джерела та роком виплати. За замовчуванням діє ліміт договору. Щоб застосувати 19%, змініть «Ліміт зарахування іноземного податку з дивідендів» на сторінці Налаштування; вибір окремий для кожної сесії.',
         ],
         items: [
           'Країна визначається за ISIN, а для ADR за країною емітента у звіті IBKR. Її можна виправити в розділі «Країни» на сторінці Дані.',
@@ -430,9 +420,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       headers: ['Країна', 'Ліміт зарахування', 'Звірено з'],
       fromYear: ({ rate, year, before }) =>
         `${rate} для дивідендів, виплачених з ${String(year)} року, раніше ${before}`,
-      unverified: 'не підтверджено',
       checkedTreaty: 'Текст договору',
-      checkedPwc: 'Лише PwC, без тексту договору',
     },
     exampleTable: {
       headers: ['Сума', 'Ліміт договору, 15%', 'Ліміт 19%'],
@@ -486,7 +474,6 @@ function rateRows(args: {
   const names = new Intl.DisplayNames([locale], { type: 'region' });
   return [...TREATY_DIVIDEND_RATE_MAP]
     .map(([code, { rate, fromYear }]) => {
-      const pwcOnly = PWC_ONLY.has(code);
       return {
         code,
         name: names.of(code) ?? code,
@@ -503,8 +490,7 @@ function rateRows(args: {
                   }),
                 ),
               }),
-        unverified: pwcOnly ? table.unverified : undefined,
-        checked: pwcOnly ? table.checkedPwc : table.checkedTreaty,
+        checked: table.checkedTreaty,
       };
     })
     .toSorted((a, b) => a.name.localeCompare(b.name, locale));

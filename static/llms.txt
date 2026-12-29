@@ -50,7 +50,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - [PIT/ZG](https://klopit.co.pl/pl/docs/pit-zg/)
 - [Najczęstsze pytania](https://klopit.co.pl/pl/docs/faq/)
 - [Obsługiwani brokerzy](https://klopit.co.pl/pl/docs/brokers/)
-- [Data transakcji a data rozliczenia](https://klopit.co.pl/pl/docs/trade-vs-settlement-date/)
+- [Data transakcji a data rozrachunku](https://klopit.co.pl/pl/docs/trade-vs-settlement-date/)
 - [Interactive Brokers (IBKR)](https://klopit.co.pl/pl/docs/ibkr/)
 - [W-8BEN](https://klopit.co.pl/pl/docs/ibkr/w8ben/)
 - [IBI Capital](https://klopit.co.pl/pl/docs/ibi/)
@@ -87,7 +87,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - [Зарахування податку з дивідендів за країнами](https://klopit.co.pl/uk/docs/dividends/treaty-rates/)
 - [FIFO на кількох рахунках](https://klopit.co.pl/uk/docs/fifo-accounts/)
 - [Відрахування збитків минулих років](https://klopit.co.pl/uk/docs/prior-year-losses/)
-- [Вартість акцій RSU та ESPP](https://klopit.co.pl/uk/docs/rsu-espp/)
+- [Вартість придбання акцій RSU та ESPP](https://klopit.co.pl/uk/docs/rsu-espp/)
 - [Порівняння з альтернативами](https://klopit.co.pl/uk/docs/alternatives/)
 
 ## AI discovery endpoints

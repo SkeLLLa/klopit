@@ -13,7 +13,7 @@ export const LOSS_PER_YEAR_CAP = 0.5;
 /**
  * Most that the one-off deduction of a loss can take (art. 9 ust. 3 pkt 2
  * updof). The limit is per loss year: MF loss page
- * (https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit), KIS 715021.
+ * (https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit).
  */
 export const ONE_OFF_LOSS_CAP_PLN = 5_000_000;
 

@@ -38,7 +38,6 @@ Ready-to-file tax outputs and calculation refinements.
 | **P1.16** | Due dates of share loans            | Art. 24 ust. 13 also covers shares due but not returned. Today only the settlement of the cover counts.                                                                                                   |        |
 | **P1.17** | Omnibus-account dividends           | Fill in poz. 65 for Polish dividends with tax withheld under art. 30a ust. 2a (art. 45 ust. 3c). Today the notice says to enter them by hand.                                                             |        |
 | **P1.18** | Settlement cycles of more markets   | The United Kingdom and Switzerland use T+2 and weekends only, and Canada has no holidays. Verify their T+1 dates and holidays at an official source.                                                      |        |
-| **P1.19** | Remaining treaty rates              | Check the 22 rates matched only to PwC against the treaty texts, and the Georgian and Malaysian rates before 2024.                                                                                        |        |
 | **P1.20** | 2027 rules                          | New wording for income from money on accounts and for redemption or a reduction of nominal value (Dz.U. 2026 poz. 1585), and the PIT-38 edition for 2027.                                                 |        |
 
 ---

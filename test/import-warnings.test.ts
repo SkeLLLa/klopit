@@ -331,7 +331,7 @@ void describe('coded warnings', () => {
     );
     assert.match(
       describeImportWarning({ warning: { ...old, section: 'Transfers' } }),
-      /переказів акцій: 14/,
+      /переведень акцій: 14/,
     );
   });
 

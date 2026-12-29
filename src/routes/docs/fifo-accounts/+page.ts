@@ -81,7 +81,7 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       transfer: {
         title: 'What happens when I move shares to another broker?',
         body: [
-          'Tax arises on a sale for consideration. When you move shares between your own accounts, you remain the owner and receive nothing in return, so there is no income to report. The act does not say what happens to the FIFO order. This is our reading, and we found no ruling that settles it: the oldest shares of the source account move first, keep their cost and purchase date, and take their place in the new account by that date.',
+          'Tax arises on a sale for consideration. When you move shares between your own accounts, you remain the owner and receive nothing in return, so there is no income to report. The act does not say what happens to the FIFO order. This is our reading, and we found no ruling that settles it: the oldest shares of the source account move first, keep their cost and purchase date, and take their place in the new account by that date. If the brokers’ documents show which lots were moved, those lots move, not the oldest ones. kloPIT always moves the oldest shares first, so its result may then differ.',
           'Take the example above, but move the 10 shares from account A to account B before the sale. Account B now holds 20 shares, and the oldest are those bought for PLN 100. The sale of 10 shares gives:',
           'The transfer does not change the total gain, only its order. If you later sell the other 10 shares, bought for PLN 200, their higher cost counts then. Keep the purchase confirmations from the old broker, because the new one may not show the original price.',
         ],
@@ -164,7 +164,7 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
     metaDescription:
       'FIFO w PIT-38 stosuje się odrębnie dla każdego rachunku. Przykład z dwoma brokerami, wybór konkretnych akcji do sprzedaży i skutki przeniesienia akcji.',
     pageTitle: 'FIFO na kilku rachunkach',
-    h1: 'Czy FIFO liczy się osobno dla każdego rachunku i co po przeniesieniu akcji?',
+    h1: 'Czy FIFO liczy się osobno dla każdego rachunku i co się zmienia po przeniesieniu akcji?',
     intro:
       'FIFO stosuje się odrębnie dla każdego rachunku papierów wartościowych. Sprzedaż u jednego brokera nie zużywa akcji zapisanych u drugiego, nawet jeśli te kupiono wcześniej. Przeniesienie akcji między własnymi rachunkami nie jest, w naszej ocenie, sprzedażą: akcje zachowują pierwotny koszt i datę nabycia, a na nowym rachunku trafiają do jego kolejki FIFO.',
     sections: {
@@ -182,14 +182,14 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
           'kloPIT rozlicza konkretne pakiety tylko w dokumentach IBI, bo jeden dokument zawiera tam i zakup, i sprzedaż. Nie odczytuje pakietów wskazanych w Interactive Brokers ani Schwab i stosuje tam FIFO. Jeśli wskazano inne pakiety, wynik tej sprzedaży w kloPIT nie będzie zgodny z tym wyborem.',
         ],
         items: [
-          '25 czerwca 2026, zagraniczny broker: podatnik, który wskazuje konkretne pakiety w systemie brokera i potrafi to udokumentować, może rozliczyć koszt tych pakietów zamiast stosować FIFO.',
-          '15 maja 2025, akcje spółki notowanej na GPW: KIS zaakceptowała rzeczywistą cenę akcji kupionych w transakcji pakietowej, choć na tym samym rachunku były też starsze akcje tej spółki.',
+          '25 czerwca 2026 r., zagraniczny broker: podatnik, który wskazuje konkretne pakiety w systemie brokera i potrafi to udokumentować, może rozliczyć koszt tych pakietów zamiast stosować FIFO.',
+          '15 maja 2025 r., akcje spółki notowanej na GPW: KIS zaakceptowała rzeczywistą cenę akcji kupionych w transakcji pakietowej, choć na tym samym rachunku były też starsze akcje tej spółki.',
         ],
       },
       transfer: {
         title: 'Co się dzieje po przeniesieniu akcji do innego brokera?',
         body: [
-          'Podatek powstaje przy odpłatnym zbyciu. Gdy przenosisz akcje między własnymi rachunkami, nadal są Twoje i nic za nie nie otrzymujesz, więc nie ma przychodu do wykazania. Ustawa nie mówi, co dzieje się wtedy z kolejnością FIFO. Poniższa zasada to nasze odczytanie przepisów; nie znaleźliśmy interpretacji KIS, która by to rozstrzygała. Najpierw przenoszone są najstarsze akcje z rachunku źródłowego. Zachowują koszt i datę nabycia i według tej daty ustawiają się w kolejce na nowym rachunku.',
+          'Podatek powstaje przy odpłatnym zbyciu. Gdy przenosisz akcje między własnymi rachunkami, nadal są Twoje i nic za nie nie otrzymujesz, więc nie ma przychodu do wykazania. Ustawa nie mówi, co dzieje się wtedy z kolejnością FIFO. Poniższa zasada to nasze odczytanie przepisów; nie znaleźliśmy interpretacji KIS, która by to rozstrzygała. Najpierw przenoszone są najstarsze akcje z rachunku źródłowego. Zachowują koszt i datę nabycia i według tej daty ustawiają się w kolejce na nowym rachunku. Jeśli z dokumentów brokerów wynika, które pakiety przeniesiono, przechodzą właśnie te pakiety, a nie najstarsze. kloPIT zawsze przenosi najpierw najstarsze akcje, więc jego wynik może się wtedy różnić.',
           'Wróćmy do przykładu, ale załóżmy, że przed sprzedażą 10 akcji przeniesiono z rachunku A na rachunek B. Na rachunku B jest teraz 20 akcji, a najstarsze są te kupione po 100 zł. Sprzedaż 10 akcji daje:',
           'Przeniesienie nie zmienia łącznego dochodu, tylko kolejność jego rozliczenia. Przy późniejszej sprzedaży pozostałych 10 akcji, kupionych po 200 zł, w kosztach znajdzie się ich wyższa cena. Zachowaj potwierdzenia zakupu od poprzedniego brokera, bo nowy może nie pokazywać pierwotnej ceny.',
         ],
@@ -206,7 +206,8 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
         ],
       },
       draft: {
-        title: 'Kiedy brak przeniesienia blokuje gotowy formularz?',
+        title:
+          'Kiedy z powodu brakującego przeniesienia formularz pozostaje wersją roboczą?',
         body: [
           'kloPIT nigdy sam nie przenosi akcji między rachunkami, bo błędne założenie mogłoby zmienić podatek. Formularz pozostaje wersją roboczą, gdy:',
         ],
@@ -288,11 +289,11 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
   uk: {
     metaTitle: 'FIFO на кількох брокерських рахунках у PIT-38 | kloPIT',
     metaDescription:
-      'FIFO у PIT-38 застосовують окремо до кожного рахунку. Приклад із двома брокерами, вибір конкретних акцій для продажу та наслідки переказу акцій.',
+      'FIFO у PIT-38 застосовують окремо до кожного рахунку. Приклад із двома брокерами, вибір конкретних акцій для продажу та наслідки переведення акцій.',
     pageTitle: 'FIFO на кількох рахунках',
-    h1: 'Чи рахують FIFO окремо для кожного рахунку і що робити після переказу акцій?',
+    h1: 'Чи рахують FIFO окремо для кожного рахунку і що робити після переведення акцій?',
     intro:
-      'FIFO застосовують окремо до кожного рахунку цінних паперів. Продаж в одного брокера не списує акції, які зберігаються в іншого, навіть якщо їх куплено раніше. Переказ акцій між власними рахунками, на нашу думку, не є продажем: акції зберігають початкову вартість і дату придбання та стають у чергу FIFO нового рахунку.',
+      'FIFO застосовують окремо до кожного рахунку цінних паперів. Продаж в одного брокера не списує акції, які зберігаються в іншого, навіть якщо їх куплено раніше. Переведення акцій між власними рахунками, на нашу думку, не є продажем: акції зберігають початкову вартість і дату придбання та стають у чергу FIFO нового рахунку.',
     sections: {
       accounts: {
         title: 'Чи застосовують FIFO окремо до кожного рахунку?',
@@ -308,16 +309,16 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
           'kloPIT враховує конкретні лоти лише в документах IBI, де один документ містить і купівлю, і продаж. Лоти, вибрані в Interactive Brokers або Schwab, він не зчитує і застосовує там FIFO. Якщо ви вибрали інші лоти, результат цього продажу в kloPIT не відповідатиме вашому вибору.',
         ],
         items: [
-          '25 червня 2026, іноземний брокер: платник, який вибирає конкретні лоти в системі брокера і може це підтвердити документами, має право врахувати вартість саме цих лотів замість FIFO.',
-          '15 травня 2025, акції компанії з Варшавської біржі: KIS прийняла фактичну ціну акцій, куплених одним пакетом, хоча на тому самому рахунку були й давніші акції цієї компанії.',
+          '25 червня 2026 року, іноземний брокер: платник, який вибирає конкретні лоти в системі брокера і може це підтвердити документами, має право врахувати вартість саме цих лотів замість FIFO.',
+          '15 травня 2025 року, акції компанії з Варшавської біржі: KIS прийняла фактичну ціну акцій, куплених одним пакетом, хоча на тому самому рахунку були й давніші акції цієї компанії.',
         ],
       },
       transfer: {
-        title: 'Що відбувається після переказу акцій до іншого брокера?',
+        title: 'Що відбувається після переведення акцій до іншого брокера?',
         body: [
-          'Податок виникає при оплатному відчуженні. Коли ви переказуєте акції між власними рахунками, вони залишаються вашими і ви нічого за них не отримуєте, тому доходу для декларування немає. Закон не визначає, що тоді відбувається з порядком FIFO. Подане нижче правило є нашим тлумаченням; ми не знайшли інтерпретації KIS, яка б вирішувала це питання. Першими переходять найстаріші акції рахунку-джерела. Вони зберігають вартість і дату придбання та за цією датою стають у чергу нового рахунку.',
-          'Повернімося до прикладу, але припустімо, що перед продажем 10 акцій переказано з рахунку A на рахунок B. Тепер на рахунку B 20 акцій, і найстаріші з них куплено по 100 злотих. Продаж 10 акцій дає:',
-          'Переказ не змінює загального прибутку, лише порядок його врахування. Коли ви згодом продасте решту 10 акцій, куплених по 200 злотих, у витратах буде їхня вища ціна. Збережіть підтвердження купівлі від попереднього брокера, бо новий може не показувати початкової ціни.',
+          'Податок виникає при оплатному відчуженні. Коли ви переводите акції між власними рахунками, вони залишаються вашими і ви нічого за них не отримуєте, тому доходу для декларування немає. Закон не визначає, що тоді відбувається з порядком FIFO. Подане нижче правило є нашим тлумаченням; ми не знайшли інтерпретації KIS, яка б вирішувала це питання. Першими переходять найстаріші акції рахунку-джерела. Вони зберігають вартість і дату придбання та за цією датою стають у чергу нового рахунку. Якщо з документів брокерів видно, які лоти переведено, переходять саме ці лоти, а не найстаріші. kloPIT завжди переводить спершу найстаріші акції, тому його результат тоді може відрізнятися.',
+          'Повернімося до прикладу, але припустімо, що перед продажем 10 акцій переведено з рахунку A на рахунок B. Тепер на рахунку B 20 акцій, і найстаріші з них куплено по 100 злотих. Продаж 10 акцій дає:',
+          'Переведення не змінює загального прибутку, лише порядок його врахування. Коли ви згодом продасте решту 10 акцій, куплених по 200 злотих, у витратах буде їхня вища ціна. Збережіть підтвердження купівлі від попереднього брокера, бо новий може не показувати початкової ціни.',
         ],
       },
       klopit: {
@@ -327,18 +328,18 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
         ],
         items: [
           'Імпортуйте виписки всіх брокерів до однієї сесії та перевірте стовпець «Рахунок» на сторінці «Дані».',
-          'Якщо ви переказували акції, виберіть Дані → Корпоративні дії → Додати переказ. Вкажіть дату, кількість акцій і обидва рахунки. kloPIT не імпортує перекази з виписки IBKR, а лише повідомляє, що знайшов їх.',
+          'Якщо ви переводили акції, виберіть Дані → Корпоративні дії → Додати переведення. Вкажіть дату, кількість акцій і обидва рахунки. kloPIT не імпортує переведення з виписки IBKR, а лише повідомляє, що знайшов їх.',
           'Акції, куплені до періоду першої імпортованої виписки, додайте на вкладці «Позиції минулих років» із вартістю та датою придбання. Вкажіть рахунок, на якому вони були на кінець відповідного року.',
         ],
       },
       draft: {
-        title: 'Коли через відсутній переказ форма лишається чернеткою?',
+        title: 'Коли через відсутнє переведення форма лишається чернеткою?',
         body: [
-          'kloPIT ніколи сам не переносить акції між рахунками, бо помилкове припущення могло б змінити податок. Форма залишається чернеткою, якщо:',
+          'kloPIT ніколи сам не переводить акції між рахунками, бо помилкове припущення могло б змінити податок. Форма залишається чернеткою, якщо:',
         ],
         items: [
-          'з рахунку продано більше акцій, ніж на ньому було. Якщо вони були на іншому рахунку, kloPIT пропонує переказ, інакше просить додати відсутню позицію минулих років. До того часу вартість відсутніх акцій дорівнює 0.',
-          'введено переказ більшої кількості акцій, ніж було на рахунку-джерелі, а потім продано акції з нового рахунку. Додайте відсутню купівлю на рахунку-джерелі.',
+          'з рахунку продано більше акцій, ніж на ньому було. Якщо вони були на іншому рахунку, kloPIT пропонує переведення, інакше просить додати відсутню позицію минулих років. До того часу вартість відсутніх акцій дорівнює 0.',
+          'введено переведення більшої кількості акцій, ніж було на рахунку-джерелі, а потім продано акції з нового рахунку. Додайте відсутню купівлю на рахунку-джерелі.',
           'частина рядків не має рахунку, а його призначення могло б змінити результат. Вкажіть рахунок на сторінці «Дані».',
         ],
       },
@@ -364,9 +365,9 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       transfer: {
         headers: ['Ситуація', 'Виручка', 'Витрати', 'Прибуток'],
         rows: [
-          ['Продаж з рахунку B без переказу', '2500', '2000', '500'],
+          ['Продаж з рахунку B без переведення', '2500', '2000', '500'],
           [
-            'Той самий продаж після переказу акцій з A на B',
+            'Той самий продаж після переведення акцій з A на B',
             '2500',
             '1000',
             '1500',
@@ -381,19 +382,19 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
         a: 'Ні. Виручку й витрати з усіх рахунків підсумовують в одному PIT-38. Окремо для кожного рахунку визначають лише порядок FIFO.',
       },
       {
-        q: 'Чи змінюється дата придбання акцій після переказу до нового брокера?',
-        a: 'На нашу думку, ні. Дата й вартість придбання залишаються незмінними, а дата переказу визначає лише те, відколи акції можна продати з нового рахунку.',
+        q: 'Чи змінюється дата придбання акцій після переведення до нового брокера?',
+        a: 'На нашу думку, ні. Дата й вартість придбання залишаються незмінними, а дата переведення визначає лише те, відколи акції можна продати з нового рахунку.',
       },
       {
-        q: 'Акції переказано в попередні роки. Чи потрібно вводити переказ?',
-        a: 'Ні, якщо ви починаєте зі стану на кінець року. Тоді додайте акції як позицію минулих років на новому рахунку з початковою вартістю та датою придбання. Якщо ви імпортуєте давніші виписки, додайте й переказ.',
+        q: 'Акції переведено в попередні роки. Чи потрібно вводити переведення?',
+        a: 'Ні, якщо ви починаєте зі стану на кінець року. Тоді додайте акції як позицію минулих років на новому рахунку з початковою вартістю та датою придбання. Якщо ви імпортуєте давніші виписки, додайте й переведення.',
       },
     ],
     relatedTitle: 'Пов’язані сторінки',
     related: [
       {
         href: '/data',
-        label: 'Дані: рахунки, позиції минулих років і перекази',
+        label: 'Дані: рахунки, позиції минулих років і переведення',
       },
       {
         href: '/docs/trade-vs-settlement-date',
@@ -401,7 +402,7 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       },
       { href: '/docs/brokers', label: 'Підтримувані брокери' },
       { href: '/docs/ibi', label: 'IBI: імпорт документів RSU та ESPP' },
-      { href: '/docs/rsu-espp', label: 'Вартість акцій RSU та ESPP' },
+      { href: '/docs/rsu-espp', label: 'Вартість придбання акцій RSU та ESPP' },
       {
         href: '/docs/prior-year-losses',
         label: 'Відрахування збитку в наступні роки',
@@ -409,7 +410,7 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
     ],
     sourcesTitle: 'Джерела',
     disclaimer:
-      'Освітній огляд, а не податкова консультація. Якщо від переказу залежить значна сума, зверніться по індивідуальну інтерпретацію KIS або до податкового консультанта.',
+      'Освітній огляд, а не податкова консультація. Якщо від переведення залежить значна сума, зверніться по індивідуальну інтерпретацію KIS або до податкового консультанта.',
   },
 };
 
