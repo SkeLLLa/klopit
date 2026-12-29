@@ -135,7 +135,9 @@ That explicit choice is paired with **fail-loud section classification** inside 
 
 ### Why FIFO?
 
-Polish tax law **requires FIFO** when specific lot identification is not possible ([art. 24 ust. 10 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)). Since pooled brokerage accounts (like Interactive Brokers) don't allow identifying specific lots at the tax level, FIFO is the legally mandated method.
+Polish tax law **requires FIFO** when specific lot identification is not possible ([art. 24 ust. 10 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)). It is not mandatory when the lots can be identified: in [KIS 0112-KDIL2-1.4011.592.2026.1.JK](https://eureka.mf.gov.pl/informacje/podglad/698271) the tax authority agreed that FIFO is not applied when the taxpayer picks specific lots at a foreign broker and can document the choice.
+
+kloPIT always uses FIFO for Interactive Brokers and Schwab, because it does not read chosen lots from their statements. A user who chose other lots gets a result that does not match the choice. Only IBI lots are matched by lot id, since one document holds both the purchase and the sale.
 
 **Added benefit:** FIFO naturally tracks which shares you still own (the queue tail), useful for future features like specific lot selection.
 

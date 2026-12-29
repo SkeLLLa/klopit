@@ -1,6 +1,6 @@
 import {
   docsSources,
-  type GroundingSource,
+  type DocsSourceKey,
 } from '#lib/components/docs/grounding.js';
 import { getLocale, type Locale } from '#lib/paraglide/runtime.js';
 
@@ -33,31 +33,18 @@ interface FifoAccountsPageContent {
   disclaimer: string;
 }
 
-/** Rulings only this guide cites, each read in full at the linked page. */
-const RULINGS: GroundingSource[] = [
-  {
-    key: 'kis698271',
-    label: 'KIS 0112-KDIL2-1.4011.592.2026.1.JK (25.06.2026)',
-    href: 'https://eureka.mf.gov.pl/informacje/podglad/698271',
-    quote:
-      '„Stosuje się tę zasadę odrębnie do każdego rachunku inwestycyjnego”',
-  },
-  {
-    key: 'kdwl2-2025',
-    label: 'KIS 0112-KDWL.4011.2.2025.1.TW (15.05.2025) - Inforlex',
-    href: 'https://www.inforlex.pl/dok/tresc,FOB0000000000006951381,x.html',
-  },
-];
-
-const SOURCES: GroundingSource[] = [
-  ...docsSources({ keys: ['art24', 'art17', 'art30b'] }),
-  ...RULINGS,
-];
+const SOURCES = docsSources({
+  keys: ['art24', 'art17', 'art30b', 'kis698271', 'kis2-2025'],
+});
 
 /** Section order, with the sources of each paragraph and list item. */
-const SECTIONS: { id: SectionId; body: string[][]; items?: string[][] }[] = [
+const SECTIONS: {
+  id: SectionId;
+  body: DocsSourceKey[][];
+  items?: DocsSourceKey[][];
+}[] = [
   { id: 'accounts', body: [['art24', 'kis698271'], ['art30b']] },
-  { id: 'lots', body: [['art24'], []], items: [['kis698271'], ['kdwl2-2025']] },
+  { id: 'lots', body: [['art24'], []], items: [['kis698271'], ['kis2-2025']] },
   { id: 'transfer', body: [['art17', 'art24'], [], []] },
   { id: 'klopit', body: [[]], items: [[], [], []] },
   { id: 'draft', body: [[]], items: [[], [], []] },
@@ -162,6 +149,11 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       },
       { href: '/docs/brokers', label: 'Supported brokers' },
       { href: '/docs/ibi', label: 'IBI: import of RSU and ESPP documents' },
+      { href: '/docs/rsu-espp', label: 'Cost of RSU and ESPP shares' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Deducting a loss in later years',
+      },
     ],
     sourcesTitle: 'Sources',
     disclaimer:
@@ -283,6 +275,11 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       },
       { href: '/docs/brokers', label: 'Obsługiwani brokerzy' },
       { href: '/docs/ibi', label: 'IBI: import dokumentów RSU i ESPP' },
+      { href: '/docs/rsu-espp', label: 'Koszt akcji z RSU i ESPP' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Odliczenie straty w kolejnych latach',
+      },
     ],
     sourcesTitle: 'Źródła',
     disclaimer:
@@ -404,6 +401,11 @@ const contentByLocale: Record<Locale, FifoAccountsPageContent> = {
       },
       { href: '/docs/brokers', label: 'Підтримувані брокери' },
       { href: '/docs/ibi', label: 'IBI: імпорт документів RSU та ESPP' },
+      { href: '/docs/rsu-espp', label: 'Вартість акцій RSU та ESPP' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Відрахування збитку в наступні роки',
+      },
     ],
     sourcesTitle: 'Джерела',
     disclaimer:

@@ -61,6 +61,15 @@ void test('header content is kept and a callout title is a label, not a heading'
   );
 });
 
+void test('a summary keeps the level of its heading', () => {
+  assert.equal(
+    convert(
+      '<details><summary><h2>Q <em>one</em>?</h2><svg/></summary><p>A</p></details><details><summary>Q two?</summary><p>B</p></details>',
+    ),
+    '## Q *one*?\n\nA\n\n### Q two?\n\nB\n',
+  );
+});
+
 void test('card links keep title and description apart', () => {
   assert.equal(
     convert(

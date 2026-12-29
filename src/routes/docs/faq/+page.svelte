@@ -8,6 +8,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.nav_faq());
 
@@ -28,6 +29,7 @@
       'art11a',
       'art17',
       'art24',
+      'kis2-2025',
       'art30a',
       'kis709525',
       'nsa1171-22',
@@ -44,7 +46,7 @@
 
   const citationKeysByFaqId: Record<string, string[]> = {
     'nbp-rates': ['art11a', 'art17', 'kis716620'],
-    'fifo': ['art24'],
+    'fifo': ['art24', 'kis2-2025'],
     'pln-conversion': ['art11a', 'art17'],
     'withholding-tax': ['art30a', 'kis709525', 'nsa1171-22'],
     'pit38-pitzg': ['art30b', 'art30a', 'mfBrochure2026'],
@@ -52,6 +54,19 @@
     'placeholders': ['art30h', 'du2026-1098'],
     'capital-loss': ['art9'],
     'rsu-espp-cost': ['art24', 'art22'],
+  };
+
+  const guideByFaqId: Record<string, { href: string; label: () => string }> = {
+    'fifo': { href: '/docs/fifo-accounts', label: m.nav_docs_fifo_accounts },
+    'withholding-tax': {
+      href: '/docs/dividends/treaty-rates',
+      label: m.nav_docs_treaty_rates,
+    },
+    'capital-loss': {
+      href: '/docs/prior-year-losses',
+      label: m.nav_docs_loss_deduction,
+    },
+    'rsu-espp-cost': { href: '/docs/rsu-espp', label: m.nav_docs_rsu_espp },
   };
 </script>
 
@@ -68,6 +83,7 @@
 
   <div class="space-y-3">
     {#each faqs as { id, question, answer } (id)}
+      {@const guide = guideByFaqId[id]}
       <details
         {id}
         class="group scroll-mt-20 rounded-xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-600"
@@ -94,6 +110,14 @@
             {@html answer()}
             {@render citations(citationKeysByFaqId[id])}
           </p>
+          {#if guide}
+            <a
+              href={pageHref(guide.href)}
+              class="mt-2 block text-sm font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+            >
+              {guide.label()}
+            </a>
+          {/if}
         </div>
       </details>
     {/each}

@@ -34,6 +34,10 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 ## Tax topics
 
 - [US dividends — 15% or 19% withholding](https://klopit.co.pl/docs/dividends/us-15-or-19/)
+- [Dividend tax credit by country](https://klopit.co.pl/docs/dividends/treaty-rates/)
+- [FIFO across accounts](https://klopit.co.pl/docs/fifo-accounts/)
+- [Deducting prior-year losses](https://klopit.co.pl/docs/prior-year-losses/)
+- [RSU and ESPP cost](https://klopit.co.pl/docs/rsu-espp/)
 - [Comparison with alternatives](https://klopit.co.pl/docs/alternatives/)
 
 ## Polski (pl)
@@ -55,6 +59,10 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - [Charles Schwab](https://klopit.co.pl/pl/docs/schwab/)
 - [Revolut](https://klopit.co.pl/pl/docs/revolut/)
 - [Dywidendy z USA — 15% czy 19%](https://klopit.co.pl/pl/docs/dividends/us-15-or-19/)
+- [Odliczenie podatku od dywidend według krajów](https://klopit.co.pl/pl/docs/dividends/treaty-rates/)
+- [FIFO na kilku rachunkach](https://klopit.co.pl/pl/docs/fifo-accounts/)
+- [Odliczanie strat z lat ubiegłych](https://klopit.co.pl/pl/docs/prior-year-losses/)
+- [Koszt akcji z RSU i ESPP](https://klopit.co.pl/pl/docs/rsu-espp/)
 - [Porównanie z alternatywami](https://klopit.co.pl/pl/docs/alternatives/)
 
 ## Українська (uk)
@@ -76,6 +84,10 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - [Charles Schwab](https://klopit.co.pl/uk/docs/schwab/)
 - [Revolut](https://klopit.co.pl/uk/docs/revolut/)
 - [Дивіденди зі США — 15% чи 19%](https://klopit.co.pl/uk/docs/dividends/us-15-or-19/)
+- [Зарахування податку з дивідендів за країнами](https://klopit.co.pl/uk/docs/dividends/treaty-rates/)
+- [FIFO на кількох рахунках](https://klopit.co.pl/uk/docs/fifo-accounts/)
+- [Відрахування збитків минулих років](https://klopit.co.pl/uk/docs/prior-year-losses/)
+- [Вартість акцій RSU та ESPP](https://klopit.co.pl/uk/docs/rsu-espp/)
 - [Порівняння з альтернативами](https://klopit.co.pl/uk/docs/alternatives/)
 
 ## AI discovery endpoints

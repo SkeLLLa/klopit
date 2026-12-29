@@ -13,8 +13,8 @@ export interface LegalSource extends GroundingSource {
 
 /**
  * Legal sources shared by the app and docs pages. Labels are official Polish
- * names and are not translated. KIS keys carry the Eureka document id; the one
- * ruling read elsewhere carries its case number.
+ * names and are not translated. KIS keys carry the Eureka document id; rulings
+ * read elsewhere carry their case number.
  */
 export const LEGAL_SOURCES = [
   {
@@ -107,6 +107,12 @@ export const LEGAL_SOURCES = [
     label:
       'Rozporządzenie (UE) 2025/2075 - cykl rozliczeniowy T+1 od 11.10.2027',
     href: 'https://eur-lex.europa.eu/eli/reg/2025/2075/oj',
+  },
+  {
+    key: 'du2018-2244',
+    kind: 'statute',
+    label: 'Dz.U. 2018 poz. 2244 - ustawa z 9.11.2018, art. 38 ust. 1',
+    href: 'https://api.sejm.gov.pl/eli/acts/DU/2018/2244/text.pdf',
   },
   {
     key: 'mfBrochure2026',
@@ -203,6 +209,18 @@ export const LEGAL_SOURCES = [
     kind: 'ruling',
     label: 'KIS 0112-KDIL2-1.4011.88.2022.2.AMN (24.06.2022)',
     href: 'https://eureka.mf.gov.pl/informacje/podglad/496960',
+  },
+  {
+    key: 'kis698271',
+    kind: 'ruling',
+    label: 'KIS 0112-KDIL2-1.4011.592.2026.1.JK (25.06.2026)',
+    href: 'https://eureka.mf.gov.pl/informacje/podglad/698271',
+  },
+  {
+    key: 'kis2-2025',
+    kind: 'ruling',
+    label: 'KIS 0112-KDWL.4011.2.2025.1.TW (15.05.2025) - Inforlex',
+    href: 'https://www.inforlex.pl/dok/tresc,FOB0000000000006951381,x.html',
   },
   {
     key: 'nsa1171-22',

@@ -1,19 +1,11 @@
 import { FAQ_ITEMS } from '#lib/constants/faq.js';
 import { faqMessages } from '#lib/faq-messages.js';
 import { m } from '#lib/paraglide/messages.js';
-import { getLocale } from '#lib/paraglide/runtime.js';
+import { getLocale, type Locale } from '#lib/paraglide/runtime.js';
 
 const SITE_URL = 'https://klopit.co.pl';
-const localeTags = {
-  en: 'en',
-  pl: 'pl',
-  uk: 'uk',
-} as const;
 
-function localizedUrl(
-  pathname: string,
-  locale: keyof typeof localeTags,
-): string {
+function localizedUrl(pathname: string, locale: Locale): string {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`;
   return `${SITE_URL}${locale === 'en' ? path : `/${locale}${path}`}`;
 }
@@ -34,7 +26,7 @@ export const load = () => {
         'url': pageUrl,
         'name': m.page_faq_meta_title(),
         'description': m.page_faq_meta_description(),
-        'inLanguage': localeTags[locale],
+        'inLanguage': locale,
         'mainEntity': FAQ_ITEMS.map((faq) => ({
           '@type': 'Question',
           'name': faqMessages[faq.questionKey](),

@@ -3,6 +3,7 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_docs_ibi_rsu());
 
@@ -41,5 +42,19 @@
       </li>
       <li>{@html m.docs_ibi_rsu_tip2()}</li>
     </ul>
+  </section>
+
+  <section class="space-y-3">
+    <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
+      {m.docs_related_title()}
+    </h2>
+    <p>
+      <a
+        href={pageHref('/docs/rsu-espp')}
+        class="font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400"
+      >
+        {m.nav_docs_rsu_espp()}
+      </a>
+    </p>
   </section>
 </div>

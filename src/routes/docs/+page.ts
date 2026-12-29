@@ -4,8 +4,8 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 const SITE_URL = 'https://klopit.co.pl';
 const localeTags = {
   en: 'en',
-  pl: 'pl-PL',
-  uk: 'uk-UA',
+  pl: 'pl',
+  uk: 'uk',
 } as const;
 
 const DOC_LINKS = [
@@ -14,6 +14,7 @@ const DOC_LINKS = [
   { name: () => m.nav_docs_brokers(), path: '/docs/brokers/' },
   { name: () => m.nav_docs_ib(), path: '/docs/ibkr/' },
   { name: () => m.nav_docs_ibkr_w8ben(), path: '/docs/ibkr/w8ben/' },
+  { name: () => m.nav_docs_ibi(), path: '/docs/ibi/' },
   { name: () => m.nav_docs_ibi_espp(), path: '/docs/ibi/espp/' },
   { name: () => m.nav_docs_ibi_rsu(), path: '/docs/ibi/rsu/' },
   { name: () => m.nav_docs_schwab(), path: '/docs/schwab/' },
@@ -23,6 +24,17 @@ const DOC_LINKS = [
     name: () => m.nav_docs_div_usa(),
     path: '/docs/dividends/us-15-or-19/',
   },
+  {
+    name: () => m.nav_docs_trade_settlement(),
+    path: '/docs/trade-vs-settlement-date/',
+  },
+  {
+    name: () => m.nav_docs_treaty_rates(),
+    path: '/docs/dividends/treaty-rates/',
+  },
+  { name: () => m.nav_docs_fifo_accounts(), path: '/docs/fifo-accounts/' },
+  { name: () => m.nav_docs_loss_deduction(), path: '/docs/prior-year-losses/' },
+  { name: () => m.nav_docs_rsu_espp(), path: '/docs/rsu-espp/' },
   { name: () => m.nav_faq(), path: '/docs/faq/' },
 ];
 

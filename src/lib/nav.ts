@@ -41,8 +41,28 @@ export const navigation: NavSection[] = [
             icon: 'FileText',
           },
           {
+            labelKey: 'nav_docs_treaty_rates',
+            href: '/docs/dividends/treaty-rates',
+            icon: 'FileText',
+          },
+          {
             labelKey: 'nav_docs_trade_settlement',
             href: '/docs/trade-vs-settlement-date',
+            icon: 'FileText',
+          },
+          {
+            labelKey: 'nav_docs_fifo_accounts',
+            href: '/docs/fifo-accounts',
+            icon: 'FileText',
+          },
+          {
+            labelKey: 'nav_docs_loss_deduction',
+            href: '/docs/prior-year-losses',
+            icon: 'FileText',
+          },
+          {
+            labelKey: 'nav_docs_rsu_espp',
+            href: '/docs/rsu-espp',
             icon: 'FileText',
           },
           {

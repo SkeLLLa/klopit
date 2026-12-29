@@ -159,6 +159,10 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'PIT/ZG and dividends', href: '/docs/pit-zg' },
       { label: 'W-8BEN in IBKR', href: '/docs/ibkr/w8ben' },
       { label: 'PIT-38 FAQ', href: '/docs/faq' },
+      {
+        href: '/docs/dividends/treaty-rates',
+        label: 'Credit limits for other countries',
+      },
     ],
     sourcesTitle: 'Legal basis and sources',
   },
@@ -272,6 +276,10 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'PIT/ZG a dywidendy', href: '/docs/pit-zg' },
       { label: 'W-8BEN w IBKR', href: '/docs/ibkr/w8ben' },
       { label: 'FAQ PIT-38', href: '/docs/faq' },
+      {
+        href: '/docs/dividends/treaty-rates',
+        label: 'Limity odliczenia dla innych krajów',
+      },
     ],
     sourcesTitle: 'Podstawa prawna i źródła',
   },
@@ -386,6 +394,10 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'PIT/ZG і дивіденди', href: '/docs/pit-zg' },
       { label: 'W-8BEN в IBKR', href: '/docs/ibkr/w8ben' },
       { label: 'FAQ PIT-38', href: '/docs/faq' },
+      {
+        href: '/docs/dividends/treaty-rates',
+        label: 'Ліміти зарахування для інших країн',
+      },
     ],
     sourcesTitle: 'Правова основа і джерела',
   },

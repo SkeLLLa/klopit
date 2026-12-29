@@ -46,6 +46,12 @@
         >
           {m.nav_docs_pit38()}
         </a>
+        <a
+          href={pageHref('/docs/prior-year-losses')}
+          class="underline underline-offset-2"
+        >
+          {m.nav_docs_loss_deduction()}
+        </a>
         <GroundingLinks {sources} />
       </div>
     </div>
