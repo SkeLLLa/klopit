@@ -16,6 +16,7 @@
   } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import { pageHref } from '#lib/utils/page-href.js';
+  import { pivotRates } from '#lib/utils/pivot-rates.js';
 
   pageTitle.set(m.page_rates());
 
@@ -64,35 +65,7 @@
   // --- Rates table ---
   const ratesQuery = useLiveQuery(() => db.nbpRates.orderBy('date').toArray());
 
-  const pivoted = $derived.by(() => {
-    const rows = ratesQuery.current;
-    if (!rows || rows.length === 0)
-      return {
-        currencies: [] as string[],
-        rows: [] as { date: string; rates: (number | null)[] }[],
-      };
-
-    const byDate: Record<string, Record<string, number | null>> = {};
-    const currencySeen: Record<string, true> = {};
-
-    for (const r of rows) {
-      currencySeen[r.currency] = true;
-      byDate[r.date] ??= {};
-      // Tables A and B have separate records for a day; an empty one must not
-      // hide the rate of the other.
-      byDate[r.date][r.currency] ??= r.rate;
-    }
-
-    const currencies = Object.keys(currencySeen).toSorted();
-    const pivotedRows = Object.entries(byDate)
-      .toSorted(([a], [b]) => a.localeCompare(b))
-      .map(([date, rates]) => ({
-        date,
-        rates: currencies.map((c) => rates[c] ?? null),
-      }));
-
-    return { currencies, rows: pivotedRows };
-  });
+  const pivoted = $derived(pivotRates(ratesQuery.current ?? []));
 
   /** Four decimals would leave almost nothing of a rate such as 0.0002345. */
   function formatRate(rate: number): string {

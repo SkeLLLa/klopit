@@ -124,6 +124,15 @@ void test('built pages share one entity graph and localized head metadata', (t) 
       failures.push(`${rel}: WebSite.inLanguage is not en, pl, uk`);
     }
 
+    for (const node of nodes) {
+      if (node === website || !('inLanguage' in node)) continue;
+      if (node['inLanguage'] !== lang) {
+        failures.push(
+          `${rel}: ${String(node['@type'])}.inLanguage is not ${lang}`,
+        );
+      }
+    }
+
     const isHome =
       rel === 'index.html' ||
       rel === 'pl/index.html' ||
@@ -158,6 +167,9 @@ void test('built pages share one entity graph and localized head metadata', (t) 
         failures.push(
           `${rel}: Article.headline is not the title without brand`,
         );
+      }
+      if (!article || !('inLanguage' in article)) {
+        failures.push(`${rel}: Article has no inLanguage`);
       }
       if (!modified) failures.push(`${rel}: missing article:modified_time`);
       else if (article?.['dateModified'] !== modified) {
