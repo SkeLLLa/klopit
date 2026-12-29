@@ -160,9 +160,31 @@ export function needsPerAccountFifoNotice(args: {
   return brokers.size > 1 || new Set(args.accounts).size > 1;
 }
 
+/**
+ * Fields that mark a calculated session stale. `calculatedAt` is kept unless it
+ * is not before `now` (the clock was wrong): then neither this mark nor a later
+ * edit or recalculation would compare correctly, so it is moved just before.
+ */
+export function staleSessionChanges(args: {
+  calculatedAt: unknown;
+  now: Date;
+}): {
+  dataUpdatedAt: Date;
+  calculatedAt?: Date;
+} {
+  const { calculatedAt, now } = args;
+  return {
+    dataUpdatedAt: now,
+    ...(calculatedAt instanceof Date && calculatedAt.getTime() >= now.getTime()
+      ? { calculatedAt: new Date(now.getTime() - 1) }
+      : {}),
+  };
+}
+
 /** Session fields the v18 upgrade reads (untrusted when from a backup). */
 export interface LegacySessionV17 {
   status?: unknown;
+  calculatedAt?: unknown;
   useSettlementDateForTradeRates?: unknown;
 }
 
@@ -172,6 +194,7 @@ export interface SessionV18Changes {
   shortBorrowFees: ShortBorrowFees;
   rulesNoticePending: true;
   dataUpdatedAt?: Date;
+  calculatedAt?: Date;
 }
 
 /**
@@ -194,6 +217,8 @@ export function sessionV18Changes(args: {
     dividendCreditCap: 'treaty',
     shortBorrowFees: 'exclude',
     rulesNoticePending: true,
-    ...(session.status === 'calculated' ? { dataUpdatedAt: now } : {}),
+    ...(session.status === 'calculated'
+      ? staleSessionChanges({ calculatedAt: session.calculatedAt, now })
+      : {}),
   };
 }
