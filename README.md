@@ -9,9 +9,9 @@
 [![SvelteKit](https://img.shields.io/badge/svelte-5-orange)](https://svelte.dev)
 [![translate on Fink](https://img.shields.io/badge/translate_on-Fink-blue)](https://fink.inlang.com/github.com/SkeLLLa/klopit?project=%2Fproject.inlang)
 
-**Polish PIT-38 tax calculator for brokerage income** — runs entirely in your browser, no server, no accounts, no data leaves your machine.
+**Polish PIT-38 tax calculator for brokerage income** — runs entirely in your browser: no server, no accounts, and your statements, amounts and results stay on your machine.
 
-> **The only external call the app makes is to the [NBP public API](https://api.nbp.pl/) to fetch PLN exchange rates.** All other processing — CSV parsing, FIFO calculations, tax math, storage — happens locally in your browser.
+> **The app contacts two outside services.** It asks the [NBP public API](https://api.nbp.pl/) for PLN exchange rates (currency and dates). Only if you click "Check issuer", it sends one ISIN to [GLEIF](https://www.gleif.org/), the global register of company identifiers. All processing — CSV parsing, FIFO calculations, tax math, storage — happens locally in your browser.
 
 **Live app: [klopit.co.pl](https://klopit.co.pl)** | Found a mistake in translations? [Fix it on Fink](https://fink.inlang.com/github.com/SkeLLLa/klopit?project=%2Fproject.inlang) (if Fink will fix all their issues :)
 
@@ -28,7 +28,7 @@ kloPIT automates the most tedious parts of filing **PIT-38** (capital gains & di
 
 ## Key Features
 
-- **Privacy by design** — all processing and storage happen in IndexedDB in your browser; nothing is uploaded anywhere
+- **Privacy by design** — all processing and storage happen in your browser (IndexedDB); statements, amounts and results are not uploaded
 - **FIFO cost basis** — per account, mandated by Polish tax law ([art. 24 ust. 10 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/))
 - **NBP rate lookup** — automatic mid-rate fetch (table A, or the weekly table B for currencies outside it) for the last business day before the settlement date of a trade or the payment date of a dividend, cached locally
 - **Settlement date** — decides the rate and the tax year of a sale ([art. 17 ust. 1ab pkt 1 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)); taken from the statement or estimated, and the trade date can be chosen instead
@@ -36,10 +36,10 @@ kloPIT automates the most tedious parts of filing **PIT-38** (capital gains & di
 - **Choices with sources** — where the law leaves room (date basis, credit cap, borrow fees, mergers), you decide per tax year, and the form stays a draft while a question that matters is open
 - **PIT/ZG attachment** — shows per-country values, required only where foreign tax on capital gains is credited (informational otherwise)
 - **Multi-session** — manage multiple tax years independently; edit or delete individual rows after import
-- **No backend** — all calculation runs locally; only NBP rates are fetched, and they are cached in IndexedDB after the first fetch (there is no service worker, so the app itself needs a connection to load)
+- **No backend** — all calculation runs locally; NBP rates are fetched once and cached in IndexedDB, and an issuer lookup at GLEIF runs only on a click (there is no service worker, so the app itself needs a connection to load)
 - **Backup & restore** — export all imported data and manual entries to a JSON file from Settings and import it back; calculated results are recomputed after restore
 - **RSU / ESPP awareness** — employee-incentive buy lots carry a per-instrument tax regime (qualifying or taxed at acquisition) that feeds the cost basis
-- **Content-Security-Policy** — prerendered pages ship a CSP `<meta>` tag (SvelteKit `kit.csp`); outbound requests are limited to the app itself and `api.nbp.pl`
+- **Content-Security-Policy** — prerendered pages ship a CSP `<meta>` tag (SvelteKit `kit.csp`); outbound requests are limited to the app itself, `api.nbp.pl` and `api.gleif.org`
 - **Localised UI** — English, Polish, Ukrainian (Paraglide JS compile-time i18n)
 - **Full transparency** — Every PIT-38 number on the tax-form page maps to concrete transactions shown on the [Dashboard](https://klopit.co.pl/dashboard): per-trade proceeds / cost / gain / 19% tax, per-dividend effective withholding / capped deduction / PL tax-to-pay, and per-year loss-carry-forward breakdown under `poz. 30`.
 - **W-8BEN & US dividend awareness** — Warns per-dividend when foreign withholding exceeds the Poland–US treaty rate (15%). See the [W-8BEN doc](https://klopit.co.pl/docs/ibkr/w8ben) for how to file or renew the form in IBKR.

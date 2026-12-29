@@ -8,7 +8,8 @@ Browser-only Polish PIT-38 calculator: SvelteKit static site, TypeScript, Svelte
 - Every tax rule cites its legal basis and has a test with concrete numbers.
 - IndexedDB upgrades never clear input tables ("Database Schema Upgrades" in `CONTRIBUTING.md`).
 - User-facing text goes in `messages/{en,pl,uk}.json`, all three together.
-- No new outbound hosts: the CSP in `vite.config.ts` allows only `api.nbp.pl`.
+- No new outbound hosts: the CSP in `vite.config.ts` allows only `api.nbp.pl` and,
+  after a user click, `api.gleif.org`.
 - Never commit real statements; `examples/**/*.private.*` is ignored.
 - Workflows: pin every `uses:` to a full SHA with a `# vX.Y.Z` comment, keep permissions per job,
   set `timeout-minutes`.

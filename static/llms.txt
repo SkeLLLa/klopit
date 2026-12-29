@@ -1,8 +1,8 @@
 # kloPIT
 
-> Free open-source PIT-38 tax calculator for Polish investors using foreign brokers. Runs entirely in the browser — data never leaves the device.
+> Free open-source PIT-38 tax calculator for Polish investors using foreign brokers. Runs entirely in the browser — statements, amounts and results stay on the device.
 
-kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, dividends, NBP exchange rates and FIFO cost basis. Imported data stays locally in IndexedDB and is not sent to any server. AGPL-3.0, no signup, no tracking.
+kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, dividends, NBP exchange rates and FIFO cost basis. Statements, amounts and results stay locally in IndexedDB. The app asks NBP for exchange rates (currency and dates) and, only if the user clicks "Check issuer", sends one ISIN to GLEIF, the global register of company identifiers. AGPL-3.0, no signup, no tracking.
 
 ## Core pages
 

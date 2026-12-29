@@ -13,6 +13,7 @@ klopit/
 │   │   ├── index.ts              # Barrel exports
 │   │   ├── types.ts              # All TypeScript types & interfaces (BrokerId, ParsedStatement, ...)
 │   │   ├── nbp.ts                # NBP exchange rate fetcher
+│   │   ├── gleif.ts              # Issuer of an ISIN from GLEIF (called on a click only)
 │   │   ├── parsers/
 │   │   │   ├── types.ts          # ParserDefinition (CSV / PDF), StatementParser
 │   │   │   ├── index.ts          # ALL_PARSERS (register new brokers here)
@@ -61,7 +62,7 @@ klopit/
 │   │   │   ├── accounts.ts       # Accounts of a session
 │   │   │   ├── carry-in.ts       # Carry-in positions
 │   │   │   ├── incentive.ts      # RSU / ESPP regime per symbol
-│   │   │   ├── country-overrides.ts # Country per symbol set by the user
+│   │   │   ├── country-overrides.ts # Country per symbol set by the user; rules of the issuer lookup
 │   │   │   └── backup.ts         # Backup export / import (JSON, BACKUP_MIGRATIONS)
 │   │   ├── utils/
 │   │   │   ├── live-query.svelte.ts    # Dexie → Svelte reactivity bridge
@@ -109,6 +110,7 @@ klopit/
 │   │   │   ├── DividendsTable.svelte, WithholdingTable.svelte
 │   │   │   ├── CorporateActionsTable.svelte, CarryInTable.svelte
 │   │   │   ├── CreditInterestTable.svelte, CountryMappingTable.svelte
+│   │   │   ├── IssuerLookup.svelte, IssuerResult.svelte
 │   │   │   ├── IncentiveRegimeBar.svelte, OtherCostsTable.svelte
 │   │   │   └── ...
 │   │   └── tax-form/
@@ -134,7 +136,7 @@ klopit/
 │   ├── *.test.ts                 # One file per module (core, calculator, pit38, capital-gains,
 │   │                             #   per-account-fifo, transfers, incentive-*, backup, db-upgrade,
 │   │                             #   ibkr*, ibi*, schwab, nbp, rates-service, rounding, ...)
-│   ├── helpers/                  # fake-nbp.ts
+│   ├── helpers/                  # fake-nbp.ts, svelte-ssr.ts
 │   └── fixtures/                 # ib/*.csv, schwab/, ibi-rsu-sample.txt
 │
 ├── messages/
@@ -379,6 +381,7 @@ User sees dashboard ✓
 | ---------------------- | ----------------------------------------------- | ----------------------------- |
 | **CSV + PDF Parsers**  | `src/core/parsers/`                             | `index.ts` (`ALL_PARSERS`)    |
 | **Exchange Rates**     | `src/core/nbp.ts`, `src/lib/services/rates.ts`  | Called by `tax.ts` service    |
+| **Issuer Lookup**      | `src/core/gleif.ts`                             | `IssuerLookup.svelte`         |
 | **FIFO Algorithm**     | `src/core/tax/capital-gains.ts`                 | Called by calculator          |
 | **Settlement Dates**   | `src/core/tax/settlement.ts`                    | Called by `tax.ts` service    |
 | **Options**            | `src/lib/services/session.ts`                   | `resolveCalculationOptions()` |
@@ -418,7 +421,7 @@ test/
 │                  #   transfers, incentive-regime, dividends, loss-carry-forward,
 │                  #   rounding, nbp, rates-service, registry, ibkr, ibi, schwab,
 │                  #   backup, db-upgrade, db-input-preservation, app-bundle (CSP)
-├── helpers/       # fake-nbp.ts
+├── helpers/       # fake-nbp.ts, svelte-ssr.ts
 └── fixtures/
     ├── ib/*.csv                # IBKR statements
     ├── schwab/                 # Schwab CSVs
@@ -525,6 +528,7 @@ UI Components
 src/core
   ├── types.ts (no dependencies)
   ├── nbp.ts (fetch API only)
+  ├── gleif.ts (fetch API only)
   ├── parsers/ (pure TS)
   └── tax/ (pure TS)
 ```
@@ -562,7 +566,7 @@ pnpm build
 ```
 /build → GitHub Pages
   → Static files only (no server)
-  → No backend; network only for uncached NBP rates (no service worker)
+  → No backend; network only for uncached NBP rates and, on a click, one GLEIF lookup (no service worker)
   → Instant load (no processing)
 ```
 
@@ -612,6 +616,7 @@ pnpm build
 | **capital-gains.ts**     | Matches sales to purchases (per-account FIFO)             |
 | **backup.ts**            | Exports / imports all input data as a JSON backup         |
 | **nbp.ts**               | Fetches & caches exchange rates from Polish National Bank |
+| **gleif.ts**             | Looks up the issuer of one ISIN at GLEIF, on a click      |
 | **parsers/index.ts**     | `ALL_PARSERS`: the registered broker parsers              |
 | **registry.ts**          | Parser lookup (`getParserDefinition`, `supportedBrokers`) |
 | **live-query.svelte.ts** | Bridges Dexie's reactive queries to Svelte components     |
