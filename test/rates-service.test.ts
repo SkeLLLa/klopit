@@ -221,10 +221,11 @@ void describe('rates service', () => {
     mock.method(
       globalThis,
       'fetch',
-      // One rate in the range, so both currencies count as table A ones.
+      // A rate near the end of both ranges, so both currencies count as table A
+      // ones.
       fakeNbp({
         today: '2026-10-14',
-        rates: { '2025-04-10': 4.2 },
+        rates: { '2025-04-10': 4.2, '2025-04-30': 4.3 },
         requests,
       }),
     );
@@ -778,6 +779,36 @@ void describe('rates service: table B', () => {
     requests.length = 0;
     await calculateSessionTaxes({ sessionId });
     assert.deepEqual(requests, []);
+  });
+
+  void it('asks table B once for 40 rows in a currency that left table A', async () => {
+    // BGN: last in table A at the end of 2025, never in table B.
+    const requests = useNbp({
+      ratesOf: { BGN: { '2025-12-30': 2.16, '2025-12-31': 2.161 } },
+      ratesB: {},
+    });
+    const { id: sessionId } = await createSession({ year: 2026 });
+    const row = {
+      sessionId,
+      symbol: 'X',
+      currency: 'BGN',
+      amount: 100,
+      withholdingTax: 0,
+    };
+    await db.dividends.bulkAdd([
+      { ...row, date: new Date(2026, 0, 5) },
+      ...Array.from({ length: 40 }, (_, i) => ({
+        ...row,
+        symbol: `X${String(i)}`,
+        date: new Date(2026, 2, 1 + (i % 31)),
+      })),
+    ]);
+
+    await calculateSessionTaxes({ sessionId });
+    assert.equal((await db.taxSummaries.get(sessionId))?.missingRateCount, 40);
+    assert.equal(new Set(requests).size, requests.length, 'repeated request');
+    const count = requestsOf(requests, 'B').length;
+    assert.ok(count >= 1 && count <= 5, `${String(count)} table B requests`);
   });
 
   void it('prefetches table B for a carry-in from an earlier year', async () => {

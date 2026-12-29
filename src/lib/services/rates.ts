@@ -482,10 +482,14 @@ async function prefetchRates(args: {
 
   const today = todayInWarsaw();
   const endDate = args.endDate > today ? today : args.endDate;
-  const coversWalkBack =
-    startDate <= toDateString(addDays(parseDate(endDate), -MAX_WALK_BACK_DAYS));
+  const lastDays = eachDay(
+    addDays(parseDate(endDate), -MAX_WALK_BACK_DAYS),
+    parseDate(endDate),
+  );
+  // Only the end counts: a currency can have left table A within the range.
   const notInTableA =
-    coversWalkBack && [...tableA.values()].every((rate) => rate === undefined);
+    startDate <= lastDays[0] &&
+    lastDays.every((date) => tableA.get(date) === undefined);
 
   if (notInTableA || isInTableBOn({ currency, date: endDate })) {
     await getCachedRates({ ...args, table: 'B' });
