@@ -5,8 +5,13 @@
   import { BrokerId } from '../../core/types.js';
 
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { importFiles } from '#lib/services/import-files.js';
   import type { ImportFileResult } from '#lib/services/import-files.js';
+  import {
+    describeImportWarning,
+    importWarningDocsPath,
+  } from '#lib/services/import-warnings.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
   import { formatDate } from '#lib/utils/format-date.js';
 
@@ -32,11 +37,12 @@
   let results: ImportFileResult[] = $state([]);
 
   function toggle() {
+    // Closing would hide the outcome of an import that goes on anyway.
+    if (importing) return;
     open = !open;
     if (open) {
       results = [];
       files = null;
-      importing = false;
     }
   }
 
@@ -60,12 +66,20 @@
   }
 
   const hasResults = $derived(results.length > 0);
+
+  /** Sell-to-cover vests are listed on their own, with an explanation. */
+  function listedWarnings(result: ImportFileResult) {
+    return result.warnings.filter(
+      (warning) => warning.code !== 'sell-to-cover',
+    );
+  }
 </script>
 
 <div>
   <button
     onclick={toggle}
-    class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
+    disabled={importing}
+    class="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
   >
     {#if open}
       <ChevronUp size={16} />
@@ -140,14 +154,16 @@
           </button>
           <button
             onclick={toggle}
-            class="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
+            disabled={importing}
+            class="rounded-md px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:text-slate-400 dark:hover:bg-slate-700"
           >
             {m.data_cancel()}
           </button>
         </div>
       {:else}
-        <div class="space-y-2">
-          {#each results as result (result.fileName)}
+        <div class="space-y-2" role="status">
+          {#each results as result, index (index)}
+            {@const warnings = listedWarnings(result)}
             <div
               class="rounded-md p-3 text-sm {result.success
                 ? 'bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300'
@@ -177,8 +193,7 @@
                       })}
                       <ul class="list-disc pl-5">
                         {#each
-                          result.sellToCover as item (item.symbol +
-                          item.date.getTime())
+                          result.sellToCover as item, itemIndex (itemIndex)
                         }
                           <li>
                             {m.import_warning_sell_to_cover_item({
@@ -193,35 +208,22 @@
                   {/if}
                 </div>
               {/if}
-              {#if result.success && result.warnings.length > 0}
-                <div
-                  class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
+              {#if warnings.length > 0}
+                <ul
+                  class="mt-3 space-y-1 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
                 >
-                  {#each
-                    result.warnings as warning (warning.section +
-                    '::' +
-                    warning.kind)
-                  }
-                    <div>
-                      {#if warning.kind === 'known-unsupported'}
-                        {m.parse_warning_known_unsupported({
-                          section: warning.section,
-                          count: String(warning.rowCount),
-                        })}
-                      {:else if warning.kind === 'unknown'}
-                        {m.parse_warning_unknown({
-                          section: warning.section,
-                          count: String(warning.rowCount),
-                        })}
-                      {:else}
-                        {m.parse_warning_parse_failure({
-                          section: warning.section,
-                          count: String(warning.rowCount),
-                        })}
+                  {#each warnings as warning, warningIndex (warningIndex)}
+                    {@const docsPath = importWarningDocsPath({ warning })}
+                    <li>
+                      {describeImportWarning({ warning })}
+                      {#if docsPath}
+                        <a href={localizeHref(docsPath)} class="underline">
+                          {m.importcheck_docs_link()}
+                        </a>
                       {/if}
-                    </div>
+                    </li>
                   {/each}
-                </div>
+                </ul>
               {/if}
             </div>
           {/each}

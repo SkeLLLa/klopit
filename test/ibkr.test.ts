@@ -1056,3 +1056,131 @@ void describe('InteractiveBrokersParser: short sales and borrow fees', () => {
     assert.equal(result.skippedRows[0].kind, 'parse-failure');
   });
 });
+
+/** A sale on 31 December 2026 with this Settle Date cell. */
+function yearEndSale(settle: string): string {
+  return `Trades,Data,Order,Stocks,USD,AAPL,"2026-12-31, 10:30:00",-10,150,150,1500,-1,${settle}`;
+}
+
+void describe('InteractiveBrokersParser: rows that must not be lost', () => {
+  const HEADER =
+    'Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee';
+
+  void it('never reads a missing amount as zero', () => {
+    const cells = {
+      'Quantity': 'N/A,150,150,1500,-1',
+      'T. Price': '-10,,150,1500,-1',
+      'Proceeds': '-10,150,150,--,-1',
+      'Comm/Fee': '-10,150,150,1500,N/A',
+    };
+    for (const [column, tail] of Object.entries(cells)) {
+      const result = parseLines([
+        HEADER,
+        `Trades,Data,Order,Stocks,USD,AAPL,"2026-06-01, 10:30:00",${tail}`,
+      ]);
+      assert.equal(result.trades.length, 0, column);
+      assert.equal(result.skippedRows.length, 1, column);
+      assert.equal(result.skippedRows[0].kind, 'parse-failure');
+      assert.equal(result.warnings.length, 1, column);
+      assert.deepEqual(result.warnings[0].params, {
+        symbol: 'AAPL',
+        fields: column,
+      });
+    }
+  });
+
+  void it('keeps a real zero commission', () => {
+    const result = parseLines([
+      HEADER,
+      'Trades,Data,Order,Stocks,USD,AAPL,"2026-06-01, 10:30:00",-10,150,150,"1,500",0',
+    ]);
+    assert.equal(result.trades[0].commission, 0);
+    assert.equal(result.trades[0].proceeds, 1500);
+  });
+
+  void it('rejects a trade on 31 February', () => {
+    const result = parseLines([
+      HEADER,
+      'Trades,Data,Order,Stocks,USD,AAPL,"2026-02-31, 10:30:00",-10,150,150,1500,0',
+    ]);
+    assert.equal(result.trades.length, 0);
+    assert.equal(result.warnings[0]?.params?.['fields'], 'Date/Time');
+  });
+
+  void it('counts futures as another instrument, not as a broken section', () => {
+    const result = parseLines([
+      'Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Notional Value,Comm/Fee',
+      'Trades,Data,Order,Futures,USD,ESZ6,"2026-06-01, 10:30:00",1,5000,5000,250000,-2',
+      'Trades,Data,ClosedLot,Futures,USD,ESZ6,2026-05-01,1,5000,,,',
+    ]);
+    assert.equal(result.warnings.length, 0);
+    assert.deepEqual(
+      result.skippedRows.map((row) => [row.kind, row.assetCategory]),
+      [['known-unsupported', 'Futures']],
+    );
+  });
+
+  void it('reports an unreadable prior quantity', () => {
+    const result = parseLines([
+      'Mark-to-Market Performance Summary,Header,Asset Category,Symbol,Prior Quantity,Current Quantity',
+      'Mark-to-Market Performance Summary,Data,Stocks,AAPL,"1,5",0',
+      'Mark-to-Market Performance Summary,Data,Stocks,MSFT,--,3',
+    ]);
+    assert.equal(result.carryInPositions.length, 0);
+    assert.deepEqual(
+      result.skippedRows.map((row) => row.symbol),
+      ['AAPL'],
+    );
+  });
+
+  void it('reads the settlement date where the statement has one', () => {
+    // Art. 17 ust. 1ab pkt 1 updof: a sale on 31 December 2026 that settles on
+    // 4 January 2027 is income of 2027.
+    const header = `${HEADER},Settle Date`;
+
+    const [trade] = parseLines([header, yearEndSale('2027-01-04')]).trades;
+    assert.deepEqual(trade.settlementDate, new Date(2027, 0, 4));
+    // The same day is allowed although the trade has a time.
+    assert.equal(
+      parseLines([header, yearEndSale('2026-12-31')]).trades.length,
+      1,
+    );
+
+    const without = parseLines([header, yearEndSale('')]).trades;
+    assert.equal(without.length, 1);
+    assert.equal(without[0].settlementDate, undefined);
+
+    for (const bad of ['2026-12-30', '2027-02-30', 'soon']) {
+      const result = parseLines([header, yearEndSale(bad)]);
+      assert.equal(result.trades.length, 0, bad);
+      assert.equal(result.warnings[0]?.params?.['fields'], 'Settlement date');
+    }
+  });
+
+  void it('takes the purpose of a withholding from its description', () => {
+    const result = parseLines([
+      'Withholding Tax,Header,Currency,Date,Description,Amount',
+      'Withholding Tax,Data,USD,2026-03-02,AAPL(US0378331005) Cash Dividend USD 1.00 per Share - US Tax,-15',
+      'Withholding Tax,Data,USD,2026-03-02,AAPL(US0378331005) Payment in Lieu of Dividend - US Tax,-15',
+      'Withholding Tax,Data,USD,2026-03-02,XYZ(US0000000001) Section 1446(f) - US Tax,-100',
+    ]);
+    assert.deepEqual(
+      result.withholdingTaxes.map((tax) => tax.purpose),
+      ['dividend', 'dividend', undefined],
+    );
+  });
+
+  void it('keeps a return of capital as a dividend and says so once', () => {
+    const result = parseLines([
+      'Dividends,Header,Currency,Date,Description,Amount',
+      'Dividends,Data,USD,2026-03-02,O(US7561091049) Cash Dividend USD 0.25 per Share (Return of Capital),25',
+      'Dividends,Data,USD,2026-04-02,O(US7561091049) Cash Dividend USD 0.25 per Share (Return of Capital),25',
+      'Dividends,Data,USD,2026-04-02,AAPL(US0378331005) Cash Dividend USD 0.25 per Share (Ordinary Dividend),25',
+    ]);
+    assert.equal(result.dividends.length, 3);
+    assert.deepEqual(
+      result.warnings.map((w) => [w.code, w.params]),
+      [['return-of-capital-dividend', { symbol: 'O' }]],
+    );
+  });
+});

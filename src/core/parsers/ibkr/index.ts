@@ -5,6 +5,7 @@ import type {
   ParsedStatement,
   PaymentKind,
   RawDividend,
+  RawWithholdingTax,
 } from '../../types.js';
 import { CsvStatementParser } from '../shared/csv-parser.js';
 import {
@@ -12,6 +13,7 @@ import {
   parseDateTime,
   parseDecimal,
 } from '../shared/csv-utils.js';
+import type { CodedWarning } from '../shared/warning-codes.js';
 import type { CsvParserDefinition, StatementParser } from '../types.js';
 import { ibkrEntityToCountry } from './entity-country.js';
 import { classifySection } from './sections.js';
@@ -24,6 +26,15 @@ const WHT_COUNTRY_RE = /\s-\s([A-Z]{2})\s+Tax\s*$/;
  * suffix says nothing about the ADR issuer country, so they never feed it.
  */
 const PAYMENT_IN_LIEU_RE = /payment in lieu of dividend/i;
+
+/**
+ * Kept as a dividend, 19% on the full amount: the cautious reading while no
+ * ruling on a foreign return of capital is known. The user is told.
+ */
+const RETURN_OF_CAPITAL_RE = /return of capital/i;
+
+/** Optional Trades column; the default activity statement has none. */
+const SETTLEMENT_DATE_COLUMNS = ['Settle Date', 'Settlement Date'];
 
 /**
  * Regex to extract symbol and ISIN from dividend/tax descriptions:
@@ -75,6 +86,16 @@ const SPLIT_RE =
 const MERGER_RE =
   /^\s*(\S+)\s*\(([^)]+)\)\s+Cash and Stock Merger\s+\(Acquisition\)\s+(\S+)\s+(\d+(?:\.\d+)?)\s+for\s+(\d+(?:\.\d+)?)\s+and\s+(\S+)\s+(\d+(?:\.\d+)?)/;
 
+interface FailedRow {
+  section: string;
+  rawLine: string;
+  assetCategory?: string | undefined;
+  currency?: string | undefined;
+  symbol?: string | undefined;
+  datetime?: string | undefined;
+  description?: string | undefined;
+}
+
 class InteractiveBrokersParser extends CsvStatementParser {
   private warnedHeaders = new Set<string>();
   private trimmedHeaders = new WeakMap<string[], string[]>();
@@ -91,6 +112,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
    * country.
    */
   private whtSymbols = new Set<string>();
+  /** Symbols already reported as paying a return of capital. */
+  private returnOfCapitalSymbols = new Set<string>();
 
   protected getBrokerId(): string {
     return 'ibkr';
@@ -249,6 +272,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
       this.addWarning({
         section,
         message: `${section} section is missing required column(s): ${missing.join(', ')} — rows skipped`,
+        code: 'columns-missing',
+        params: { columns: missing.join(', ') },
       });
     }
     this.addSkippedRow({
@@ -313,15 +338,23 @@ class InteractiveBrokersParser extends CsvStatementParser {
         this.addWarning({
           section: 'Dividends',
           message: `ADR ${div.symbol} has conflicting withholding countries (${[...countries].toSorted().join(', ')}) — set the issuer country on the country mapping page`,
+          code: 'adr-country-conflict',
+          params: {
+            symbol: div.symbol,
+            countries: [...countries].toSorted().join(', '),
+          },
         });
       } else if (this.whtSymbols.has(div.symbol)) {
         // Only warn when withholding exists (PIL included): without it no credit
         // depends on the country.
         warned.add(div.symbol);
         const isin = div.isin ?? this.symbolToIsin.get(div.symbol);
+        const country = isinToCountry({ isin });
         this.addWarning({
           section: 'Dividends',
-          message: `ADR detected for ${div.symbol}, country assumed ${isinToCountry({ isin })} from ISIN — set the issuer country on the country mapping page`,
+          message: `ADR detected for ${div.symbol}, country assumed ${country} from ISIN — set the issuer country on the country mapping page`,
+          code: 'adr-country-assumed',
+          params: { symbol: div.symbol, country },
         });
       }
     }
@@ -346,8 +379,15 @@ class InteractiveBrokersParser extends CsvStatementParser {
         this.addWarning({
           section: 'Account Information',
           message: `Statement lists ${this.accounts.length} accounts; ${fallbackRows} rows have no per-row account and were attributed to the first one — check account assignment`,
+          code: 'account-attributed',
+          params: { accounts: this.accounts.length, rows: fallbackRows },
         });
       }
+    }
+    // A fee is matched to a short position by account when it has one, so with
+    // several accounts it stays unset rather than guessed.
+    if (this.accounts.length === 1) {
+      for (const fee of this.transactionFees) fee.account ??= fallback;
     }
     return super.finish();
   }
@@ -364,6 +404,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
           this.addWarning({
             section: 'Statement',
             message: `Unrecognised IBKR entity: "${brokerName}" — broker country not set`,
+            code: 'broker-entity-unknown',
+            params: { entity: brokerName },
           });
         }
       }
@@ -431,21 +473,10 @@ class InteractiveBrokersParser extends CsvStatementParser {
   private parseTrade(args: { fields: string[]; rawLine: string }): void {
     const { fields, rawLine } = args;
     const section = 'Trades';
-    const commissionNames = ['Comm/Fee', 'Comm in USD'];
     if (
       this.rejectMissingColumns({
         section,
-        required: [
-          'DataDiscriminator',
-          'Asset Category',
-          'Date/Time',
-          'Symbol',
-          'Quantity',
-          'T. Price',
-          'Proceeds',
-          commissionNames,
-          'Currency',
-        ],
+        required: ['DataDiscriminator', 'Asset Category'],
         fields,
         rawLine,
       })
@@ -462,6 +493,41 @@ class InteractiveBrokersParser extends CsvStatementParser {
       'T. Price': 8,
       'Proceeds': 10,
     });
+    const discriminator = this.field(fields, ix('DataDiscriminator'));
+    // Only process Order and Trade rows (Total rows are filtered upstream in processRow).
+    if (discriminator !== 'Order' && discriminator !== 'Trade') return;
+
+    // Checked before the other columns: futures, for one, have no Proceeds.
+    const assetCategory = this.field(fields, ix('Asset Category'));
+    if (assetCategory !== 'Stocks') {
+      this.addSkippedRow({
+        section,
+        kind: assetCategory ? 'known-unsupported' : 'parse-failure',
+        rawLine,
+        ...this.extractBestEffortSkippedFields({ section, fields }),
+      });
+      return;
+    }
+
+    const commissionNames = ['Comm/Fee', 'Comm in USD'];
+    if (
+      this.rejectMissingColumns({
+        section,
+        required: [
+          'Date/Time',
+          'Symbol',
+          'Quantity',
+          'T. Price',
+          'Proceeds',
+          commissionNames,
+          'Currency',
+        ],
+        fields,
+        rawLine,
+      })
+    ) {
+      return;
+    }
     const commissionIdx = this.col({
       section,
       names: commissionNames,
@@ -470,75 +536,96 @@ class InteractiveBrokersParser extends CsvStatementParser {
     // Optional column: absent in older statements / minimal test rows.
     const codeIdx = this.col({ section, names: ['Code'], fallbackIdx: 15 });
 
-    const discriminator = this.field(fields, ix('DataDiscriminator'));
-    // Only process Order and Trade rows (Total rows are filtered upstream in processRow).
-    if (discriminator !== 'Order' && discriminator !== 'Trade') return;
+    const currency = this.field(fields, ix('Currency'));
+    const symbol = this.field(fields, ix('Symbol'));
+    const rawDatetime = this.field(fields, ix('Date/Time'));
+    const datetime = parseDateTime({ value: rawDatetime });
+    const rawQuantity = this.num(fields, ix('Quantity'));
+    const price = this.num(fields, ix('T. Price'));
+    const rawProceeds = this.num(fields, ix('Proceeds'));
+    const rawCommission = this.num(fields, commissionIdx);
+    const settlement = this.parseSettlementDate({ section, fields, datetime });
 
-    const assetCategory = this.field(fields, ix('Asset Category'));
-    if (assetCategory !== 'Stocks') return;
-
-    try {
-      const currency = this.field(fields, ix('Currency'));
-      const symbol = this.field(fields, ix('Symbol'));
-      const datetime = parseDateTime({
-        value: this.field(fields, ix('Date/Time')),
-      });
-      const rawQuantity = this.num(fields, ix('Quantity'));
-      const price = this.num(fields, ix('T. Price'));
-      const rawProceeds = this.num(fields, ix('Proceeds'));
-      const rawCommission = this.num(fields, commissionIdx);
-      // "Comm in USD" is denominated in USD regardless of the trade currency.
-      const commissionCurrency =
-        this.headerFor(section)?.[commissionIdx] === 'Comm in USD'
-          ? 'USD'
-          : currency;
-
-      if (!datetime || rawQuantity === undefined || price === undefined) {
-        this.reportParseFailure({
-          section,
-          rawLine,
-          message: `Could not parse trade row for ${symbol}: missing datetime, quantity, or price`,
-          assetCategory,
-          currency: currency || undefined,
-          symbol: symbol || undefined,
-          datetime: this.field(fields, ix('Date/Time')) || undefined,
-          description: this.joinTail(fields, ix('Quantity')),
-        });
-        return;
-      }
-
-      const type = rawQuantity >= 0 ? 'buy' : 'sell';
-      const quantity = Math.abs(rawQuantity);
-      const proceeds = Math.abs(rawProceeds ?? 0);
-      const commission = Math.abs(rawCommission ?? 0);
-      const positionEffect = parsePositionEffect(this.field(fields, codeIdx));
-
-      this.trades.push({
-        symbol,
-        isin: this.symbolToIsin.get(symbol),
-        currency,
-        datetime,
-        quantity,
-        price,
-        proceeds,
-        commission,
-        commissionCurrency,
-        type,
-        ...(positionEffect ? { positionEffect } : {}),
-        account: this.rowAccount(section, fields),
-      });
-    } catch {
-      this.reportParseFailure({
+    // A missing amount is never read as 0: a sale would lose its proceeds.
+    if (
+      !datetime ||
+      rawQuantity === undefined ||
+      price === undefined ||
+      rawProceeds === undefined ||
+      rawCommission === undefined ||
+      !settlement
+    ) {
+      this.reportUnreadableRow({
         section,
         rawLine,
-        message: `Failed to parse trade row: ${rawLine}`,
+        rowLabel: 'trade',
+        cells: {
+          'Date/Time': datetime,
+          'Quantity': rawQuantity,
+          'T. Price': price,
+          'Proceeds': rawProceeds,
+          'Comm/Fee': rawCommission,
+          'Settlement date': settlement,
+        },
         assetCategory,
-        currency: this.field(fields, ix('Currency')) || undefined,
-        symbol: this.field(fields, ix('Symbol')) || undefined,
-        datetime: this.field(fields, ix('Date/Time')) || undefined,
+        currency: currency || undefined,
+        symbol: symbol || undefined,
+        datetime: rawDatetime || undefined,
         description: this.joinTail(fields, ix('Quantity')),
       });
+      return;
     }
+
+    // "Comm in USD" is denominated in USD regardless of the trade currency.
+    const commissionCurrency =
+      this.headerFor(section)?.[commissionIdx] === 'Comm in USD'
+        ? 'USD'
+        : currency;
+    const positionEffect = parsePositionEffect(this.field(fields, codeIdx));
+
+    this.trades.push({
+      symbol,
+      isin: this.symbolToIsin.get(symbol),
+      currency,
+      datetime,
+      quantity: Math.abs(rawQuantity),
+      price,
+      proceeds: Math.abs(rawProceeds),
+      commission: Math.abs(rawCommission),
+      commissionCurrency,
+      type: rawQuantity >= 0 ? 'buy' : 'sell',
+      ...(positionEffect ? { positionEffect } : {}),
+      ...settlement,
+      account: this.rowAccount(section, fields),
+    });
+  }
+
+  /**
+   * The broker's settlement date, which decides rate and year (art. 17 ust. 1ab
+   * pkt 1 updof), or `{}` when the statement gives none. Undefined when it is
+   * unreadable or before the trade day: the row is then rejected, since either
+   * date could be the wrong one.
+   */
+  private parseSettlementDate(args: {
+    section: string;
+    fields: string[];
+    datetime: Date | undefined;
+  }): { settlementDate?: Date } | undefined {
+    const { section, fields, datetime } = args;
+    const idx = this.col({
+      section,
+      names: SETTLEMENT_DATE_COLUMNS,
+      fallbackIdx: -1,
+    });
+    const value = this.field(fields, idx);
+    if (value === '' || value === '--') return {};
+    const settlementDate = parseDateTime({ value });
+    if (!settlementDate) return undefined;
+    const settlementDay = new Date(settlementDate).setHours(0, 0, 0, 0);
+    if (datetime && settlementDay < new Date(datetime).setHours(0, 0, 0, 0)) {
+      return undefined;
+    }
+    return { settlementDate };
   }
 
   private parseDividend(args: { fields: string[]; rawLine: string }): void {
@@ -569,7 +656,9 @@ class InteractiveBrokersParser extends CsvStatementParser {
     rowLabel: string;
     fields: string[];
     rawLine: string;
-    push: (record: RawDividend & { taxCountry?: string | undefined }) => void;
+    push: (
+      record: RawDividend & Pick<RawWithholdingTax, 'taxCountry' | 'purpose'>,
+    ) => void;
   }): void {
     const { section, rowLabel, fields, rawLine, push } = args;
     if (
@@ -608,40 +697,50 @@ class InteractiveBrokersParser extends CsvStatementParser {
         this.whtCountriesBySymbol.set(match[1], countries);
       }
     }
-    const failure = {
-      section,
-      rawLine,
-      currency: currency || undefined,
-      symbol: match?.[1] ?? undefined,
-      datetime: rawDate || undefined,
-      description: description || undefined,
-    };
+    const date = parseDateTime({ value: rawDate });
+    const amount = this.num(fields, ix('Amount'));
 
-    try {
-      const date = parseDateTime({ value: rawDate });
-      const amount = this.num(fields, ix('Amount'));
-
-      if (!date || amount === undefined) {
-        this.reportParseFailure({
-          ...failure,
-          message: `Could not parse ${rowLabel} row: missing date or amount`,
-        });
-        return;
-      }
-
-      push({
-        symbol: match?.[1] ?? '',
-        isin: match?.[2],
-        currency,
-        date,
-        amount,
-        kind,
-        ...(taxCountry ? { taxCountry } : {}),
+    if (!date || amount === undefined) {
+      this.reportUnreadableRow({
+        section,
+        rawLine,
+        rowLabel,
+        cells: { Date: date, Amount: amount },
+        currency: currency || undefined,
+        symbol: match?.[1] ?? undefined,
+        datetime: rawDate || undefined,
+        description: description || undefined,
       });
-    } catch {
-      this.reportParseFailure({
-        ...failure,
-        message: `Failed to parse ${rowLabel} row: ${rawLine}`,
+      return;
+    }
+
+    const symbol = match?.[1] ?? '';
+    push({
+      symbol,
+      isin: match?.[2],
+      currency,
+      date,
+      amount,
+      kind,
+      ...(taxCountry ? { taxCountry } : {}),
+      // Says that the tax is not one on a sale (art. 30b), whatever is sold
+      // around the same day.
+      ...(section === 'Withholding Tax' && /dividend/i.test(description)
+        ? { purpose: 'dividend' as const }
+        : {}),
+    });
+
+    if (
+      section === 'Dividends' &&
+      RETURN_OF_CAPITAL_RE.test(description) &&
+      !this.returnOfCapitalSymbols.has(symbol)
+    ) {
+      this.returnOfCapitalSymbols.add(symbol);
+      this.addWarning({
+        section,
+        message: `Return of capital of ${symbol} was imported as a dividend`,
+        code: 'return-of-capital-dividend',
+        params: { symbol: symbol || '—' },
       });
     }
   }
@@ -683,10 +782,11 @@ class InteractiveBrokersParser extends CsvStatementParser {
       description = cleanField({ value: fields[ix('Description')] ?? '' });
 
       if (!datetime) {
-        this.reportParseFailure({
+        this.reportUnreadableRow({
           section: 'Corporate Actions',
           rawLine,
-          message: `Could not parse corporate action: missing datetime`,
+          rowLabel: 'corporate action',
+          cells: { 'Date/Time': datetime },
           assetCategory: assetCategory || undefined,
           currency:
             cleanField({ value: fields[currencyIdx] ?? '' }) || undefined,
@@ -780,6 +880,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
         section: 'Corporate Actions',
         rawLine,
         message: `Unsupported corporate action: ${description}`,
+        code: 'corporate-action-row',
+        params: { description: description || '—' },
         assetCategory: assetCategory || undefined,
         currency: cleanField({ value: fields[currencyIdx] ?? '' }) || undefined,
         datetime: cleanField({ value: fields[datetimeIdx] ?? '' }) || undefined,
@@ -790,6 +892,8 @@ class InteractiveBrokersParser extends CsvStatementParser {
         section: 'Corporate Actions',
         rawLine,
         message: `Failed to parse corporate action row: ${rawLine}`,
+        code: 'corporate-action-row',
+        params: { description: description || '—' },
         assetCategory: assetCategory || undefined,
         currency: cleanField({ value: fields[currencyIdx] ?? '' }) || undefined,
         symbol: this.extractSymbolFromDescription(description),
@@ -827,31 +931,32 @@ class InteractiveBrokersParser extends CsvStatementParser {
     // Only process Stocks (Total rows are filtered upstream in processRow).
     if (assetCategory !== 'Stocks') return;
 
-    try {
-      const symbol = cleanField({ value: fields[symbolIdx] ?? '' });
-      const priorQuantity = parseDecimal({
-        value: fields[priorQuantityIdx] ?? '',
-      });
+    const symbol = this.field(fields, symbolIdx);
+    const rawPriorQuantity = this.field(fields, priorQuantityIdx);
+    if (rawPriorQuantity === '' || rawPriorQuantity === '--') return;
+    const priorQuantity = parseDecimal({ value: rawPriorQuantity });
 
-      if (priorQuantity === undefined || priorQuantity <= 0) return;
-
-      this.carryInPositions.push({
-        symbol,
-        quantity: priorQuantity,
-        // 0 = statement year not known yet; resolved in finish().
-        year: this.year > 0 ? this.year - 1 : 0,
-        account: this.rowAccount(section, fields),
-      });
-    } catch {
-      this.reportParseFailure({
-        section: 'Mark-to-Market Performance Summary',
+    if (priorQuantity === undefined) {
+      this.reportUnreadableRow({
+        section,
         rawLine,
-        message: `Failed to parse carry-in position: ${rawLine}`,
+        rowLabel: 'carry-in position',
+        cells: { 'Prior Quantity': priorQuantity },
         assetCategory,
-        symbol: cleanField({ value: fields[symbolIdx] ?? '' }) || undefined,
+        symbol: symbol || undefined,
         description: this.joinTail(fields, priorQuantityIdx),
       });
+      return;
     }
+    if (priorQuantity <= 0) return;
+
+    this.carryInPositions.push({
+      symbol,
+      quantity: priorQuantity,
+      // 0 = statement year not known yet; resolved in finish().
+      year: this.year > 0 ? this.year - 1 : 0,
+      account: this.rowAccount(section, fields),
+    });
   }
 
   private parseInterest(args: { fields: string[]; rawLine: string }): void {
@@ -890,58 +995,44 @@ class InteractiveBrokersParser extends CsvStatementParser {
       return;
     }
 
-    try {
-      const date = parseDateTime({ value: rawDate });
-      const amount = parseDecimal({ value: fields[ix('Amount')] ?? '' });
+    const date = parseDateTime({ value: rawDate });
+    const amount = this.num(fields, ix('Amount'));
 
-      if (!date || amount === undefined) {
-        this.reportParseFailure({
-          section: 'Interest',
-          rawLine,
-          message: 'Could not parse interest row: missing date or amount',
-          currency: currency || undefined,
-          datetime: rawDate || undefined,
-          description: description || undefined,
-        });
-        return;
-      }
-
-      if (amount <= 0 || !description.includes('Credit Interest for')) {
-        this.addSkippedRow({
-          section: 'Interest',
-          kind: 'known-unsupported',
-          rawLine,
-          currency: currency || undefined,
-          datetime: rawDate || undefined,
-          description: description || undefined,
-        });
-        return;
-      }
-
-      this.creditInterests.push({
-        currency,
-        date,
-        amount,
-        description,
-      });
-    } catch {
-      this.reportParseFailure({
-        section: 'Interest',
+    if (!date || amount === undefined) {
+      this.reportUnreadableRow({
+        section,
         rawLine,
-        message: `Failed to parse interest row: ${rawLine}`,
+        rowLabel: 'interest',
+        cells: { Date: date, Amount: amount },
         currency: currency || undefined,
         datetime: rawDate || undefined,
         description: description || undefined,
       });
+      return;
     }
+
+    if (amount <= 0 || !description.includes('Credit Interest for')) {
+      this.addSkippedRow({
+        section: 'Interest',
+        kind: 'known-unsupported',
+        rawLine,
+        currency: currency || undefined,
+        datetime: rawDate || undefined,
+        description: description || undefined,
+      });
+      return;
+    }
+
+    this.creditInterests.push({ currency, date, amount, description });
   }
 
   /**
    * IBKR `Borrow Fee Details`: stock-borrow charges on short positions. A
    * negative `Borrow Fee` cell is a fee posting; totals are filtered upstream.
    * Rows are kept as transaction fees (description "Borrow Fee") so they
-   * survive import and backup; they do not reduce capital gains here.
-   * Non-negative rows (reversals/credits) stay visible as skipped rows.
+   * survive import and backup; whether they reduce the result is a calculation
+   * option. Non-negative rows (reversals/credits) stay visible as skipped
+   * rows.
    */
   private parseBorrowFeeDetails(args: {
     fields: string[];
@@ -974,10 +1065,11 @@ class InteractiveBrokersParser extends CsvStatementParser {
 
     const datetime = parseDateTime({ value: rawDate });
     if (!datetime || fee === undefined) {
-      this.reportParseFailure({
+      this.reportUnreadableRow({
         section,
         rawLine,
-        message: 'Could not parse borrow fee row: missing date or borrow fee',
+        rowLabel: 'borrow fee',
+        cells: { 'Value Date': datetime, 'Borrow Fee': fee },
         currency: currency || undefined,
         symbol: symbol || undefined,
         datetime: rawDate || undefined,
@@ -1006,6 +1098,7 @@ class InteractiveBrokersParser extends CsvStatementParser {
       datetime,
       amount: Math.abs(fee),
       description: 'Borrow Fee',
+      account: this.rowAccount(section, fields),
     });
   }
 
@@ -1059,10 +1152,14 @@ class InteractiveBrokersParser extends CsvStatementParser {
     const datetime = parseDateTime({ value: rawPayDate || rawDate });
 
     if (!datetime || fee === undefined || fee <= 0) {
-      this.reportParseFailure({
+      this.reportUnreadableRow({
         section: 'Change in Dividend Accruals',
         rawLine,
-        message: 'Could not parse ADR/GDR fee accrual: missing pay date or fee',
+        rowLabel: 'ADR/GDR fee accrual',
+        cells: {
+          'Pay Date': datetime,
+          'Fee': fee !== undefined && fee > 0 ? fee : undefined,
+        },
         assetCategory,
         currency: currency || undefined,
         symbol: symbol || undefined,
@@ -1079,20 +1176,38 @@ class InteractiveBrokersParser extends CsvStatementParser {
       datetime,
       amount: fee,
       description: 'ADR/GDR Fee Accrual',
+      account: this.rowAccount(section, fields),
     });
   }
 
-  private reportParseFailure(args: {
-    section: string;
-    rawLine: string;
-    message: string;
-    assetCategory?: string | undefined;
-    currency?: string | undefined;
-    symbol?: string | undefined;
-    datetime?: string | undefined;
-    description?: string | undefined;
-  }): void {
-    this.addWarning({ section: args.section, message: args.message });
+  /**
+   * Reports a row whose required cells are missing or unreadable. `cells` maps
+   * column names to parsed values; the undefined ones are named to the user.
+   */
+  private reportUnreadableRow(
+    args: FailedRow & { rowLabel: string; cells: Record<string, unknown> },
+  ): void {
+    const { rowLabel, cells, ...row } = args;
+    const names = Object.keys(cells)
+      .filter((name) => cells[name] === undefined)
+      .join(', ');
+    this.reportParseFailure({
+      ...row,
+      message: `Could not parse ${rowLabel} row${row.symbol ? ` for ${row.symbol}` : ''}: missing or unreadable ${names}`,
+      code: 'row-unreadable',
+      params: { symbol: row.symbol ?? '—', fields: names },
+    });
+  }
+
+  private reportParseFailure(
+    args: FailedRow & { message: string } & CodedWarning,
+  ): void {
+    this.addWarning({
+      section: args.section,
+      message: args.message,
+      code: args.code,
+      params: args.params,
+    });
     this.addSkippedRow({
       section: args.section,
       kind: 'parse-failure',

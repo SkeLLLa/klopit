@@ -73,20 +73,24 @@ export function cleanField(args: { value: string }): string {
 }
 
 /**
- * Parse a decimal number, handling comma as thousands separator. ASSUMES ANGLO
- * LOCALE: `.` is the decimal mark, `,` is a thousands separator. Will MISPARSE
- * European locales where `,` is the decimal mark (e.g. "1 234,56"). For broker
- * parsers that may receive EU-formatted numbers, call `parseDecimalLocale({
- * value, locale: 'eu' })` instead. Returns undefined on failure.
+ * A plain number, or one with commas between groups of three digits. The first
+ * group cannot start with 0: "0,123" is a decimal comma.
+ */
+const DECIMAL_RE =
+  /^[+-]?(?:[1-9]\d{0,2}(?:,\d{3})+(?:\.\d*)?|\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
+
+/**
+ * Parse a decimal number with `.` as the decimal mark and `,` as the thousands
+ * separator ("1,234.56"). A comma anywhere else is an error, not ignored: "1,5"
+ * from a statement saved in a European locale would otherwise become 15. For
+ * brokers with EU-formatted numbers, call `parseDecimalLocale({ value, locale:
+ * 'eu' })` instead. Returns undefined on failure.
  */
 export function parseDecimal(args: { value: string }): number | undefined {
   const trimmed = args.value.trim();
-  if (trimmed === '') return undefined;
-
-  // Remove commas used as thousands separators (e.g., "1,234.56")
-  const cleaned = trimmed.replace(/,/g, '');
-  const num = Number(cleaned);
-  return Number.isNaN(num) ? undefined : num;
+  if (!DECIMAL_RE.test(trimmed)) return undefined;
+  const num = Number(trimmed.replace(/,/g, ''));
+  return Number.isFinite(num) ? num : undefined;
 }
 
 export type NumericLocale = 'anglo' | 'eu';
@@ -101,17 +105,36 @@ export function parseDecimalLocale(args: {
   value: string;
   locale: NumericLocale;
 }): number | undefined {
+  if (args.locale === 'anglo') return parseDecimal({ value: args.value });
+
   const trimmed = args.value.trim();
   if (trimmed === '') return undefined;
 
-  const cleaned =
-    args.locale === 'eu'
-      ? trimmed.replace(/[\s.]/g, '').replace(',', '.')
-      : trimmed.replace(/,/g, '');
-
-  const num = Number(cleaned);
+  const num = Number(trimmed.replace(/[\s.]/g, '').replace(',', '.'));
   return Number.isNaN(num) ? undefined : num;
 }
+
+/**
+ * A local calendar date, or undefined when the parts name no real day (31 Feb
+ * would otherwise roll over into March, possibly into another tax year).
+ */
+export function calendarDate(args: {
+  year: number;
+  /** 1-12 */
+  month: number;
+  day: number;
+}): Date | undefined {
+  const { year, month, day } = args;
+  const date = new Date(year, month - 1, day);
+  return date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
+    ? date
+    : undefined;
+}
+
+const DATE_TIME_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:(?:,\s*|\s+)(\d{2}):(\d{2}):(\d{2}))?$/;
 
 /**
  * Parse a date/time string IN IBKR ACTIVITY STATEMENT FORMAT. Supports three
@@ -121,41 +144,21 @@ export function parseDecimalLocale(args: {
  * 2. "yyyy-MM-dd HH:mm:ss" (space separator)
  * 3. "yyyy-MM-dd" (date-only)
  *
- * Returns undefined on failure.
+ * Returns undefined on failure, also for a day or time that does not exist.
  *
  * This helper is IBKR-specific. New brokers using different formats (e.g.
  * "dd.MM.yyyy") must provide their own parser.
  */
 export function parseDateTime(args: { value: string }): Date | undefined {
-  const v = args.value.trim();
-  if (v === '') return undefined;
-
-  // Format 1: "yyyy-MM-dd, HH:mm:ss" (IB quoted datetime with comma)
-  const commaMatch =
-    /^(\d{4})-(\d{2})-(\d{2}),\s*(\d{2}):(\d{2}):(\d{2})$/.exec(v);
-  if (commaMatch) {
-    const [, year, month, day, hour, min, sec] = commaMatch;
-    const d = new Date(+year, +month - 1, +day, +hour, +min, +sec);
-    return Number.isNaN(d.getTime()) ? undefined : d;
-  }
-
-  // Format 2: "yyyy-MM-dd HH:mm:ss"
-  const spaceMatch = /^(\d{4})-(\d{2})-(\d{2})\s+(\d{2}):(\d{2}):(\d{2})$/.exec(
-    v,
-  );
-  if (spaceMatch) {
-    const [, year, month, day, hour, min, sec] = spaceMatch;
-    const d = new Date(+year, +month - 1, +day, +hour, +min, +sec);
-    return Number.isNaN(d.getTime()) ? undefined : d;
-  }
-
-  // Format 3: "yyyy-MM-dd"
-  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
-  if (dateMatch) {
-    const [, year, month, day] = dateMatch;
-    const d = new Date(+year, +month - 1, +day);
-    return Number.isNaN(d.getTime()) ? undefined : d;
-  }
-
-  return undefined;
+  const match = DATE_TIME_RE.exec(args.value.trim());
+  if (!match) return undefined;
+  const [year, month, day, hour, min, sec] = match
+    .slice(1)
+    .map((part) => Number(part || 0));
+  const date = calendarDate({ year, month, day });
+  if (!date || hour > 23 || min > 59 || sec > 59) return undefined;
+  // The time is not compared after this: a US trade time can fall into the hour
+  // the user's own time zone skips in spring.
+  date.setHours(hour, min, sec);
+  return date;
 }
