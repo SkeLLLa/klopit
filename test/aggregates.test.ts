@@ -16,6 +16,7 @@ import {
   sumDividendTaxGross,
   sumDividendTaxToPay,
   sumGainLoss,
+  sumOtherCosts,
   sumProceeds,
   sumTradeTaxPreLcf,
   sumWithholding,
@@ -428,5 +429,26 @@ void describe('paymentSummaryAmount', () => {
 
   void it('returns 0 for negative', () => {
     assert.equal(paymentSummaryAmount({ amountPln: -100 }), 0);
+  });
+});
+
+void describe('sumOtherCosts', () => {
+  void it('converts each cost at its own rate', () => {
+    const cost = {
+      kind: 'account-fee',
+      date: new Date(2024, 2, 15),
+      currency: 'USD',
+      rateUnavailable: false,
+    } as const;
+    assert.equal(
+      sumOtherCosts({
+        rows: [
+          { ...cost, amount: 10, exchangeRate: 4 },
+          { ...cost, amount: 20, exchangeRate: 4.5 },
+        ],
+      }),
+      130,
+    );
+    assert.equal(sumOtherCosts({ rows: [] }), 0);
   });
 });

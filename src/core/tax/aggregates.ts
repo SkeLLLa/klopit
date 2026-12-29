@@ -2,6 +2,7 @@ import {
   TAX_RATE,
   type CreditInterestResult,
   type DividendResult,
+  type EnrichedOtherCost,
   type TradeResult,
 } from '../types.js';
 import { roundToFullPln, roundToGrosz, roundToGroszUp } from './rounding.js';
@@ -97,6 +98,13 @@ export function sumCost(args: { rows: TradeResult[] }): number {
   return args.rows
     .filter((t) => t.type === 'sell')
     .reduce((s, t) => s + t.costPln, 0);
+}
+
+/** Sum costs that are not tied to one trade (PLN); see `OtherCost`. */
+export function sumOtherCosts(args: {
+  rows: readonly EnrichedOtherCost[];
+}): number {
+  return args.rows.reduce((s, c) => s + c.amount * c.exchangeRate, 0);
 }
 
 /** Sum gain/loss across sells (PLN). */

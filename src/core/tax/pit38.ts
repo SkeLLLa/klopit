@@ -35,7 +35,7 @@ export interface BuildPit38Args {
   /**
    * Prior-year capital losses available for carry-forward (art. 9 ust. 3
    * updof). Each entry tracks its own residual via `alreadyDeductedPln`. The
-   * 5-year window and 50%-per-year cap are enforced by
+   * 5-year window and the limit of each loss's method are enforced by
    * `applyLossCarryForward`.
    */
   priorLosses?: PriorYearLoss[] | undefined;
@@ -45,6 +45,8 @@ export interface BuildPit38Args {
    * it is computed from `priorLosses`.
    */
   lossDeduction?: ApplyLossCarryForwardResult | undefined;
+  /** See `computeSectionC`. */
+  otherCostsPln?: number | undefined;
 }
 
 type SectionCFields = Pick<
@@ -55,11 +57,19 @@ type SectionCFields = Pick<
 /** Section C (poz. 20-29) — capital gains/losses, grosz-rounded. */
 export function computeSectionC(args: {
   trades: TradeResult[];
+  /**
+   * Deductible costs of the year that belong to no single trade, PLN (art. 23
+   * ust. 1 pkt 38b updof; KIS 716620). They join poz. 23, so they reduce the
+   * income before the prior-year losses do.
+   */
+  otherCostsPln?: number | undefined;
 }): SectionCFields {
   const f20 = 0; // No PIT-8C for foreign broker
   const f21 = 0;
   const f22 = roundToGrosz({ amount: sumProceeds({ rows: args.trades }) }); // Other proceeds
-  const f23 = roundToGrosz({ amount: sumCost({ rows: args.trades }) }); // Other costs
+  const f23 = roundToGrosz({
+    amount: sumCost({ rows: args.trades }) + (args.otherCostsPln ?? 0),
+  }); // Other costs
   const f24 = 0; // No exemptions
   const f25 = 0;
   const f26 = roundToGrosz({ amount: f20 + f22 - f24 }); // Total proceeds
@@ -79,6 +89,16 @@ export function computeSectionC(args: {
 }
 
 /**
+ * Income that the art. 30b ust. 5a updof limits compare the income from abroad
+ * with: poz. 28 before the costs that belong to no single trade. Those costs
+ * are in no country's income either, so every country bears its share of them
+ * and they cannot raise a limit.
+ */
+export function creditLimitIncome(args: { trades: TradeResult[] }): number {
+  return computeSectionC({ trades: args.trades })[28];
+}
+
+/**
  * Prior-year loss deduction (poz. 30) computed from the declared, grosz-
  * rounded gain in poz. 28. The single production entry point for
  * `applyLossCarryForward`, so the form and the per-year breakdown agree.
@@ -87,9 +107,11 @@ export function computeLossDeduction(args: {
   trades: TradeResult[];
   priorLosses: PriorYearLoss[];
   year: number;
+  /** See `computeSectionC`. */
+  otherCostsPln?: number | undefined;
 }): ApplyLossCarryForwardResult {
   return applyLossCarryForward({
-    gainPln: computeSectionC({ trades: args.trades })[28],
+    gainPln: computeSectionC(args)[28],
     priorLosses: args.priorLosses,
     currentYear: args.year,
   });
@@ -103,6 +125,7 @@ export function buildPit38(args: BuildPit38Args): Pit38Fields {
     creditInterests = [],
     summary,
     priorLosses,
+    otherCostsPln,
   } = args;
   // Every Pit38Position is assigned below before `f` is returned.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
@@ -120,16 +143,17 @@ export function buildPit38(args: BuildPit38Args): Pit38Fields {
   });
 
   // Section C — Capital gains/losses
-  Object.assign(f, computeSectionC({ trades }));
+  Object.assign(f, computeSectionC({ trades, otherCostsPln }));
 
   // Section D — Tax calculation
-  // Apply art. 9 ust. 3 updof: per-loss-year 50% cap + 5-year window.
+  // Apply art. 9 ust. 3 updof: per-loss-year limit + 5-year window.
   const lossDeduction =
     args.lossDeduction ??
     computeLossDeduction({
       trades,
       priorLosses: priorLosses ?? [],
       year: summary.year,
+      otherCostsPln,
     });
   f[30] = lossDeduction.deductedPln;
   f[31] = roundedCapitalGainsBase({
@@ -143,7 +167,7 @@ export function buildPit38(args: BuildPit38Args): Pit38Fields {
       dividends: [],
       showDividends: false,
       taxBeforeCreditPln: f[33],
-      totalIncomePln: f[28],
+      totalIncomePln: creditLimitIncome({ trades }),
     }),
   );
   f[35] = roundedCapitalGainsTaxDue({ tax: f[33], foreignCredit: f[34] });

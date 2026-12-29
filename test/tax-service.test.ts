@@ -1,7 +1,14 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
-import { afterEach, describe, it, mock } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
+import type {
+  CalculationNotice,
+  NoticeCode,
+  ShortBorrowFees,
+  TradeDateBasis,
+} from '../src/core/types.js';
+import type { SessionRecord, TradeRecord } from '../src/lib/db.js';
 import { fakeNbp } from './helpers/fake-nbp.js';
 
 (globalThis as unknown as { $state: <T>(value: T) => T }).$state = (value) =>
@@ -11,7 +18,7 @@ const [
   { db },
   { calculateSessionTaxes },
   { clearRateCache },
-  { createSession, updateSession },
+  { createSession, deleteSession, InputsChangedError, updateSession },
   { loggerState },
 ] = await Promise.all([
   import('../src/lib/db.js'),
@@ -56,7 +63,7 @@ async function seedIncentiveSession(settlement: boolean) {
   const session = await createSession({ year: 2026 });
   await updateSession({
     id: session.id,
-    changes: { useSettlementDateForTradeRates: settlement },
+    changes: { tradeDateBasis: settlement ? 'settlement-rate-only' : 'trade' },
   });
   const trade = {
     sessionId: session.id,
@@ -115,7 +122,7 @@ void describe('tax service', () => {
     const session = await createSession({ year: 2025 });
     await updateSession({
       id: session.id,
-      changes: { useSettlementDateForTradeRates: true },
+      changes: { tradeDateBasis: 'settlement-rate-only' },
     });
     await db.trades.add({
       sessionId: session.id,
@@ -298,7 +305,7 @@ void describe('tax service near "today" (NBP publication)', () => {
     const session = await createSession({ year: 2026 });
     await updateSession({
       id: session.id,
-      changes: { useSettlementDateForTradeRates: true },
+      changes: { tradeDateBasis: 'settlement-rate-only' },
     });
     const trade = {
       sessionId: session.id,
@@ -476,5 +483,814 @@ void describe('tax service: manual dividend with withholding (plan 14)', () => {
     assert.ok(!kinds.has('unknown-country'));
     const summary = await db.taxSummaries.get(session.id);
     assert.ok((summary?.totalDeductibleWithholdingPln ?? 0) > 0);
+  });
+});
+
+/** Reset what the tests below use: every table and every mock. */
+async function resetAll(): Promise<void> {
+  mock.timers.reset();
+  mock.restoreAll();
+  await Promise.all(db.tables.map((table) => table.clear()));
+}
+
+function useToday(today: string): void {
+  mock.timers.enable({
+    apis: ['Date'],
+    now: new Date(`${today}T12:00:00Z`),
+  });
+}
+
+function useNbp(today: string, rates: Record<string, number>): void {
+  mock.method(globalThis, 'fetch', fakeNbp({ today, rates }));
+}
+
+async function noticesOf(sessionId: string): Promise<CalculationNotice[]> {
+  return (await db.taxSummaries.get(sessionId))?.notices ?? [];
+}
+
+async function codesOf(sessionId: string): Promise<NoticeCode[]> {
+  return (await noticesOf(sessionId)).map((n) => n.code);
+}
+
+function saleOf(args: {
+  sessionId: string;
+  datetime: Date;
+  proceeds?: number;
+}): TradeRecord {
+  return {
+    sessionId: args.sessionId,
+    symbol: 'AAPL',
+    isin: 'US0378331005',
+    currency: 'USD',
+    datetime: args.datetime,
+    quantity: 10,
+    price: 100,
+    proceeds: args.proceeds ?? 1000,
+    commission: 0,
+    commissionCurrency: 'USD',
+    type: 'sell',
+  };
+}
+
+/** Ten shares bought for PLN 100 in 2023 and sold for USD 1,000. */
+async function seedSale(args: {
+  year: number;
+  datetime: Date;
+  changes?: Parameters<typeof updateSession>[0]['changes'];
+}): Promise<string> {
+  const { id } = await createSession({ year: args.year });
+  if (args.changes) await updateSession({ id, changes: args.changes });
+  await db.trades.add(saleOf({ sessionId: id, datetime: args.datetime }));
+  await db.carryInPositions.add({
+    sessionId: id,
+    symbol: 'AAPL',
+    isin: 'US0378331005',
+    quantity: 10,
+    year: 2023,
+    costBasisPln: 100,
+    costBasisSource: 'user',
+  });
+  return id;
+}
+
+/** A 2026 session with one sale on 12 March. */
+const seedMarchSale = () =>
+  seedSale({ year: 2026, datetime: new Date(2026, 2, 12) });
+
+void describe('tax service: inputs that change during a calculation', () => {
+  const TODAY = '2026-10-14';
+
+  beforeEach(() => {
+    useToday(TODAY);
+  });
+  afterEach(resetAll);
+
+  /** Runs `edit` while an NBP request is waiting; `limit` caps the edits. */
+  function editDuringFetch(args: {
+    edit: () => Promise<unknown>;
+    limit?: number;
+    failing?: boolean;
+  }): { edits: () => number } {
+    const nbp = fakeNbp({
+      today: TODAY,
+      rates: { '2026-03-12': 4.0, '2026-03-13': 4.0 },
+      ...(args.failing ? { failCurrencies: ['USD'] } : {}),
+    });
+    let edits = 0;
+    mock.method(
+      globalThis,
+      'fetch',
+      async (input: Parameters<typeof nbp>[0]) => {
+        if (edits < (args.limit ?? 1)) {
+          edits++;
+          await args.edit();
+        }
+        return nbp(input);
+      },
+    );
+    return { edits: () => edits };
+  }
+
+  void it('stores the result of the edited data, never of the old', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({
+      edit: () =>
+        db.trades.where('sessionId').equals(id).modify({ proceeds: 2000 }),
+    });
+
+    await calculateSessionTaxes({ sessionId: id });
+
+    // USD 2,000 x 4.00 - 100 = 7,900; 19% = 1,501.
+    const summary = await db.taxSummaries.get(id);
+    assert.equal(summary?.pit38[22], 8000);
+    assert.equal(summary.pit38[35], 1501);
+    const rows = await db.tradeResults.where('sessionId').equals(id).toArray();
+    assert.deepEqual(
+      rows.map((r) => r.proceedsPln),
+      [8000],
+    );
+  });
+
+  void it('follows a changed prior loss', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({
+      edit: () =>
+        db.priorLosses.add({
+          sessionId: id,
+          year: 2025,
+          totalLossPln: 1000,
+          alreadyDeductedPln: 0,
+          method: 'one-off',
+        }),
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    // The method reaches the calculation: 1,000 and not 500.
+    assert.equal((await db.taxSummaries.get(id))?.pit38[30], 1000);
+  });
+
+  void it('follows a changed setting', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({
+      edit: () =>
+        updateSession({ id, changes: { dividendCreditCap: 'domestic19' } }),
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    const summary = await db.taxSummaries.get(id);
+    assert.equal(summary?.options?.dividendCreditCap, 'domestic19');
+  });
+
+  void it('follows a changed country', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({
+      edit: () =>
+        db.symbolCountryOverrides.add({
+          sessionId: id,
+          symbol: 'AAPL',
+          country: 'IE',
+        }),
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    assert.deepEqual(
+      (await db.taxSummaries.get(id))?.pitZg.map((z) => z.country),
+      ['IE'],
+    );
+  });
+
+  void it('gives up after two changes and keeps the earlier result', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({ edit: async () => undefined });
+    await calculateSessionTaxes({ sessionId: id });
+    const before = await db.taxSummaries.get(id);
+    const { calculatedAt } = (await db.sessions.get(id)) ?? {};
+    assert.equal(before?.pit38[22], 4000);
+
+    // Failed requests are not cached, so every attempt asks again.
+    mock.restoreAll();
+    await clearRateCache();
+    let proceeds = 1000;
+    const { edits } = editDuringFetch({
+      edit: () => {
+        proceeds += 1;
+        return db.trades.where('sessionId').equals(id).modify({ proceeds });
+      },
+      limit: Infinity,
+      failing: true,
+    });
+    await assert.rejects(
+      calculateSessionTaxes({ sessionId: id }),
+      InputsChangedError,
+    );
+    assert.ok(edits() >= 2);
+    assert.deepEqual(await db.taxSummaries.get(id), before);
+    const session = await db.sessions.get(id);
+    assert.deepEqual(session?.calculatedAt, calculatedAt);
+  });
+
+  void it('ignores fields that do not affect the result', async () => {
+    const id = await seedMarchSale();
+    const { edits } = editDuringFetch({
+      edit: () =>
+        updateSession({
+          id,
+          changes: { rulesNoticePending: false, dataUpdatedAt: new Date() },
+        }),
+      limit: Infinity,
+      failing: true,
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    assert.ok(edits() >= 1);
+    assert.equal((await db.sessions.get(id))?.status, 'calculated');
+  });
+
+  void it('writes nothing for a session deleted meanwhile', async () => {
+    const id = await seedMarchSale();
+    editDuringFetch({ edit: () => deleteSession({ id }) });
+    await assert.rejects(
+      calculateSessionTaxes({ sessionId: id }),
+      InputsChangedError,
+    );
+    assert.equal(await db.sessions.count(), 0);
+    assert.equal(await db.tradeResults.count(), 0);
+    assert.equal(await db.taxSummaries.count(), 0);
+  });
+
+  void it('reports a session that never existed', async () => {
+    await assert.rejects(
+      calculateSessionTaxes({ sessionId: 'nope' }),
+      /Session nope not found/,
+    );
+  });
+});
+
+/** Weekday rates for the upgrade fixture: every day has its own rate. */
+function upgradeRates(): Record<string, number> {
+  const rates: Record<string, number> = {};
+  const day = new Date(2025, 9, 1);
+  for (let i = 0; day <= new Date(2027, 0, 29); i++) {
+    const month = String(day.getMonth() + 1).padStart(2, '0');
+    const date = String(day.getDate()).padStart(2, '0');
+    if (day.getDay() !== 0 && day.getDay() !== 6) {
+      rates[`${String(day.getFullYear())}-${month}-${date}`] =
+        3.5 + ((i * 37) % 101) / 200;
+    }
+    day.setDate(day.getDate() + 1);
+  }
+  return rates;
+}
+
+const at = (year: number, month: number, day: number) =>
+  new Date(year, month - 1, day, 15, 30);
+
+/**
+ * Rows of a 2026 session that use every rule with an option: sales around both
+ * year ends, a short with borrow fees, a merger, a vest, dividends taxed above
+ * the treaty rate and a prior loss.
+ */
+async function seedUpgradeRows(sessionId: string): Promise<void> {
+  const trade = {
+    sessionId,
+    account: 'ibkr:U1',
+    currency: 'USD',
+    commission: 1,
+    commissionCurrency: 'USD',
+  };
+  await db.trades.bulkAdd([
+    // Bought in 2025; one part sold on each side of both year ends.
+    {
+      ...trade,
+      symbol: 'AAPL',
+      isin: 'US0378331005',
+      datetime: at(2025, 11, 3),
+      type: 'buy',
+      quantity: 40,
+      price: 100,
+      proceeds: -4000,
+    },
+    ...[at(2025, 12, 31), at(2026, 3, 12), at(2026, 12, 31)].map(
+      (datetime) => ({
+        ...trade,
+        symbol: 'AAPL',
+        isin: 'US0378331005',
+        datetime,
+        type: 'sell' as const,
+        quantity: 10,
+        price: 150,
+        proceeds: 1500,
+        foreignTax: 12,
+      }),
+    ),
+    // Short with borrow fees.
+    {
+      ...trade,
+      symbol: 'TSLA',
+      isin: 'US88160R1014',
+      datetime: at(2026, 5, 4),
+      type: 'sell',
+      positionEffect: 'open',
+      quantity: 5,
+      price: 300,
+      proceeds: 1500,
+    },
+    {
+      ...trade,
+      symbol: 'TSLA',
+      isin: 'US88160R1014',
+      datetime: at(2026, 6, 15),
+      type: 'buy',
+      positionEffect: 'close',
+      quantity: 5,
+      price: 250,
+      proceeds: -1250,
+    },
+    // Merged into NEW with cash, then sold.
+    {
+      ...trade,
+      symbol: 'OLD',
+      isin: 'US1111111111',
+      datetime: at(2026, 2, 3),
+      type: 'buy',
+      quantity: 10,
+      price: 50,
+      proceeds: -500,
+    },
+    {
+      ...trade,
+      symbol: 'NEW',
+      isin: 'US2222222222',
+      datetime: at(2026, 9, 8),
+      type: 'sell',
+      quantity: 10,
+      price: 60,
+      proceeds: 600,
+    },
+    // Vest taxed as income.
+    {
+      ...trade,
+      symbol: 'ACME',
+      isin: 'US3333333333',
+      datetime: at(2026, 4, 1),
+      type: 'buy',
+      source: 'rsu',
+      quantity: 4,
+      price: 0,
+      proceeds: 0,
+      commission: 0,
+      incentive: { regime: 'taxed-at-acquisition', fmvPerShare: 80 },
+    },
+    {
+      ...trade,
+      symbol: 'ACME',
+      isin: 'US3333333333',
+      datetime: at(2026, 10, 7),
+      type: 'sell',
+      quantity: 4,
+      price: 90,
+      proceeds: 360,
+    },
+  ]);
+  await db.transactionFees.bulkAdd(
+    [18, 19, 20].map((day) => ({
+      sessionId,
+      symbol: 'TSLA',
+      isin: 'US88160R1014',
+      currency: 'USD',
+      datetime: new Date(2026, 4, day),
+      amount: 25,
+      description: 'Borrow Fee',
+    })),
+  );
+  await db.corporateActions.add({
+    sessionId,
+    account: 'ibkr:U1',
+    type: 'merger',
+    symbol: 'OLD',
+    isin: 'US1111111111',
+    datetime: at(2026, 7, 1),
+    numerator: 1,
+    denominator: 1,
+    targetSymbol: 'NEW',
+    targetIsin: 'US2222222222',
+    conversionRatio: 1,
+    cashPerShare: 20,
+    cashCurrency: 'USD',
+    cashTotalProceeds: 200,
+    newSharesValue: 600,
+  });
+  const dividend = {
+    sessionId,
+    symbol: 'AAPL',
+    isin: 'US0378331005',
+    currency: 'USD',
+  };
+  await db.dividends.bulkAdd([
+    {
+      ...dividend,
+      date: new Date(2026, 1, 12),
+      amount: 200,
+      withholdingTax: 0,
+    },
+    {
+      ...dividend,
+      date: new Date(2026, 7, 13),
+      amount: 300,
+      withholdingTax: 0,
+    },
+  ]);
+  await db.withholdingTaxes.bulkAdd([
+    { ...dividend, date: new Date(2026, 1, 12), amount: -30 },
+    { ...dividend, date: new Date(2026, 7, 13), amount: -90 },
+  ]);
+  await db.creditInterests.add({
+    sessionId,
+    currency: 'USD',
+    date: new Date(2026, 5, 4),
+    amount: 12.34,
+    description: 'USD Credit Interest',
+  });
+  await db.carryInPositions.add({
+    sessionId,
+    account: 'ibkr:U1',
+    symbol: 'NEW',
+    isin: 'US2222222222',
+    quantity: 2,
+    year: 2025,
+    acquisitionDate: new Date(2025, 10, 20),
+    costBasis: 90,
+    currency: 'USD',
+    costBasisSource: 'user',
+  });
+  await db.priorLosses.add({
+    sessionId,
+    year: 2024,
+    totalLossPln: 700,
+    alreadyDeductedPln: 0,
+  });
+}
+
+async function runUpgraded(args: {
+  tradeDateBasis: TradeDateBasis;
+  shortBorrowFees: ShortBorrowFees;
+}) {
+  const { id } = await createSession({ year: 2026 });
+  await updateSession({ id, changes: args });
+  await seedUpgradeRows(id);
+  await calculateSessionTaxes({ sessionId: id });
+  const summary = await db.taxSummaries.get(id);
+  assert.ok(summary);
+  const rows = await db.tradeResults.where('sessionId').equals(id).toArray();
+  const sells = rows.filter((r) => r.type === 'sell');
+  return { summary, sells, codes: await codesOf(id) };
+}
+
+type Pit38 = Awaited<ReturnType<typeof runUpgraded>>['summary']['pit38'];
+
+const filled = (fields: Pit38) =>
+  Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== 0));
+
+const upgradedCost = async (shortBorrowFees: ShortBorrowFees) => {
+  const { summary } = await runUpgraded({
+    tradeDateBasis: 'trade',
+    shortBorrowFees,
+  });
+  return summary.pit38[23];
+};
+
+void describe('tax service: sessions from before v18 keep their results', () => {
+  const TODAY = '2027-01-29';
+
+  beforeEach(() => {
+    useToday(TODAY);
+    useNbp(TODAY, upgradeRates());
+  });
+  afterEach(resetAll);
+
+  // Both sets of values were produced by running these rows through 8617df7,
+  // the last version without options, with its settlement switch off and on.
+  void it('trade date, borrow fees excluded: as in 8617df7', async () => {
+    const { summary, codes } = await runUpgraded({
+      tradeDateBasis: 'trade',
+      shortBorrowFees: 'exclude',
+    });
+    assert.deepEqual(filled(summary.pit38), {
+      22: 22015.5,
+      23: 15541.02,
+      26: 22015.5,
+      27: 15541.02,
+      28: 6474.48,
+      30: 350,
+      31: 6124,
+      33: 1163.56,
+      34: 94.08,
+      35: 1069,
+      47: 366.87,
+      48: 282.45,
+      49: 84.1,
+      51: 1153.1,
+    });
+    assert.equal(summary.missingRateCount, 0);
+    assert.deepEqual(codes, ['merger-unclassified']);
+  });
+
+  void it('settlement rate only, borrow fees excluded: as in 8617df7', async () => {
+    const { summary, sells } = await runUpgraded({
+      tradeDateBasis: 'settlement-rate-only',
+      shortBorrowFees: 'exclude',
+    });
+    assert.deepEqual(filled(summary.pit38), {
+      22: 21075.9,
+      23: 15236.57,
+      26: 21075.9,
+      27: 15236.57,
+      28: 5839.33,
+      30: 350,
+      31: 5489,
+      33: 1042.91,
+      34: 90.84,
+      35: 952,
+      47: 366.87,
+      48: 282.45,
+      49: 84.1,
+      51: 1036.1,
+    });
+    assert.ok(sells.every((r) => r.taxDate === undefined));
+  });
+
+  void it('settlement date moves the sales of both year ends', async () => {
+    const { summary, sells, codes } = await runUpgraded({
+      tradeDateBasis: 'settlement',
+      shortBorrowFees: 'exclude',
+    });
+    const rates = upgradeRates();
+    // Sold on 31 Dec 2025, settled on 2 Jan 2026: a result of 2026. The sale
+    // of 31 Dec 2026 settles on 4 Jan 2027 and is not.
+    const apple = sells.filter((r) => r.symbol === 'AAPL');
+    assert.deepEqual(
+      apple.map((r) => [r.datetime.getFullYear(), r.taxDate, r.exchangeRate]),
+      [
+        [2025, new Date(2026, 0, 2), rates['2026-01-01']],
+        [2026, new Date(2026, 2, 13), rates['2026-03-12']],
+      ],
+    );
+    assert.equal(summary.missingRateCount, 0);
+    for (const code of [
+      'boundary-sales-undecided',
+      'settles-next-year',
+    ] as const) {
+      assert.ok(codes.includes(code), code);
+    }
+    // The vest keeps its own date: USD 80 x 4 at the rate of 31 March.
+    const vest = sells.find((r) => r.symbol === 'ACME');
+    assert.ok(vest);
+    assert.ok(
+      Math.abs(
+        vest.costPln - (320 * rates['2026-03-31'] + rates['2026-10-07']),
+      ) < 1e-9,
+    );
+  });
+
+  void it('deducts borrow fees only when the option says so', async () => {
+    const rates = upgradeRates();
+    // Fees of 18, 19 and 20 May, USD 25 each, at the rates of the day before.
+    const fees =
+      25 * (rates['2026-05-15'] + rates['2026-05-18'] + rates['2026-05-19']);
+    const difference =
+      (await upgradedCost('deduct')) - (await upgradedCost('exclude'));
+    assert.ok(Math.abs(difference - fees) < 0.011, String(difference));
+  });
+});
+
+/** Calculate a session and read its stored summary. */
+const summaryOf = async (sessionId: string) => {
+  await calculateSessionTaxes({ sessionId });
+  const summary = await db.taxSummaries.get(sessionId);
+  assert.ok(summary);
+  return summary;
+};
+
+void describe('tax service: sales that settle in the next year', () => {
+  const TODAY = '2027-01-29';
+  const SOLD = new Date(2026, 11, 31, 15, 30);
+
+  beforeEach(() => {
+    useToday(TODAY);
+    useNbp(TODAY, { '2026-12-30': 3.9, '2026-12-31': 4.0 });
+  });
+  afterEach(resetAll);
+
+  const seed = (year: number, changes?: Partial<SessionRecord>) =>
+    seedSale({
+      year,
+      datetime: SOLD,
+      ...(changes ? { changes } : {}),
+    });
+
+  void it('counts a US sale of 31 December 2026 in 2027', async () => {
+    const in2026 = await summaryOf(await seed(2026));
+    assert.ok(Object.values(in2026.pit38).every((v) => v === 0));
+    const in2027 = await summaryOf(await seed(2027));
+    // Settled on Monday 4 January 2027: rate of 31 December.
+    assert.equal(in2027.pit38[22], 4000);
+    assert.equal(in2027.pit38[23], 100);
+  });
+
+  void it('asks when there is no session for the year before', async () => {
+    const id = await seed(2027);
+    await summaryOf(id);
+    const notices = await noticesOf(id);
+    assert.equal(
+      notices.find((n) => n.code === 'boundary-sales-undecided')?.severity,
+      'draft',
+    );
+  });
+
+  void it('does not ask when the year before was calculated by settlement date', async () => {
+    const before = await seed(2026);
+    const id = await seed(2027);
+    // Not calculated yet: its return is not known to leave the sale out.
+    await summaryOf(id);
+    assert.ok((await codesOf(id)).includes('boundary-sales-undecided'));
+
+    await summaryOf(before);
+    const summary = await summaryOf(id);
+    const codes = await codesOf(id);
+    assert.ok(codes.includes('boundary-sales-counted'));
+    assert.ok(!codes.includes('boundary-sales-undecided'));
+    assert.equal(summary.pit38[22], 4000);
+    // The options say what the user chose, and they chose nothing.
+    assert.equal(summary.options?.boundarySales, undefined);
+  });
+
+  void it('asks when the year before used the trade date', async () => {
+    await summaryOf(await seed(2026, { tradeDateBasis: 'trade' }));
+    const id = await seed(2027);
+    await summaryOf(id);
+    assert.ok((await codesOf(id)).includes('boundary-sales-undecided'));
+  });
+
+  void it('follows a stored answer whatever the year before used', async () => {
+    await summaryOf(await seed(2026));
+    const id = await seed(2027, { boundarySales: 'previous-year' });
+    const summary = await summaryOf(id);
+    assert.equal(summary.pit38[22], 0);
+    assert.ok((await codesOf(id)).includes('boundary-sales-excluded'));
+  });
+
+  void it('reports a sale that a change of basis drops from both years', async () => {
+    await summaryOf(await seed(2026));
+    // The 2027 statement does not list the sale; only the 2026 session has it.
+    const { id } = await createSession({ year: 2027 });
+    await updateSession({ id, changes: { tradeDateBasis: 'trade' } });
+    await summaryOf(id);
+    const gap = (await noticesOf(id)).find(
+      (n) => n.code === 'basis-switch-gap',
+    );
+    assert.equal(gap?.severity, 'draft');
+    assert.equal(gap.count, 1);
+    assert.deepEqual(gap.symbols, ['AAPL']);
+    assert.deepEqual(gap.details?.[0]?.date, SOLD);
+    assert.deepEqual(gap.details[0].taxDate, new Date(2027, 0, 4));
+
+    // The same row in both sessions is one sale.
+    await db.trades.add(saleOf({ sessionId: id, datetime: SOLD }));
+    await summaryOf(id);
+    assert.equal(
+      (await noticesOf(id)).find((n) => n.code === 'basis-switch-gap')?.count,
+      1,
+    );
+
+    await updateSession({ id, changes: { tradeDateBasis: 'settlement' } });
+    await summaryOf(id);
+    assert.ok(!(await codesOf(id)).includes('basis-switch-gap'));
+  });
+
+  void it('uses a settlement date from the statement', async () => {
+    const id = await seed(2026);
+    await db.trades
+      .where('sessionId')
+      .equals(id)
+      .modify({ settlementDate: new Date(2026, 11, 31) });
+    // Rate of 30 December.
+    assert.equal((await summaryOf(id)).pit38[22], 3900);
+  });
+});
+
+/** Ten shares with a cost of PLN 1,000 exchanged for new ones worth 300. */
+async function runMerger(action: { cashCurrency?: string }) {
+  const { id } = await createSession({ year: 2026 });
+  await db.carryInPositions.add({
+    sessionId: id,
+    symbol: 'OLD',
+    quantity: 10,
+    year: 2023,
+    costBasisPln: 1000,
+    costBasisSource: 'user',
+  });
+  await db.corporateActions.add({
+    sessionId: id,
+    type: 'merger',
+    symbol: 'OLD',
+    datetime: new Date(2026, 6, 1),
+    numerator: 1,
+    denominator: 1,
+    targetSymbol: 'NEW',
+    conversionRatio: 1,
+    newSharesValue: 300,
+    mergerTreatment: 'taxable',
+    ...action,
+  });
+  await calculateSessionTaxes({ sessionId: id });
+  const summary = await db.taxSummaries.get(id);
+  assert.ok(summary);
+  return summary;
+}
+
+void describe('tax service: rows the calculation adds', () => {
+  const TODAY = '2026-10-14';
+
+  beforeEach(() => {
+    useToday(TODAY);
+    useNbp(TODAY, { '2026-03-12': 4.0, '2026-04-30': 4.2, '2026-06-30': 5.0 });
+  });
+  afterEach(resetAll);
+
+  void it('converts other costs of the tax year only', async () => {
+    const id = await seedSale({ year: 2026, datetime: new Date(2026, 2, 12) });
+    const cost = { sessionId: id, currency: 'USD', amount: 10 } as const;
+    await db.otherCosts.bulkAdd([
+      { ...cost, kind: 'market-data', date: new Date(2026, 4, 1) },
+      { ...cost, kind: 'account-fee', date: new Date(2025, 4, 1) },
+    ]);
+    await calculateSessionTaxes({ sessionId: id });
+    const summary = await db.taxSummaries.get(id);
+    // 100 + USD 10 at the rate of 30 April (4.20).
+    assert.equal(summary?.pit38[23], 142);
+    assert.equal(summary.totalCostPln, 142);
+    assert.equal(summary.missingRateCount, 0);
+  });
+
+  void it('values the new shares of a merger without cash', async () => {
+    const summary = await runMerger({ cashCurrency: 'USD' });
+    // USD 300 x 5.00 - 1,000 = 500 in section G; 19% = 95.
+    assert.equal(summary.pit38[47], 95);
+    assert.equal(summary.pit38[22], 0);
+    assert.equal(summary.missingRateCount, 0);
+  });
+
+  void it('keeps the form a draft when the value has no currency', async () => {
+    assert.ok(((await runMerger({})).missingRateCount ?? 0) > 0);
+  });
+
+  void it('stores the options and the number of skipped income rows', async () => {
+    const id = await seedSale({ year: 2026, datetime: new Date(2026, 2, 12) });
+    const warning = { section: 'Trades', message: '', rowCount: 2 } as const;
+    await db.sessions.update(id, {
+      importWarnings: [
+        { ...warning, kind: 'parse-failure' },
+        { ...warning, kind: 'unknown' },
+      ],
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    assert.deepEqual((await db.taxSummaries.get(id))?.options, {
+      tradeDateBasis: 'settlement',
+      dividendCreditCap: 'treaty',
+      shortBorrowFees: 'deduct',
+      reduceAdrFeesFromDividends: false,
+      boundarySales: undefined,
+    });
+    const skipped = (await noticesOf(id)).find(
+      (n) => n.code === 'skipped-rows',
+    );
+    assert.deepEqual([skipped?.severity, skipped?.count], ['info', 2]);
+  });
+
+  void it('raises a country conflict until the user sets the country', async () => {
+    const { id } = await createSession({ year: 2026 });
+    const dividend = {
+      sessionId: id,
+      symbol: 'DUP',
+      currency: 'PLN',
+      amount: 100,
+      withholdingTax: 0,
+    };
+    await db.dividends.bulkAdd([
+      { ...dividend, isin: 'US0378331005', date: new Date(2026, 1, 2) },
+      { ...dividend, isin: 'IE00B4L5Y983', date: new Date(2026, 5, 2) },
+    ]);
+    const run = async (scope?: 'dividends' | 'gains') => {
+      await db.symbolCountryOverrides.clear();
+      if (scope) {
+        await db.symbolCountryOverrides.add({
+          sessionId: id,
+          symbol: 'DUP',
+          country: 'IE',
+          scope,
+        });
+      }
+      await calculateSessionTaxes({ sessionId: id });
+      return (await codesOf(id)).includes('country-conflict');
+    };
+    assert.equal(await run(), true);
+    assert.equal(await run('gains'), true);
+    assert.equal(await run('dividends'), false);
   });
 });

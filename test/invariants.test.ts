@@ -309,6 +309,16 @@ void describe('summary <-> per-row invariants', () => {
           { year: 2021, totalLossPln: amount(5000), alreadyDeductedPln: 0 },
           { year: 2023, totalLossPln: amount(5000), alreadyDeductedPln: 0 },
         ],
+        otherCosts: [
+          {
+            kind: 'market-data',
+            date: new Date(2024, 3, 1),
+            currency: 'PLN',
+            amount: i % 2 === 0 ? 0 : amount(500),
+            exchangeRate: 1,
+            rateUnavailable: false,
+          },
+        ],
         taxPeriod: taxPeriod2024,
       });
 
@@ -320,6 +330,11 @@ void describe('summary <-> per-row invariants', () => {
         label,
       );
       assert.ok(result.pit38[30] <= result.pit38[28], label);
+      assert.equal(
+        result.pit38[27],
+        roundToGrosz({ amount: result.summary.totalCostPln }),
+        label,
+      );
     }
   });
 });

@@ -211,6 +211,60 @@ void describe('rates service', () => {
       /\/USD\/2024-12-20\/2025-01-07\/\?format=json$/,
     );
   });
+
+  void it('prefetches up to settlement dates, fees and other costs of the year', async () => {
+    const { id: sessionId } = await createSession({ year: 2025 });
+    const requests: string[] = [];
+    mock.method(
+      globalThis,
+      'fetch',
+      fakeNbp({ today: '2026-10-14', rates: {}, requests }),
+    );
+    // Thursday before Easter: settles on Wednesday 23 April, later than T+2
+    // business days would say.
+    await db.trades.add({
+      sessionId,
+      symbol: 'SAP',
+      currency: 'EUR',
+      datetime: new Date(2025, 3, 17, 10, 0, 0),
+      quantity: 1,
+      price: 100,
+      proceeds: 100,
+      commission: 0,
+      commissionCurrency: 'EUR',
+      type: 'sell',
+    });
+    const range = async () => {
+      requests.length = 0;
+      await clearRateCache();
+      await fetchRatesForSession({ sessionId });
+      return requests
+        .map((url) => url.replace(/^.*\/a\//i, '').replace(/\/\?.*$/, ''))
+        .toSorted();
+    };
+    assert.deepEqual(await range(), ['EUR/2025-04-03/2025-04-23']);
+
+    await db.transactionFees.add({
+      sessionId,
+      symbol: 'TSLA',
+      currency: 'USD',
+      datetime: new Date(2025, 4, 5),
+      amount: 1,
+      description: 'Borrow Fee',
+    });
+    const cost = { sessionId, kind: 'account-fee', amount: 1 } as const;
+    await db.otherCosts.bulkAdd([
+      { ...cost, currency: 'EUR', date: new Date(2025, 4, 6) },
+      // Not of this year: neither its currency nor its date counts.
+      { ...cost, currency: 'GBP', date: new Date(2015, 4, 6) },
+    ]);
+    assert.deepEqual(await range(), [
+      'EUR/2025-04-03/2025-05-06',
+      'USD/2025-04-03/2025-05-06',
+    ]);
+    await db.transactionFees.clear();
+    await db.otherCosts.clear();
+  });
 });
 
 function useClock(now: Date) {

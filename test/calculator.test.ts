@@ -4,13 +4,20 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { ibkrDefinition } from '../src/core/parsers/ibkr/index.js';
-import { calculateTaxes } from '../src/core/tax/calculator.js';
+import {
+  calculateTaxes,
+  countSkippedIncomeRows,
+  type CalculateTaxesArgs,
+} from '../src/core/tax/calculator.js';
 import { buildSymbolCountryMaps } from '../src/core/tax/symbol-country.js';
 import type {
+  CalculationOptions,
   EnrichedCorporateAction,
   EnrichedCreditInterest,
+  EnrichedOtherCost,
   EnrichedRawDividend,
   EnrichedTrade,
+  EnrichedTransactionFee,
   EnrichedWithholdingTax,
   TaxPeriod,
 } from '../src/core/types.js';
@@ -978,5 +985,451 @@ void describe('calculateTaxes — unassignedOverlapCount', () => {
     ]);
     assert.equal(disjoint.summary.unassignedOverlapCount, 0);
     assert.equal(disjoint.carryInWarnings.length, 1);
+  });
+});
+
+const newSessionOptions: CalculationOptions = {
+  tradeDateBasis: 'settlement',
+  dividendCreditCap: 'treaty',
+  shortBorrowFees: 'deduct',
+  reduceAdrFeesFromDividends: false,
+};
+
+/** 2024 in PLN: every rate is 1 and nothing happens unless given. */
+function calculate2024(args: Partial<CalculateTaxesArgs>) {
+  const result = calculateTaxes({
+    trades: [],
+    dividends: [],
+    withholdingTaxes: [],
+    corporateActions: [],
+    carryInPositions: [],
+    taxPeriod: taxPeriod2024,
+    symbolCountryMap: new Map([
+      ['AAPL', 'US'],
+      ['SAP', 'DE'],
+      ['OLD', 'US'],
+    ]),
+    ...args,
+  });
+  const notices = result.summary.notices ?? [];
+  return {
+    ...result,
+    notices,
+    codes: notices.map((n) => n.code),
+    find: (code: string) => notices.find((n) => n.code === code),
+  };
+}
+
+const plnTrade = (overrides: Partial<EnrichedTrade>): EnrichedTrade =>
+  makeTrade({
+    currency: 'PLN',
+    commissionCurrency: 'PLN',
+    exchangeRate: 1,
+    commissionExchangeRate: 1,
+    ...overrides,
+  });
+
+/** Bought for `cost` in January and sold for `proceeds` in June. */
+const roundTrip = (args: {
+  symbol?: string;
+  cost: number;
+  proceeds: number;
+  foreignTax?: number;
+}): EnrichedTrade[] => {
+  const symbol = args.symbol ?? 'AAPL';
+  return [
+    plnTrade({
+      symbol,
+      datetime: new Date(2024, 0, 15),
+      quantity: 10,
+      price: args.cost / 10,
+    }),
+    plnTrade({
+      symbol,
+      datetime: new Date(2024, 5, 17),
+      quantity: 10,
+      proceeds: args.proceeds,
+      type: 'sell',
+      ...(args.foreignTax
+        ? { foreignTax: args.foreignTax, foreignTaxExchangeRate: 1 }
+        : {}),
+    }),
+  ];
+};
+
+const otherCost = (
+  overrides: Partial<EnrichedOtherCost> = {},
+): EnrichedOtherCost => ({
+  kind: 'margin-interest',
+  date: new Date(2024, 3, 2),
+  currency: 'PLN',
+  amount: 100,
+  exchangeRate: 1,
+  rateUnavailable: false,
+  ...overrides,
+});
+
+void describe('other costs (art. 23 ust. 1 pkt 38b updof, KIS 716620)', () => {
+  void it('join poz. 23 and reduce the income', () => {
+    const trades = roundTrip({ cost: 500, proceeds: 1500 });
+    const without = calculate2024({ trades });
+    const result = calculate2024({ trades, otherCosts: [otherCost()] });
+    assert.equal(without.pit38[23], 500);
+    assert.equal(result.pit38[23], 600);
+    assert.equal(result.pit38[27], 600);
+    assert.equal(result.pit38[28], 900);
+    assert.equal(result.pit38[35], 171);
+    assert.equal(result.summary.totalCostPln, 600);
+    assert.equal(result.summary.capitalGainPln, 900);
+    assert.deepEqual(result.codes, []);
+  });
+
+  void it('come before the prior-year losses', () => {
+    const result = calculate2024({
+      trades: roundTrip({ cost: 500, proceeds: 1500 }),
+      otherCosts: [otherCost({ amount: 400 })],
+      priorLosses: [{ year: 2023, totalLossPln: 5000, alreadyDeductedPln: 0 }],
+    });
+    // Income 600, not 1,000, is there to deduct from.
+    assert.equal(result.pit38[28], 600);
+    assert.equal(result.pit38[30], 600);
+    assert.equal(result.lossDeduction.deductedPln, 600);
+    assert.equal(result.summary.capitalGainAfterLcfPln, 0);
+  });
+
+  void it('can turn the year into a loss', () => {
+    const { pit38 } = calculate2024({
+      trades: roundTrip({ cost: 500, proceeds: 520 }),
+      otherCosts: [otherCost()],
+    });
+    assert.deepEqual([pit38[28], pit38[29]], [0, 80]);
+  });
+
+  void it('are left out with a notice when nothing was sold', () => {
+    const result = calculate2024({
+      trades: [plnTrade({ datetime: new Date(2024, 0, 15) })],
+      otherCosts: [otherCost({ rateUnavailable: true })],
+    });
+    assert.equal(result.pit38[23], 0);
+    assert.equal(result.pit38[29], 0);
+    assert.equal(result.summary.missingRateCount, 0);
+    const notice = result.find('other-costs-without-sales');
+    assert.deepEqual([notice?.severity, notice?.count], ['info', 1]);
+  });
+
+  void it('of another year are not used and raise nothing', () => {
+    const otherCosts = [otherCost({ date: new Date(2023, 11, 31) })];
+    const sold = calculate2024({
+      trades: roundTrip({ cost: 500, proceeds: 1500 }),
+      otherCosts,
+    });
+    assert.equal(sold.pit38[23], 500);
+    assert.deepEqual(calculate2024({ otherCosts }).codes, []);
+  });
+
+  void it('without an NBP rate keep the form a draft', () => {
+    const result = calculate2024({
+      trades: roundTrip({ cost: 500, proceeds: 1500 }),
+      otherCosts: [otherCost({ exchangeRate: 0, rateUnavailable: true })],
+    });
+    assert.equal(result.summary.missingRateCount, 1);
+  });
+
+  void it('do not raise the limit of the foreign tax credit', () => {
+    // Half of the income is American, so half of the tax is the limit (art.
+    // 30b ust. 5a): 19% x (2,000 - 1,000) / 2 = 95 of the 150 paid.
+    const { pit38, pitZg } = calculate2024({
+      trades: [
+        ...roundTrip({ cost: 500, proceeds: 1500, foreignTax: 150 }),
+        ...roundTrip({ symbol: 'SAP', cost: 500, proceeds: 1500 }),
+      ],
+      otherCosts: [otherCost({ amount: 1000 })],
+    });
+    assert.equal(pit38[33], 190);
+    assert.equal(pit38[34], 95);
+    assert.equal(pitZg.find((z) => z.required)?.creditableForeignTaxPln, 95);
+  });
+});
+
+const merger = (
+  overrides: Partial<EnrichedCorporateAction>,
+): EnrichedCorporateAction => ({
+  type: 'merger',
+  symbol: 'OLD',
+  datetime: new Date(2024, 6, 1),
+  numerator: 1,
+  denominator: 1,
+  targetSymbol: 'NEW',
+  conversionRatio: 1,
+  cashPerShare: 50,
+  cashCurrency: 'PLN',
+  newSharesValue: 1500,
+  cashExchangeRate: 1,
+  cashRateUnavailable: false,
+  ...overrides,
+});
+
+// Ten shares with a cost of 1,000; new shares 1,500 and cash 500.
+const runMerger = (
+  action: Partial<EnrichedCorporateAction>,
+  args: Partial<CalculateTaxesArgs> = {},
+) =>
+  calculate2024({
+    trades: [
+      plnTrade({
+        symbol: 'OLD',
+        datetime: new Date(2024, 0, 15),
+        quantity: 10,
+        price: 100,
+      }),
+    ],
+    corporateActions: [merger(action)],
+    ...args,
+  });
+
+void describe('mergers in section G', () => {
+  void it('neutral: only the cash is income (art. 24 ust. 5 pkt 6)', () => {
+    const { pit38, summary, codes } = runMerger({ mergerTreatment: 'neutral' });
+    assert.equal(pit38[22], 0);
+    assert.equal(pit38[47], 95);
+    assert.equal(summary.totalDividendsPln, 500);
+    assert.deepEqual(codes, []);
+  });
+
+  void it('taxable: cash and gain, which losses do not reduce (pkt 7a)', () => {
+    const { pit38 } = runMerger(
+      { mergerTreatment: 'taxable' },
+      {
+        priorLosses: [
+          { year: 2023, totalLossPln: 1000, alreadyDeductedPln: 0 },
+        ],
+      },
+    );
+    assert.equal(pit38[22], 0);
+    assert.equal(pit38[30], 0);
+    assert.equal(pit38[47], 190);
+    assert.equal(pit38[51], 190);
+  });
+
+  void it('unclassified: the cash is a sale and the form a draft', () => {
+    const { pit38, find } = runMerger({});
+    assert.deepEqual([pit38[22], pit38[23], pit38[47]], [500, 250, 0]);
+    assert.equal(find('merger-unclassified')?.severity, 'draft');
+  });
+
+  void it('credits tax withheld on the cash once', () => {
+    const { pit38, dividends } = runMerger(
+      { mergerTreatment: 'neutral' },
+      {
+        withholdingTaxes: [
+          makeTax({
+            symbol: 'OLD',
+            currency: 'PLN',
+            date: new Date(2024, 6, 1),
+            amount: -75,
+            exchangeRate: 1,
+          }),
+        ],
+      },
+    );
+    assert.equal(dividends.length, 1);
+    assert.deepEqual([pit38[47], pit38[48], pit38[49]], [95, 75, 20]);
+    assert.equal(pit38[34], 0);
+  });
+
+  void it('counts an unknown cost of the old shares as missing', () => {
+    const { summary } = runMerger(
+      { mergerTreatment: 'taxable' },
+      {
+        trades: [],
+        carryInPositions: [
+          {
+            symbol: 'OLD',
+            quantity: 10,
+            year: 2023,
+            costPln: 0,
+            rateUnavailable: false,
+            costMissing: true,
+          },
+        ],
+      },
+    );
+    assert.equal(summary.missingCostCount, 1);
+  });
+});
+
+const marchFee = (description: string): EnrichedTransactionFee => ({
+  symbol: 'AAPL',
+  currency: 'PLN',
+  datetime: new Date(2024, 2, 20),
+  amount: 100,
+  description,
+  exchangeRate: 1,
+  rateUnavailable: false,
+});
+
+const creditOf = (dividendCreditCap: CalculationOptions['dividendCreditCap']) =>
+  calculate2024({
+    dividends: [makeDiv({ amount: 1000, exchangeRate: 1 })],
+    withholdingTaxes: [makeTax({ amount: -300, exchangeRate: 1 })],
+    options: { ...newSessionOptions, dividendCreditCap },
+  }).pit38[48];
+
+const taxAfterSale = (settlementDate?: Date) =>
+  calculate2024({
+    dividends: [
+      makeDiv({ date: new Date(2024, 5, 3), amount: 100, exchangeRate: 1 }),
+    ],
+    // Friday 14 June 2024, two days before the sale could settle.
+    trades: [
+      makeTrade({
+        datetime: new Date(2024, 5, 13),
+        type: 'sell',
+        quantity: 10,
+        proceeds: 1000,
+        exchangeRate: 1,
+        settlementDate,
+      }),
+    ],
+    withholdingTaxes: [
+      makeTax({
+        date: new Date(2024, 5, 14),
+        amount: -10,
+        exchangeRate: 1,
+      }),
+    ],
+  });
+
+void describe('options and notices', () => {
+  void it('deducts borrow fees only with the option, and no other fee', () => {
+    const short = [
+      plnTrade({
+        datetime: new Date(2024, 2, 4),
+        quantity: 10,
+        proceeds: 1000,
+        type: 'sell',
+        positionEffect: 'open',
+      }),
+      plnTrade({
+        datetime: new Date(2024, 3, 8),
+        quantity: 10,
+        price: 60,
+        positionEffect: 'close',
+      }),
+    ];
+    const costOf = (
+      shortBorrowFees: CalculationOptions['shortBorrowFees'],
+      transactionFees: EnrichedTransactionFee[],
+    ) =>
+      calculate2024({
+        trades: short,
+        transactionFees,
+        options: { ...newSessionOptions, shortBorrowFees },
+      }).pit38[23];
+    assert.equal(costOf('deduct', [marchFee('Borrow Fee')]), 700);
+    assert.equal(costOf('exclude', [marchFee('Borrow Fee')]), 600);
+    assert.equal(costOf('deduct', [marchFee('ADR Fee')]), 600);
+  });
+
+  void it('passes the credit cap to ordinary dividends (art. 30a ust. 9)', () => {
+    assert.equal(creditOf('treaty'), 150);
+    assert.equal(creditOf('domestic19'), 190);
+  });
+
+  void it('screens tax posted until the sale settles, estimated or not', () => {
+    const estimated = taxAfterSale();
+    assert.equal(estimated.find('sale-tax-suspected')?.severity, 'draft');
+    assert.equal(estimated.pit38[48], 0);
+    // Settled on the trade day: the tax came later, so it is dividend tax.
+    const reported = taxAfterSale(new Date(2024, 5, 13));
+    assert.equal(reported.find('sale-tax-suspected'), undefined);
+    assert.equal(reported.pit38[48], 10);
+  });
+
+  void it('asks to check December only by settlement date', () => {
+    const trades = [plnTrade({ datetime: new Date(2024, 0, 15) })];
+    const code = 'check-previous-december';
+    const has = (args: Partial<CalculateTaxesArgs>) =>
+      calculate2024({ trades, options: newSessionOptions, ...args })
+        .codes //
+        .includes(code);
+    assert.equal(has({}), true);
+    assert.equal(
+      has({
+        trades: [...trades, plnTrade({ datetime: new Date(2023, 11, 1) })],
+      }),
+      false,
+    );
+    assert.equal(
+      has({ options: { ...newSessionOptions, tradeDateBasis: 'trade' } }),
+      false,
+    );
+  });
+
+  void it('counts skipped rows that may be income', () => {
+    const row = { section: 'Trades', message: '', rowCount: 3 } as const;
+    const count = (warning: object) =>
+      countSkippedIncomeRows([
+        { ...row, kind: 'known-unsupported', ...warning },
+      ]);
+    assert.equal(count({ kind: 'parse-failure', section: 'Fees' }), 3);
+    assert.equal(count({ code: 'trades-not-stocks' }), 3);
+    assert.equal(count({ code: 'schwab-action', section: 'Schwab' }), 3);
+    assert.equal(count({ code: 'securities-lending', section: 'X' }), 3);
+    // Imported before warnings had codes.
+    assert.equal(count({ section: 'Corporate Actions' }), 3);
+    assert.equal(count({ code: 'stock-transfer', section: 'Transfers' }), 0);
+    assert.equal(count({ section: 'Cash Report' }), 0);
+    assert.equal(count({ kind: 'unknown' }), 0);
+    // A note from the parser is not a row.
+    assert.equal(count({ kind: 'parse-failure', rowCount: 0 }), 0);
+  });
+
+  void it('keeps the options with the result', () => {
+    assert.equal(
+      calculate2024({ options: newSessionOptions }).summary.options,
+      newSessionOptions,
+    );
+    assert.equal(calculate2024({}).summary.options, undefined);
+  });
+});
+
+// PLN 15 withheld and credited in 2023, refunded in 2024.
+const refunded = (refundCreditClaimedPln?: number) =>
+  calculate2024({
+    dividends: [
+      makeDiv({ date: new Date(2023, 5, 1), amount: 100, exchangeRate: 1 }),
+    ],
+    withholdingTaxes: [
+      makeTax({ date: new Date(2023, 5, 1), amount: -15, exchangeRate: 1 }),
+      makeTax({ date: new Date(2024, 2, 1), amount: 15, exchangeRate: 1 }),
+    ],
+    refundCreditClaimedPln,
+  });
+
+void describe('add-back of refunded dividend tax (art. 45 ust. 3a updof)', () => {
+  void it('assumes a full credit and says so when the claim is unknown', () => {
+    const result = refunded();
+    assert.equal(result.pit38[51], 15);
+    const notice = result.find('refund-add-back-assumed');
+    assert.deepEqual([notice?.severity, notice?.count], ['info', 1]);
+    assert.equal(notice?.details?.[0]?.amountPln, 15);
+  });
+
+  void it('adds back nothing when no credit was claimed', () => {
+    const { pit38, summary, codes } = refunded(0);
+    assert.equal(pit38[51], 0);
+    assert.equal(summary.totalDividendAddBackPln, 0);
+    assert.equal(summary.dividendTaxOwedPln, 0);
+    assert.deepEqual(codes, []);
+  });
+
+  void it('adds back at most the claimed credit', () => {
+    assert.equal(refunded(5).pit38[51], 5);
+    assert.equal(refunded(40).pit38[51], 15);
+  });
+
+  void it('raises nothing without a refund', () => {
+    assert.deepEqual(calculate2024({}).codes, []);
   });
 });
