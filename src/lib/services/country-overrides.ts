@@ -1,8 +1,13 @@
+import { type GleifIssuer, isValidIsin } from '../../core/gleif.js';
 import { isinToCountry } from '../../core/tax/country.js';
 import {
+  type AdrCountrySource,
   buildSymbolCountryMaps,
   type OverrideScope,
+  type SymbolCountrySource,
 } from '../../core/tax/symbol-country.js';
+import { TREATY_DIVIDEND_RATE_MAP } from '../../core/tax/treaty-rates.js';
+import type { PaymentKind } from '../../core/types.js';
 import { db, type SymbolCountryOverrideRecord } from '../db.js';
 
 /**
@@ -27,6 +32,116 @@ export async function setSymbolCountryOverride(args: {
       scope: args.scope,
     });
   }
+}
+
+/**
+ * Symbols whose issuer may be looked up at GLEIF, with the ISIN to send. A US
+ * ISIN can belong to a depositary receipt of a foreign company, and only the
+ * company's country limits the credit (art. 30a ust. 2 and 9 updof). Left out:
+ *
+ * - Symbols with an override of any scope: there is one per symbol, so accepting
+ *   a suggestion would erase it;
+ * - Symbols whose statement names an ADR country, even a disputed one: the
+ *   broker's evidence is better, and an override would silence the conflict;
+ * - Symbols with several ISINs: an override applies to the symbol, a lookup to
+ *   one ISIN;
+ * - Symbols without an ordinary dividend: payments in lieu ignore overrides.
+ */
+export function findIssuerLookups(args: {
+  trades: readonly SymbolCountrySource[];
+  dividends: readonly (SymbolCountrySource &
+    AdrCountrySource & { kind?: PaymentKind | undefined })[];
+  overrides: readonly { symbol: string }[];
+}): Map<string, string> {
+  const excluded = new Set(args.overrides.map((o) => o.symbol));
+  const withDividend = new Set<string>();
+  for (const row of args.dividends) {
+    if (row.adrCountry) excluded.add(row.symbol);
+    if (row.kind !== 'payment-in-lieu') withDividend.add(row.symbol);
+  }
+  const isins = new Map<string, string>();
+  for (const row of [...args.trades, ...args.dividends]) {
+    const isin = row.isin?.trim().toUpperCase();
+    if (!isin) continue;
+    if ((isins.get(row.symbol) ?? isin) !== isin) excluded.add(row.symbol);
+    isins.set(row.symbol, isin);
+  }
+  return new Map(
+    [...isins].filter(
+      ([symbol, isin]) =>
+        withDividend.has(symbol) &&
+        !excluded.has(symbol) &&
+        isinToCountry({ isin }) === 'US' &&
+        isValidIsin(isin),
+    ),
+  );
+}
+
+/**
+ * What a GLEIF record says about the dividend country:
+ *
+ * - `matches`: the country in use now;
+ * - `suggest`: another country, which the user may accept;
+ * - `head-office-differs`, `jurisdiction-differs`: no suggestion. Treaties follow
+ *   tax residence, which can be the place of management (OECD MC art. 4);
+ * - `no-treaty-rate`: no suggestion. Companies registered in such a country (e.g.
+ *   KY, HK) are often tax resident elsewhere, and accepting it would raise the
+ *   cap to 19%.
+ */
+export type IssuerAssessment =
+  | 'matches'
+  | 'suggest'
+  | 'head-office-differs'
+  | 'jurisdiction-differs'
+  | 'no-treaty-rate';
+
+export function assessIssuer(args: {
+  issuer: GleifIssuer;
+  /** Dividend country in use now. */
+  currentCountry: string;
+}): IssuerAssessment {
+  const { country, headquartersCountry, jurisdiction } = args.issuer;
+  if (country !== headquartersCountry) return 'head-office-differs';
+  if (jurisdiction !== country && !jurisdiction.startsWith(`${country}-`)) {
+    return 'jurisdiction-differs';
+  }
+  if (country === args.currentCountry) return 'matches';
+  return TREATY_DIVIDEND_RATE_MAP.has(country) ? 'suggest' : 'no-treaty-rate';
+}
+
+/**
+ * Store the issuer's country for the dividends of a symbol; capital gains keep
+ * the ISIN country. The rows are read again, because they may have changed
+ * since the lookup of `isin`. Returns `false` and changes nothing when the
+ * symbol no longer qualifies for that ISIN.
+ */
+export async function acceptIssuerCountry(args: {
+  sessionId: string;
+  symbol: string;
+  isin: string;
+  country: string;
+}): Promise<boolean> {
+  const { sessionId, symbol, isin, country } = args;
+  return db.transaction(
+    'rw',
+    [db.trades, db.dividends, db.symbolCountryOverrides],
+    async () => {
+      const key = { sessionId, symbol };
+      const [trades, dividends, overrides] = await Promise.all([
+        db.trades.where(key).toArray(),
+        db.dividends.where(key).toArray(),
+        db.symbolCountryOverrides.where(key).toArray(),
+      ]);
+      const lookups = findIssuerLookups({ trades, dividends, overrides });
+      if (lookups.get(symbol) !== isin) return false;
+      await db.symbolCountryOverrides.add({
+        ...key,
+        country,
+        scope: 'dividends',
+      });
+      return true;
+    },
+  );
 }
 
 export interface DividendCountryInfo {

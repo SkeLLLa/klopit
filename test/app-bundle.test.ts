@@ -56,7 +56,7 @@ void test('build app bundles do not include AI metadata generator code', (t) => 
   assert.deepEqual(failures, []);
 });
 
-void test('prerendered pages carry a CSP meta limiting connect-src to self and NBP', (t) => {
+void test('prerendered pages carry a CSP meta limiting connect-src to self, NBP and GLEIF', (t) => {
   const buildDir = resolve(root, 'build');
   if (!existsSync(buildDir)) {
     t.skip('build output not found - run `pnpm run build:app` first');
@@ -79,7 +79,11 @@ void test('prerendered pages carry a CSP meta limiting connect-src to self and N
       failures.push(`${relative(root, file)} has no CSP meta`);
       continue;
     }
-    if (!csp.includes("connect-src 'self' https://api.nbp.pl;")) {
+    if (
+      !csp.includes(
+        "connect-src 'self' https://api.nbp.pl https://api.gleif.org;",
+      )
+    ) {
       failures.push(`${relative(root, file)} has unexpected connect-src`);
     }
     if (/script-src[^;]*unsafe-/.test(csp)) {
@@ -92,12 +96,14 @@ void test('prerendered pages carry a CSP meta limiting connect-src to self and N
 });
 
 // Every http(s) host that may appear in the client bundle. Almost all are
-// link targets in docs content or strings inside dependencies; the only host
-// the app ever fetches is api.nbp.pl (enforced at runtime by the CSP). A new
-// host fails the test so a new outbound call or link gets reviewed.
+// link targets in docs content or strings inside dependencies; the only hosts
+// the app ever fetches are api.nbp.pl and, after a click on "Check issuer",
+// api.gleif.org (enforced at runtime by the CSP). A new host fails the test so
+// a new outbound call or link gets reviewed.
 const ALLOWED_HOSTS = new Set([
   // fetched at runtime
   'api.nbp.pl',
+  'api.gleif.org',
   // the site itself
   'klopit.co.pl',
   // namespaces, metadata and strings inside dependencies (svelte, pdf.js, unovis, paraglide)

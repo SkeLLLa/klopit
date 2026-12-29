@@ -65,7 +65,12 @@ export default defineConfig(({ command }) => {
             'style-src': ['self', 'unsafe-inline'],
             'img-src': ['self', 'data:', 'blob:'],
             'font-src': ['self'],
-            'connect-src': ['self', 'https://api.nbp.pl'],
+            // NBP: exchange rates. GLEIF: issuer of one ISIN, only on a click.
+            'connect-src': [
+              'self',
+              'https://api.nbp.pl',
+              'https://api.gleif.org',
+            ],
             'worker-src': ['self'],
             'object-src': ['none'],
             'base-uri': ['self'],

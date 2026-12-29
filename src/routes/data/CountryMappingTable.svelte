@@ -7,15 +7,29 @@
     type OverrideScope,
   } from '../../core/tax/symbol-country.js';
   import { getDividendCreditCapRate } from '../../core/tax/treaty-rates.js';
+  import type { DividendCreditCap } from '../../core/types.js';
+  import IssuerLookup from './IssuerLookup.svelte';
 
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { setSymbolCountryOverride } from '#lib/services/country-overrides.js';
+  import {
+    findIssuerLookups,
+    setSymbolCountryOverride,
+  } from '#lib/services/country-overrides.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
-  let { sessionId, sessionYear }: { sessionId: string; sessionYear: number } =
-    $props();
+  let {
+    sessionId,
+    sessionYear,
+    dividendCreditCap,
+  }: {
+    sessionId: string;
+    sessionYear: number;
+    dividendCreditCap: DividendCreditCap;
+  } = $props();
+
+  const uid = $props.id();
 
   // ---------------------------------------------------------------------------
   // Indexed uniqueKeys() queries — avoids full table scans on large sessions.
@@ -92,27 +106,20 @@
       .uniqueKeys();
   });
 
-  // ADR issuer countries stamped at import (non-indexed field, so filter in memory).
-  const adrDividendsQuery = useLiveQuery(() => {
+  // Whole rows, for the fields without an index: `adrCountry` and `kind`.
+  const dividendsQuery = useLiveQuery(() => {
     if (!sessionId) return [];
-    return db.dividends
-      .where('sessionId')
-      .equals(sessionId)
-      .filter((d) => !!d.adrCountry)
-      .toArray();
+    return db.dividends.where('sessionId').equals(sessionId).toArray();
   });
 
   // Symbols with payment-in-lieu events: their country is the withholding state.
-  const pilSymbolsQuery = useLiveQuery(async () => {
-    if (!sessionId) return [] as string[];
-    const rows = await db.dividends
-      .where('sessionId')
-      .equals(sessionId)
-      .filter((d) => d.kind === 'payment-in-lieu')
-      .toArray();
-    return [...new Set(rows.map((d) => d.symbol))];
-  });
-  const pilSymbols = $derived(new Set(pilSymbolsQuery.current ?? []));
+  const pilSymbols = $derived(
+    new Set(
+      (dividendsQuery.current ?? [])
+        .filter((d) => d.kind === 'payment-in-lieu')
+        .map((d) => d.symbol),
+    ),
+  );
 
   const overridesQuery = useLiveQuery(() =>
     db.symbolCountryOverrides.where('sessionId').equals(sessionId).toArray(),
@@ -157,7 +164,7 @@
       trades: tradeSymbolIsins,
       dividends: [
         ...dividendSymbolIsins,
-        ...(adrDividendsQuery.current ?? []).map((d) => ({
+        ...(dividendsQuery.current ?? []).map((d) => ({
           symbol: d.symbol,
           adrCountry: d.adrCountry,
         })),
@@ -209,6 +216,38 @@
     return result.toSorted((a, b) => a.symbol.localeCompare(b.symbol));
   });
 
+  // Empty until all three queries have answered: a missing override or row could
+  // offer a lookup that the rule forbids.
+  const issuerLookups = $derived(
+    tradeSymbolIsinQuery.current &&
+      dividendsQuery.current &&
+      overridesQuery.current
+      ? findIssuerLookups({
+          trades: keysToSymbolIsin(tradeSymbolIsinQuery.current),
+          dividends: dividendsQuery.current,
+          overrides: overridesQuery.current,
+        })
+      : new Map<string, string>(),
+  );
+  /** Symbol whose rows changed between a check and its acceptance. */
+  let changedSymbol = $state<{ sessionId: string; symbol: string }>();
+
+  function handleIssuerAccepted(args: { symbol: string; saved: boolean }) {
+    if (!args.saved) {
+      changedSymbol = { sessionId, symbol: args.symbol };
+      return;
+    }
+    // The lookup disappears with the override; go on at the saved country.
+    document.getElementById(`${uid}-override-${args.symbol}`)?.focus();
+  }
+
+  /** Under `domestic19` the cap is 19% for every country, so it is not shown. */
+  function treatyRateText(country: string): string | undefined {
+    if (dividendCreditCap === 'domestic19') return undefined;
+    const rate = getDividendCreditCapRate({ country, year: sessionYear });
+    return `${(rate * 100).toFixed(0)}%`;
+  }
+
   async function saveOverride(
     symbol: string,
     value: string,
@@ -243,6 +282,19 @@
     <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
       {m.data_country_mapping_title()}
     </h3>
+    {#if issuerLookups.size > 0}
+      <p
+        id="{uid}-issuer-intro"
+        class="mb-3 text-xs text-slate-600 dark:text-slate-300"
+      >
+        {m.data_issuer_intro()}
+      </p>
+    {/if}
+    {#if changedSymbol?.sessionId === sessionId}
+      <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-400">
+        {m.data_issuer_changed({ symbol: changedSymbol.symbol })}
+      </p>
+    {/if}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead>
@@ -262,6 +314,7 @@
               country: dividendCountry(entry),
               year: sessionYear,
             })}
+            {@const lookupIsin = issuerLookups.get(entry.symbol)}
             <tr class="border-b border-slate-100 dark:border-slate-700">
               <td
                 class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
@@ -279,6 +332,22 @@
                     <MissingIsinLookup symbol={entry.symbol} />
                   </div>
                 {/if}
+                {#if lookupIsin}
+                  {#key `${sessionId} ${entry.symbol} ${lookupIsin}`}
+                    <IssuerLookup
+                      {sessionId}
+                      symbol={entry.symbol}
+                      isin={lookupIsin}
+                      currentCountry={dividendCountry(entry)}
+                      rateFor={treatyRateText}
+                      describedby="{uid}-issuer-intro"
+                      oncheck={() => (changedSymbol = undefined)}
+                      onaccept={(saved) =>
+                        handleIssuerAccepted({ symbol: entry.symbol, saved })
+                      }
+                    />
+                  {/key}
+                {/if}
               </td>
               <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
                 {entry.detected}{#if entry.detectedDividends !== entry.detected}
@@ -292,6 +361,7 @@
               </td>
               <td class="px-3 py-2">
                 <input
+                  id="{uid}-override-{entry.symbol}"
                   type="text"
                   maxlength="2"
                   aria-label={m.data_country_override_placeholder()}

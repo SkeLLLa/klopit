@@ -30,7 +30,10 @@
     needsSchwabFmvNotice,
     symbolsMissingIncentiveRegime,
   } from '#lib/services/incentive.js';
-  import { updateSession } from '#lib/services/session.js';
+  import {
+    resolveCalculationOptions,
+    updateSession,
+  } from '#lib/services/session.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { sessionState } from '#lib/state/session.svelte.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
@@ -403,6 +406,10 @@
       <CountryMappingTable
         sessionId={activeSession.id}
         sessionYear={activeSession.year}
+        dividendCreditCap={
+          resolveCalculationOptions({ session: activeSession })
+            .dividendCreditCap
+        }
       />
 
       <DeleteConfirm
