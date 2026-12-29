@@ -6,6 +6,11 @@ export interface TreatyDividendRate {
   rate: number;
   /** First year of payment covered by the treaty; absent = all years. */
   fromYear?: number;
+  /**
+   * Decimal rate of the previous treaty, for payments before `fromYear`; may be 0.
+   * Absent = no treaty then, so the domestic 19% cap applies.
+   */
+  earlierRate?: number;
 }
 
 /**
@@ -64,7 +69,10 @@ export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
     ['FI', { rate: 0.15 }], // Finland
     ['FR', { rate: 0.15 }], // France
     ['GB', { rate: 0.1 }], // United Kingdom
-    ['GE', { rate: 0.05 }], // Georgia
+    // Georgia: treaty of 7 July 2021 (Dz.U. 2023 poz. 563), art. 10 ust. 2, from
+    // 1 Jan 2024; before, treaty of 5 Nov 1999 (Dz.U. 2006 poz. 1820), art. 10
+    // ust. 2
+    ['GE', { rate: 0.05, fromYear: 2024, earlierRate: 0.1 }],
     ['GR', { rate: 0.19 }], // Greece (treaty rate equals domestic)
     ['HR', { rate: 0.15 }], // Croatia
     ['HU', { rate: 0.1 }], // Hungary
@@ -92,7 +100,11 @@ export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
     ['MK', { rate: 0.15 }], // North Macedonia
     ['MN', { rate: 0.1 }], // Mongolia
     ['MX', { rate: 0.15 }], // Mexico
-    ['MY', { rate: 0.05 }], // Malaysia
+    // Malaysia: treaty of 2013 (Dz.U. 2023 poz. 582) from 1 Jan 2024. Before,
+    // art. 10 ust. 3 of the 1977 treaty (Dz.U. 1979 poz. 62) exempted dividends
+    // from Malaysian tax beyond the tax on the company's income, and art. 21
+    // ust. 2 has no tax sparing: nothing to credit. Our reading, no ruling found.
+    ['MY', { rate: 0.05, fromYear: 2024, earlierRate: 0 }],
     ['NL', { rate: 0.15 }], // Netherlands
     ['NO', { rate: 0.15 }], // Norway
     ['NZ', { rate: 0.15 }], // New Zealand
@@ -125,9 +137,10 @@ export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
 
 /**
  * Maximum creditable foreign withholding tax rate for a given issuer country
- * and year of payment (art. 30a ust. 2 and 9 ustawy o PIT). Returns the treaty
- * rate capped at the Polish domestic rate (19%). Countries without a treaty
- * rate for that year fall back to the domestic rate.
+ * and year of payment (art. 30a ust. 2 and 9 ustawy o PIT). Returns the rate of
+ * the treaty that applied in that year, capped at the Polish domestic rate
+ * (19%). Countries without a treaty rate for that year fall back to the
+ * domestic rate.
  */
 export function getDividendCreditCapRate(args: {
   country: string;
@@ -135,8 +148,7 @@ export function getDividendCreditCapRate(args: {
   year: number;
 }): number {
   const treaty = TREATY_DIVIDEND_RATE_MAP.get(args.country.toUpperCase());
-  if (treaty === undefined || args.year < (treaty.fromYear ?? -Infinity)) {
-    return TAX_RATE;
-  }
-  return Math.min(treaty.rate, TAX_RATE);
+  const isEarlier = args.year < (treaty?.fromYear ?? -Infinity);
+  const rate = isEarlier ? treaty?.earlierRate : treaty?.rate;
+  return Math.min(rate ?? TAX_RATE, TAX_RATE);
 }

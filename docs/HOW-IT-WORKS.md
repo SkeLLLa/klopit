@@ -579,36 +579,36 @@ dividendTaxOwedPln = max(totalDividendsPln × 0.19 − totalDeductibleWithholdin
 
 Mapped treaty rates (portfolio / default column — the higher rate from each "X/Y" treaty entry, since individual investors virtually never hold the ≥10–25 % stakes required to unlock the reduced rate). Which treaties are in force: [Ministry of Finance treaty list](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania). Most rates were checked against the Polish treaty texts in December 2026; 22 were matched only to [PwC Worldwide Tax Summaries](https://taxsummaries.pwc.com/poland/corporate/withholding-taxes), because the ministry's files are scans: BD, DE, ET, GE, IR, IT, KG, KW, LB, MA, MD, ME, MK, NL, PH, SE, SY, TJ, TR, TW, UZ, ZW.
 
-| ISO | Country              | Rate           | ISO | Country         | Rate | ISO | Country         | Rate |
-| --- | -------------------- | -------------- | --- | --------------- | ---- | --- | --------------- | ---- |
-| AE  | United Arab Emirates | 5 %            | GR  | Greece          | 19 % | NL  | Netherlands     | 15 % |
-| AL  | Albania              | 10 %           | HR  | Croatia         | 15 % | NO  | Norway          | 15 % |
-| AM  | Armenia              | 10 %           | HU  | Hungary         | 10 % | NZ  | New Zealand     | 15 % |
-| AT  | Austria              | 15 %           | ID  | Indonesia       | 15 % | PH  | Philippines     | 15 % |
-| AU  | Australia            | 15 %           | IE  | Ireland         | 15 % | PT  | Portugal        | 15 % |
-| AZ  | Azerbaijan           | 10 %           | IL  | Israel          | 10 % | QA  | Qatar           | 5 %  |
-| BA  | Bosnia & Herzegovina | 15 %           | IN  | India           | 10 % | RO  | Romania         | 15 % |
-| BD  | Bangladesh           | 15 %           | IR  | Iran            | 7 %  | RS  | Serbia          | 15 % |
-| BE  | Belgium              | 10 %           | IS  | Iceland         | 15 % | RU  | Russia          | 10 % |
-| BG  | Bulgaria             | 10 %           | IT  | Italy           | 10 % | SA  | Saudi Arabia    | 5 %  |
-| BR  | Brazil               | 15 % from 2026 | JO  | Jordan          | 10 % | SE  | Sweden          | 15 % |
-| BY  | Belarus              | 15 %           | JP  | Japan           | 10 % | SG  | Singapore       | 10 % |
-| CA  | Canada               | 15 %           | KG  | Kyrgyzstan      | 10 % | SI  | Slovenia        | 15 % |
-| CH  | Switzerland          | 15 %           | KR  | Korea (South)   | 10 % | SK  | Slovak Republic | 5 %  |
-| CL  | Chile                | 15 %           | KW  | Kuwait          | 5 %  | SY  | Syria           | 10 % |
-| CN  | China                | 10 %           | KZ  | Kazakhstan      | 15 % | TH  | Thailand        | 19 % |
-| CY  | Cyprus               | 5 %            | LB  | Lebanon         | 5 %  | TJ  | Tajikistan      | 15 % |
-| CZ  | Czech Republic       | 5 %            | LK  | Sri Lanka       | 10 % | TN  | Tunisia         | 10 % |
-| DE  | Germany              | 15 %           | LT  | Lithuania       | 15 % | TR  | Turkey          | 15 % |
-| DK  | Denmark              | 15 %           | LU  | Luxembourg      | 15 % | TW  | Taiwan          | 10 % |
-| EE  | Estonia              | 15 %           | LV  | Latvia          | 15 % | UA  | Ukraine         | 15 % |
-| EG  | Egypt                | 12 %           | MA  | Morocco         | 15 % | US  | United States   | 15 % |
-| ES  | Spain                | 15 %           | MD  | Moldova         | 15 % | UZ  | Uzbekistan      | 15 % |
-| ET  | Ethiopia             | 10 %           | ME  | Montenegro      | 15 % | VN  | Vietnam         | 15 % |
-| FI  | Finland              | 15 %           | MK  | North Macedonia | 15 % | ZA  | South Africa    | 15 % |
-| FR  | France               | 15 %           | MN  | Mongolia        | 10 % | ZW  | Zimbabwe        | 15 % |
-| GB  | United Kingdom       | 10 %           | MX  | Mexico          | 15 % |     |                 |      |
-| GE  | Georgia              | 5 %            | MY  | Malaysia        | 5 %  |     |                 |      |
+| ISO | Country              | Rate           | ISO | Country         | Rate          | ISO | Country         | Rate |
+| --- | -------------------- | -------------- | --- | --------------- | ------------- | --- | --------------- | ---- |
+| AE  | United Arab Emirates | 5 %            | GR  | Greece          | 19 %          | NL  | Netherlands     | 15 % |
+| AL  | Albania              | 10 %           | HR  | Croatia         | 15 %          | NO  | Norway          | 15 % |
+| AM  | Armenia              | 10 %           | HU  | Hungary         | 10 %          | NZ  | New Zealand     | 15 % |
+| AT  | Austria              | 15 %           | ID  | Indonesia       | 15 %          | PH  | Philippines     | 15 % |
+| AU  | Australia            | 15 %           | IE  | Ireland         | 15 %          | PT  | Portugal        | 15 % |
+| AZ  | Azerbaijan           | 10 %           | IL  | Israel          | 10 %          | QA  | Qatar           | 5 %  |
+| BA  | Bosnia & Herzegovina | 15 %           | IN  | India           | 10 %          | RO  | Romania         | 15 % |
+| BD  | Bangladesh           | 15 %           | IR  | Iran            | 7 %           | RS  | Serbia          | 15 % |
+| BE  | Belgium              | 10 %           | IS  | Iceland         | 15 %          | RU  | Russia          | 10 % |
+| BG  | Bulgaria             | 10 %           | IT  | Italy           | 10 %          | SA  | Saudi Arabia    | 5 %  |
+| BR  | Brazil               | 15 % from 2026 | JO  | Jordan          | 10 %          | SE  | Sweden          | 15 % |
+| BY  | Belarus              | 15 %           | JP  | Japan           | 10 %          | SG  | Singapore       | 10 % |
+| CA  | Canada               | 15 %           | KG  | Kyrgyzstan      | 10 %          | SI  | Slovenia        | 15 % |
+| CH  | Switzerland          | 15 %           | KR  | Korea (South)   | 10 %          | SK  | Slovak Republic | 5 %  |
+| CL  | Chile                | 15 %           | KW  | Kuwait          | 5 %           | SY  | Syria           | 10 % |
+| CN  | China                | 10 %           | KZ  | Kazakhstan      | 15 %          | TH  | Thailand        | 19 % |
+| CY  | Cyprus               | 5 %            | LB  | Lebanon         | 5 %           | TJ  | Tajikistan      | 15 % |
+| CZ  | Czech Republic       | 5 %            | LK  | Sri Lanka       | 10 %          | TN  | Tunisia         | 10 % |
+| DE  | Germany              | 15 %           | LT  | Lithuania       | 15 %          | TR  | Turkey          | 15 % |
+| DK  | Denmark              | 15 %           | LU  | Luxembourg      | 15 %          | TW  | Taiwan          | 10 % |
+| EE  | Estonia              | 15 %           | LV  | Latvia          | 15 %          | UA  | Ukraine         | 15 % |
+| EG  | Egypt                | 12 %           | MA  | Morocco         | 15 %          | US  | United States   | 15 % |
+| ES  | Spain                | 15 %           | MD  | Moldova         | 15 %          | UZ  | Uzbekistan      | 15 % |
+| ET  | Ethiopia             | 10 %           | ME  | Montenegro      | 15 %          | VN  | Vietnam         | 15 % |
+| FI  | Finland              | 15 %           | MK  | North Macedonia | 15 %          | ZA  | South Africa    | 15 % |
+| FR  | France               | 15 %           | MN  | Mongolia        | 10 %          | ZW  | Zimbabwe        | 15 % |
+| GB  | United Kingdom       | 10 %           | MX  | Mexico          | 15 %          |     |                 |      |
+| GE  | Georgia              | 5 % from 2024  | MY  | Malaysia        | 5 % from 2024 |     |                 |      |
 
 Notes:
 
@@ -618,7 +618,8 @@ Notes:
 - Russia (RU) — 10 % under art. 7 of the 1992 treaty, as applied in [KIS 486463](https://eureka.mf.gov.pl/informacje/podglad/486463).
 - Algeria, Nigeria, Uruguay and Zambia are not in the table: their treaties were signed but never entered into force.
 - Pakistan and Malta are not in the table: their treaties set no percentage limit on source tax for an individual (our reading of art. 10 of each).
-- Georgia and Malaysia have new treaties that apply from 2024. Earlier rates were not checked.
+- Georgia (GE) — 10 % for dividends paid up to the end of 2023 (treaty of 5 November 1999, Dz.U. 2006 poz. 1820, art. 10 ust. 2); 5 % from 2024 (treaty of 7 July 2021, Dz.U. 2023 poz. 563, art. 10 ust. 2).
+- Malaysia (MY) — 0 % up to the end of 2023: art. 10 ust. 3 of the 1977 treaty (Dz.U. 1979 poz. 62) exempted dividends from any separate Malaysian tax, so in our reading there is nothing to credit (we found no ruling). 5 % from 2024 (Dz.U. 2023 poz. 582).
 - Rates reflect the **portfolio** column (default, higher) from each treaty. Reduced inter-company rates (typically requiring ≥10–25 % ownership for 12–24 months) are intentionally not used by kloPIT.
 
 All other countries (including unknown `XX`) fall back to the domestic 19 % cap. With the `treaty` cap, withholding above the treaty rate is **not** deductible in Poland; reclaim it from the foreign tax authority.

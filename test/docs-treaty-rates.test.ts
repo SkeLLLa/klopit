@@ -9,7 +9,10 @@ import {
   sumDividendIncome,
 } from '../src/core/tax/aggregates.js';
 import { calculateDividends } from '../src/core/tax/dividends.js';
-import { TREATY_DIVIDEND_RATE_MAP } from '../src/core/tax/treaty-rates.js';
+import {
+  getDividendCreditCapRate,
+  TREATY_DIVIDEND_RATE_MAP,
+} from '../src/core/tax/treaty-rates.js';
 import type { DividendCreditCap } from '../src/core/types.js';
 import { load } from '../src/routes/docs/dividends/treaty-rates/+page.js';
 
@@ -110,8 +113,28 @@ void describe('treaty rates guide', () => {
           assert.match(limit, /^\d+%$/, code);
         } else {
           assert.ok(limit.includes(String(entry.fromYear)), code);
-          assert.ok(limit.includes('19%'), code);
+          // The rate before is the one the calculation and the issuer check use.
+          const before = getDividendCreditCapRate({
+            country: code,
+            year: entry.fromYear - 1,
+          });
+          assert.ok(
+            limit.includes(` ${(before * 100).toFixed(0)}%`),
+            `${code}: ${limit}`,
+          );
         }
+      }
+    });
+
+    void it(`${locale}: the table names the earlier limits of BR, GE and MY`, () => {
+      const { rows } = pageData(locale).content.ratesTable;
+      for (const [code, rates] of [
+        ['BR', ['15%', '19%']],
+        ['GE', ['5%', '10%']],
+        ['MY', ['5%', '0%']],
+      ] as const) {
+        const limit = rows.find((row) => row.code === code)?.limit ?? '';
+        assert.deepEqual(limit.match(/\d+%/g), rates, limit);
       }
     });
 
@@ -124,10 +147,6 @@ void describe('treaty rates guide', () => {
       );
       for (const row of rows) {
         assert.equal(row.checked.includes('PwC'), marked.includes(row));
-      }
-      for (const code of ['GE', 'MY']) {
-        const row = rows.find((candidate) => candidate.code === code);
-        assert.match(row?.checked ?? '', /2024/, code);
       }
     });
 

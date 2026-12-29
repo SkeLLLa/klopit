@@ -38,9 +38,17 @@ void describe('TREATY_DIVIDEND_RATE_MAP', () => {
   });
 
   void it('has no rate above 19%', () => {
-    for (const [code, { rate }] of TREATY_DIVIDEND_RATE_MAP) {
-      assert.ok(rate <= 0.19, `${code}: ${String(rate)} exceeds 19%`);
-      assert.ok(rate >= 0, `${code}: ${String(rate)} is negative`);
+    for (const [code, entry] of TREATY_DIVIDEND_RATE_MAP) {
+      for (const rate of [entry.rate, entry.earlierRate ?? 0]) {
+        assert.ok(rate <= 0.19, `${code}: ${String(rate)} exceeds 19%`);
+        assert.ok(rate >= 0, `${code}: ${String(rate)} is negative`);
+      }
+    }
+  });
+
+  void it('has an earlier rate only next to a first year', () => {
+    for (const [code, entry] of TREATY_DIVIDEND_RATE_MAP) {
+      if (entry.earlierRate !== undefined) assert.ok(entry.fromYear, code);
     }
   });
 });
@@ -126,6 +134,38 @@ void describe('getDividendCreditCapRate', () => {
       assert.equal(result.deductibleWithholdingPln, credit);
     }
   });
+
+  // Georgia: 1999 treaty 10%, 2021 treaty 5%. Malaysia: the 1977 treaty left
+  // nothing to credit, the 2013 treaty 5%. Both new treaties apply from 2024.
+  for (const { country, withheld, year, credit, due } of [
+    { country: 'GE', withheld: 10, year: 2023, credit: 10, due: 9 },
+    { country: 'GE', withheld: 10, year: 2024, credit: 5, due: 14 },
+    { country: 'MY', withheld: 5, year: 2023, credit: 0, due: 19 },
+    { country: 'MY', withheld: 5, year: 2024, credit: 5, due: 14 },
+  ]) {
+    void it(`${country} ${String(year)}: 100 PLN, ${String(withheld)} withheld, credit ${String(credit)}, due ${String(due)}`, () => {
+      const row = {
+        symbol: 'TEST',
+        currency: 'PLN',
+        date: new Date(year, 5, 15),
+        exchangeRate: 1,
+        rateUnavailable: false,
+      };
+      const [result] = calculateDividends({
+        dividends: [{ ...row, amount: 100 }],
+        withholdingTaxes: [{ ...row, amount: -withheld }],
+        taxPeriod: {
+          year,
+          from: new Date(year, 0, 1),
+          to: new Date(year, 11, 31),
+        },
+        symbolCountryMap: new Map([['TEST', country]]),
+        dividendCreditCap: 'treaty',
+      });
+      assert.equal(result.deductibleWithholdingPln, credit);
+      assert.equal(result.taxToPayPln, due);
+    });
+  }
 
   void it('returns 10% for Russia (1992 treaty, art. 7)', () => {
     assert.equal(getDividendCreditCapRate({ country: 'RU', year: 2022 }), 0.1);
