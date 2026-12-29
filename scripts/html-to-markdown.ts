@@ -183,6 +183,12 @@ function link(node: ElementNode, base: string): string {
   return `[${label}](${absoluteUrl(href, base)})${rest === '' ? '' : `: ${rest}`}`;
 }
 
+/** Marks must touch the text to count, so the outer spaces go outside. */
+function marked(text: string, mark: string): string {
+  const inner = text.trim();
+  return inner === '' ? text : text.replace(inner, () => mark + inner + mark);
+}
+
 function inline(nodes: Node[], base: string): string {
   let out = '';
   let afterLink = false;
@@ -205,14 +211,12 @@ function inline(nodes: Node[], base: string): string {
       }
       case 'strong':
       case 'b': {
-        const text = inner().trim();
-        out += text === '' ? '' : `**${text}**`;
+        out += marked(inner(), '**');
         break;
       }
       case 'em':
       case 'i': {
-        const text = inner().trim();
-        out += text === '' ? '' : `*${text}*`;
+        out += marked(inner(), '*');
         break;
       }
       case 'code': {
@@ -230,7 +234,8 @@ function inline(nodes: Node[], base: string): string {
     }
     afterLink = false;
   }
-  return out;
+  // One space between words; two before a newline are a line break
+  return out.replaceAll(/ {2,}(?!\n)/g, ' ');
 }
 
 export function absoluteUrl(href: string, base: string): string {
@@ -309,7 +314,7 @@ function table(node: ElementNode, base: string): string {
               (c): c is ElementNode =>
                 typeof c !== 'string' && (c.tag === 'th' || c.tag === 'td'),
             )
-            .map((c) => escapeCell(inline(c.children, base).trim())),
+            .map((c) => escapeCell(collapse(inline(c.children, base)).trim())),
         );
       } else {
         walk(child);
