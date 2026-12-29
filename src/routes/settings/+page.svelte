@@ -131,7 +131,8 @@
   let backupBusy = $state(false);
   let backupError: string | null = $state(null);
   let backupMessage: string | null = $state(null);
-  let pendingBackup: BackupFile | null = $state(null);
+  // Raw: IndexedDB cannot clone the deep proxies of $state (DataCloneError).
+  let pendingBackup: BackupFile | null = $state.raw(null);
 
   const BACKUP_ERROR_MESSAGES: Record<
     BackupErrorCode,

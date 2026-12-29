@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, it } from 'node:test';
 
 import { installStaleHooks } from '../src/lib/db-hooks.js';
@@ -1009,4 +1010,13 @@ void describe('backup across time zones', () => {
       calculatedAt: '2026-06-01T23:00:00.000Z',
     });
   });
+});
+
+void it('the settings page keeps the parsed backup out of deep reactive state', () => {
+  // IndexedDB cannot clone $state proxies: restoring failed with DataCloneError.
+  const page = readFileSync(
+    new URL('../src/routes/settings/+page.svelte', import.meta.url),
+    'utf8',
+  );
+  assert.match(page, /let pendingBackup: [^=]+= \$state\.raw\(null\)/);
 });
