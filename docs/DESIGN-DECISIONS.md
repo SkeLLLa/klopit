@@ -570,7 +570,7 @@ Can't use progressive tax brackets (which would require income info outside scop
 
 - **The registered seat is evidence, not the answer.** Treaties follow tax residence (OECD Model art. 4 and 10), which can be the place of management. A suggestion needs the same country for seat, head office and governing law.
 - **No suggestion without a treaty rate.** Companies registered in KY or HK often operate, and may be tax resident, elsewhere. Accepting such a country would also raise the cap from 15% to 19%.
-- **The broker's evidence comes first.** The button is hidden when the statement names an ADR country, even if two statements disagree: an override would silence that warning.
+- **The broker's evidence comes first.** The button is hidden when the statement names an ADR country, and when the withholding rows of the symbol name several countries, within one statement or across statements. An override would silence that conflict.
 - **Dividends only.** Gains and PIT/ZG keep the ISIN country, as above.
 - **Only on a click, one ISIN at a time.** The request tells GLEIF which security the user holds, their IP address and, through `Origin`, that they use a tax calculator. That must be their choice, so nothing is looked up on load, on import or during a calculation. There is no "check all" button.
 - **Nothing is cached in the database.** Only an accepted country is stored, as an ordinary override that the user can edit or clear.

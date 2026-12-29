@@ -112,6 +112,12 @@
     return db.dividends.where('sessionId').equals(sessionId).toArray();
   });
 
+  // `taxCountry` has no index either.
+  const withholdingTaxesQuery = useLiveQuery(() => {
+    if (!sessionId) return [];
+    return db.withholdingTaxes.where('sessionId').equals(sessionId).toArray();
+  });
+
   // Symbols with payment-in-lieu events: their country is the withholding state.
   const pilSymbols = $derived(
     new Set(
@@ -216,15 +222,17 @@
     return result.toSorted((a, b) => a.symbol.localeCompare(b.symbol));
   });
 
-  // Empty until all three queries have answered: a missing override or row could
+  // Empty until all four queries have answered: a missing override or row could
   // offer a lookup that the rule forbids.
   const issuerLookups = $derived(
     tradeSymbolIsinQuery.current &&
       dividendsQuery.current &&
+      withholdingTaxesQuery.current &&
       overridesQuery.current
       ? findIssuerLookups({
           trades: keysToSymbolIsin(tradeSymbolIsinQuery.current),
           dividends: dividendsQuery.current,
+          withholdingTaxes: withholdingTaxesQuery.current,
           overrides: overridesQuery.current,
         })
       : new Map<string, string>(),

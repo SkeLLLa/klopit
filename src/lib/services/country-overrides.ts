@@ -7,7 +7,7 @@ import {
   type SymbolCountrySource,
 } from '../../core/tax/symbol-country.js';
 import { TREATY_DIVIDEND_RATE_MAP } from '../../core/tax/treaty-rates.js';
-import type { PaymentKind } from '../../core/types.js';
+import type { PaymentKind, RawWithholdingTax } from '../../core/types.js';
 import { db, type SymbolCountryOverrideRecord } from '../db.js';
 
 /**
@@ -41,8 +41,9 @@ export async function setSymbolCountryOverride(args: {
  *
  * - Symbols with an override of any scope: there is one per symbol, so accepting
  *   a suggestion would erase it;
- * - Symbols whose statement names an ADR country, even a disputed one: the
- *   broker's evidence is better, and an override would silence the conflict;
+ * - Symbols whose statement names an ADR country, or whose withholding rows name
+ *   several countries: the broker's evidence is better, and an override would
+ *   silence the conflict. Payments in lieu do not count, as in the parser;
  * - Symbols with several ISINs: an override applies to the symbol, a lookup to
  *   one ISIN;
  * - Symbols without an ordinary dividend: payments in lieu ignore overrides.
@@ -51,9 +52,21 @@ export function findIssuerLookups(args: {
   trades: readonly SymbolCountrySource[];
   dividends: readonly (SymbolCountrySource &
     AdrCountrySource & { kind?: PaymentKind | undefined })[];
+  withholdingTaxes: readonly Pick<
+    RawWithholdingTax,
+    'symbol' | 'kind' | 'taxCountry'
+  >[];
   overrides: readonly { symbol: string }[];
 }): Map<string, string> {
   const excluded = new Set(args.overrides.map((o) => o.symbol));
+  const taxCountries = new Map<string, string>();
+  for (const { symbol, kind, taxCountry } of args.withholdingTaxes) {
+    if (!taxCountry || kind === 'payment-in-lieu') continue;
+    if ((taxCountries.get(symbol) ?? taxCountry) !== taxCountry) {
+      excluded.add(symbol);
+    }
+    taxCountries.set(symbol, taxCountry);
+  }
   const withDividend = new Set<string>();
   for (const row of args.dividends) {
     if (row.adrCountry) excluded.add(row.symbol);
@@ -124,15 +137,26 @@ export async function acceptIssuerCountry(args: {
   const { sessionId, symbol, isin, country } = args;
   return db.transaction(
     'rw',
-    [db.trades, db.dividends, db.symbolCountryOverrides],
+    [db.trades, db.dividends, db.withholdingTaxes, db.symbolCountryOverrides],
     async () => {
       const key = { sessionId, symbol };
-      const [trades, dividends, overrides] = await Promise.all([
-        db.trades.where(key).toArray(),
-        db.dividends.where(key).toArray(),
-        db.symbolCountryOverrides.where(key).toArray(),
-      ]);
-      const lookups = findIssuerLookups({ trades, dividends, overrides });
+      const [trades, dividends, withholdingTaxes, overrides] =
+        await Promise.all([
+          db.trades.where(key).toArray(),
+          db.dividends.where(key).toArray(),
+          db.withholdingTaxes
+            .where('sessionId')
+            .equals(sessionId)
+            .filter((row) => row.symbol === symbol)
+            .toArray(),
+          db.symbolCountryOverrides.where(key).toArray(),
+        ]);
+      const lookups = findIssuerLookups({
+        trades,
+        dividends,
+        withholdingTaxes,
+        overrides,
+      });
       if (lookups.get(symbol) !== isin) return false;
       await db.symbolCountryOverrides.add({
         ...key,
