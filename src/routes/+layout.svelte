@@ -40,6 +40,9 @@
   };
 
   const locale = $derived(getLocale());
+  const ogImageUrl = $derived(
+    `${SITE_URL}/og-image${locale === 'en' ? '' : `-${locale}`}.png`,
+  );
   const currentPath = $derived(page.url.pathname);
   const normalizedPath = $derived(stripLocalePrefix(currentPath));
   const canonicalUrl = $derived(`${SITE_URL}${currentPath}`);
@@ -250,7 +253,7 @@
   {/if}
   <meta property="og:site_name" content="kloPIT" />
 
-  <meta property="og:image" content="https://klopit.co.pl/og-image.png" />
+  <meta property="og:image" content={ogImageUrl} />
   <meta property="og:image:width" content="1280" />
   <meta property="og:image:height" content="640" />
   <meta property="og:image:type" content="image/png" />
@@ -269,7 +272,7 @@
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content={metaTitle} />
   <meta name="twitter:description" content={metaDescription} />
-  <meta name="twitter:image" content="https://klopit.co.pl/og-image.png" />
+  <meta name="twitter:image" content={ogImageUrl} />
   <meta name="twitter:image:alt" content={m.og_image_alt()} />
 
   <!-- Structured Data -->
