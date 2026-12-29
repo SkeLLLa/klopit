@@ -184,6 +184,16 @@
     creditInterestResults.reduce((s, r) => s + r.taxPlnGross, 0),
   );
 
+  /** Text for the date that decides rate and year, when it is not the trade day. */
+  function taxDateText(trade: TradeResultRecord): string | undefined {
+    if (!trade.taxDate) return undefined;
+    const date = formatDate(trade.taxDate);
+    if (date === formatDate(trade.datetime)) return undefined;
+    return trade.taxDateEstimated
+      ? m.calc_tax_date_estimated({ date })
+      : m.calc_tax_date({ date });
+  }
+
   function formatPct(value: number): string {
     return `${value.toFixed(1)}%`;
   }
@@ -227,11 +237,17 @@
           <tbody>
             {#each sellTrades as trade, i (trade.id ?? i)}
               {@const taxOnTrade = trade.gainLossPln * TAX_RATE}
+              {@const taxDate = taxDateText(trade)}
               <tr
                 class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
               >
                 <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
                   {formatDatetime(trade.datetime)}
+                  {#if taxDate}
+                    <div class="text-xs text-slate-500 dark:text-slate-400">
+                      {taxDate}
+                    </div>
+                  {/if}
                 </td>
                 <td
                   class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"

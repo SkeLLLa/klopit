@@ -4,6 +4,7 @@
 
   import type { TradeResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { escapeHtml } from '#lib/utils/escape-html.js';
   import { formatPln } from '#lib/utils/format-pln.js';
 
   interface Props {
@@ -91,7 +92,7 @@
       const d = arcDatum.data;
       const pct =
         totalInvested > 0 ? ((d.value / totalInvested) * 100).toFixed(1) : '0';
-      return `<div class="text-sm"><strong>${d.label}</strong><br/>${formatPln(d.value)} (${pct}%)</div>`;
+      return `<div class="text-sm"><strong>${escapeHtml(d.label)}</strong><br/>${formatPln(d.value)} (${pct}%)</div>`;
     },
   });
 </script>

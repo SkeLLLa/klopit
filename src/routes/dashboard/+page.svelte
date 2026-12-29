@@ -16,6 +16,9 @@
   import TaxBreakdownBars from './TaxBreakdownBars.svelte';
   import TaxTransactionsTable from './TaxTransactionsTable.svelte';
 
+  import CalculationNotes from '#lib/components/CalculationNotes.svelte';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import type {
     TradeResultRecord,
@@ -31,10 +34,16 @@
   import { formatDate } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import { isSessionStale } from '#lib/utils/stale.js';
+  import {
+    describeCalculationError,
+    DOCS,
+  } from '#lib/utils/tax-form-status.js';
   import { transferHref } from '#lib/utils/transfer-link.js';
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
 
   pageTitle.set(m.page_dashboard());
+
+  const sources = pickLegalSources({ keys: ['op63'] });
 
   // --- Bootstrap session state ---
   const bootstrap = useSessionBootstrap();
@@ -49,47 +58,60 @@
   );
 
   // --- Data queries ---
-  const taxSummaryQuery = useLiveQuery(async () =>
-    sessionId ? db.taxSummaries.get(sessionId) : undefined,
+  const taxSummaryQuery = useLiveQuery(
+    async () => (sessionId ? db.taxSummaries.get(sessionId) : undefined),
+    { deps: () => sessionId },
   );
   const taxSummary = $derived(taxSummaryQuery.current);
 
-  const tradeResultsQuery = useLiveQuery(async () =>
-    sessionId
-      ? db.tradeResults.where('sessionId').equals(sessionId).toArray()
-      : [],
+  const tradeResultsQuery = useLiveQuery(
+    async () =>
+      sessionId
+        ? db.tradeResults.where('sessionId').equals(sessionId).toArray()
+        : [],
+    { deps: () => sessionId },
   );
   const tradeResults = $derived(tradeResultsQuery.current ?? []);
 
-  const dividendResultsQuery = useLiveQuery(async () =>
-    sessionId
-      ? db.dividendResults.where('sessionId').equals(sessionId).toArray()
-      : [],
+  const dividendResultsQuery = useLiveQuery(
+    async () =>
+      sessionId
+        ? db.dividendResults.where('sessionId').equals(sessionId).toArray()
+        : [],
+    { deps: () => sessionId },
   );
   const dividendResults = $derived(dividendResultsQuery.current ?? []);
 
-  const creditInterestResultsQuery = useLiveQuery(async () =>
-    sessionId
-      ? db.creditInterestResults.where('sessionId').equals(sessionId).toArray()
-      : [],
+  const creditInterestResultsQuery = useLiveQuery(
+    async () =>
+      sessionId
+        ? db.creditInterestResults
+            .where('sessionId')
+            .equals(sessionId)
+            .toArray()
+        : [],
+    { deps: () => sessionId },
   );
   const creditInterestResults = $derived(
     creditInterestResultsQuery.current ?? [],
   );
 
   // --- Previous year data for YoY ---
-  const prevYearData = useLiveQuery(async () => {
-    if (!session) return undefined;
-    const prevYear = session.year - 1;
-    const prevSessions = await db.sessions
-      .where('year')
-      .equals(prevYear)
-      .toArray();
-    const calculated = prevSessions.find((s) => s.status === 'calculated');
-    if (!calculated) return undefined;
-    const summary = await db.taxSummaries.get(calculated.id);
-    return { summary };
-  });
+  const prevYearData = useLiveQuery(
+    async () => {
+      if (!session) return undefined;
+      const prevYear = session.year - 1;
+      const prevSessions = await db.sessions
+        .where('year')
+        .equals(prevYear)
+        .toArray();
+      const calculated = prevSessions.find((s) => s.status === 'calculated');
+      if (!calculated) return undefined;
+      const summary = await db.taxSummaries.get(calculated.id);
+      return { summary };
+    },
+    { deps: () => session?.year },
+  );
 
   // --- Rate unavailability warning ---
   const hasRateWarning = $derived(
@@ -124,12 +146,12 @@
   }
 
   // --- Stale detection ---
-  const stale = $derived(
-    isSessionStale({
-      calculatedAt: session?.calculatedAt,
-      dataUpdatedAt: session?.dataUpdatedAt,
-    }),
-  );
+  const resultState = $derived({
+    calculatedAt: session?.calculatedAt,
+    dataUpdatedAt: session?.dataUpdatedAt,
+    summary: taxSummary,
+  });
+  const stale = $derived(isSessionStale(resultState));
   let recalculating = $state(false);
   let recalcError: string | null = $state(null);
 
@@ -140,7 +162,7 @@
     try {
       await calculateSessionTaxes({ sessionId });
     } catch (e) {
-      recalcError = e instanceof Error ? e.message : String(e);
+      recalcError = describeCalculationError(e);
     } finally {
       recalculating = false;
     }
@@ -214,9 +236,7 @@
           <AlertTriangle size={16} aria-hidden="true" />
           <span>{m.tax_stale_banner()}</span>
           {#if recalcError}
-            <p role="alert">
-              {m.data_recalculate_error({ error: recalcError })}
-            </p>
+            <p role="alert">{recalcError}</p>
           {/if}
         </div>
         <button
@@ -370,6 +390,14 @@
       </div>
     {/if}
 
+    {#if session}
+      <CalculationNotes
+        {session}
+        summary={taxSummary}
+        onrecalculate={handleRecalculate}
+      />
+    {/if}
+
     <!-- Metric Cards -->
     <MetricCards
       {taxSummary}
@@ -378,6 +406,23 @@
       dividendCount={dividendResults.filter((d) => !d.isInfo).length}
       creditInterestCount={creditInterestResults.length}
     />
+    <div
+      class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400"
+    >
+      <a
+        href={localizeHref(DOCS.pit38.path)}
+        class="underline underline-offset-2"
+      >
+        {DOCS.pit38.label()}
+      </a>
+      <a
+        href={localizeHref(DOCS.dividends.path)}
+        class="underline underline-offset-2"
+      >
+        {DOCS.dividends.label()}
+      </a>
+      <GroundingLinks {sources} />
+    </div>
 
     <!-- Donut charts -->
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">

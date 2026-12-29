@@ -4,6 +4,7 @@
   import SectionHeader from './SectionHeader.svelte';
 
   import { m } from '#lib/paraglide/messages.js';
+  import { DOCS } from '#lib/utils/tax-form-status.js';
 
   let {
     pit38,
@@ -18,6 +19,8 @@
     title={m.tax_section_g()}
     seeTransactionsHref="/dashboard#dividends"
     seeTransactionsLabel={m.taxform_see_dividends()}
+    docs={DOCS.dividends}
+    sourceKeys={['art30a', 'art45']}
   />
   <div class="space-y-0.5">
     <FormField label={m.tax_g_flat_rate_tax()} poz={46} value={pit38[46]} />

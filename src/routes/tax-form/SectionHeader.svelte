@@ -1,17 +1,30 @@
 <script lang="ts">
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import {
+    pickLegalSources,
+    type LegalSourceKey,
+  } from '#lib/components/docs/sources.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
+  import type { DocsPage } from '#lib/utils/tax-form-status.js';
 
   let {
     title,
     placeholder = false,
     seeTransactionsHref,
     seeTransactionsLabel,
+    docs,
+    sourceKeys = [],
   }: {
     title: string;
     placeholder?: boolean | undefined;
     seeTransactionsHref?: string | undefined;
     seeTransactionsLabel?: string | undefined;
+    /** Docs page about this section. */
+    docs?: DocsPage | undefined;
+    sourceKeys?: readonly LegalSourceKey[] | undefined;
   } = $props();
+
+  const sources = $derived(pickLegalSources({ keys: sourceKeys }));
 </script>
 
 <div
@@ -30,3 +43,16 @@
     </a>
   {/if}
 </div>
+{#if docs || sources.length > 0}
+  <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    {#if docs}
+      <a
+        href={localizeHref(docs.path)}
+        class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+      >
+        {docs.label()}
+      </a>
+    {/if}
+    {#if sources.length > 0}<GroundingLinks {sources} />{/if}
+  </div>
+{/if}

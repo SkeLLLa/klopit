@@ -7,6 +7,7 @@
 
   import type { TaxSummaryRecord, DividendResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { escapeHtml } from '#lib/utils/escape-html.js';
   import { formatPln } from '#lib/utils/format-pln.js';
 
   interface Props {
@@ -86,7 +87,7 @@
       const d = arcDatum.data;
       const pct =
         segmentTotal > 0 ? ((d.value / segmentTotal) * 100).toFixed(1) : '0';
-      return `<div class="text-sm"><strong>${d.label}</strong><br/>${formatPln(d.value)} (${pct}%)</div>`;
+      return `<div class="text-sm"><strong>${escapeHtml(d.label)}</strong><br/>${formatPln(d.value)} (${pct}%)</div>`;
     },
   });
 </script>

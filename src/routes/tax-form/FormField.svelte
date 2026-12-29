@@ -4,6 +4,9 @@
   import { m } from '#lib/paraglide/messages.js';
   import type { CopyBlock } from '#lib/utils/tax-form-status.js';
 
+  /** Tax year of the form, set by the tax-form page: it decides field numbers. */
+  export const [getFormYear, setFormYear] = createContext<() => number>();
+
   /**
    * Set by the tax-form page: while it returns a reason (stale session, or
    * incomplete results such as unavailable NBP rates) value copying is
@@ -32,10 +35,15 @@
   import { onDestroy } from 'svelte';
 
   import { formatPlnValue } from '#lib/utils/format-pln.js';
+  import {
+    pit38Position,
+    type Pit38FormField,
+  } from '#lib/utils/pit38-edition.js';
 
   let {
     label,
     poz,
+    printedPoz,
     value,
     variant = 'computed',
     suffix = 'zl',
@@ -43,7 +51,10 @@
     help,
   }: {
     label: string;
-    poz?: number | undefined;
+    /** Number on PIT-38(18); shown as the number on the form of the year. */
+    poz?: Pit38FormField | undefined;
+    /** Number to show as is, for fields of another form (PIT/ZG). */
+    printedPoz?: number | undefined;
     value: number | string;
     variant?: 'computed' | 'placeholder';
     suffix?: string | undefined;
@@ -58,7 +69,7 @@
   });
 
   // Whole-złote fields: copied as integers (core already rounds them).
-  const fullPlnPositions = new Set([
+  const fullPlnPositions = new Set<Pit38FormField>([
     31, 35, 41, 45, 46, 50, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
   ]);
 
@@ -78,6 +89,14 @@
     }
     return rawDecimalFormatter.format(value);
   });
+
+  const formYear = getFormYear();
+  const shownPoz = $derived(
+    printedPoz ??
+      (poz === undefined
+        ? undefined
+        : pit38Position({ position: poz, year: formYear() })),
+  );
 
   const copyBlock = useCopyBlock();
   const blockReason = $derived(copyBlock());
@@ -108,10 +127,12 @@
 </script>
 
 <div
-  class="flex items-center gap-3 py-1.5"
+  class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 py-1.5 sm:flex-nowrap"
   class:opacity-40={variant === 'placeholder'}
 >
-  <span class="min-w-0 flex-1 text-sm text-slate-700 dark:text-slate-300">
+  <span
+    class="min-w-0 basis-full text-sm sm:flex-1 text-slate-700 dark:text-slate-300"
+  >
     {label}
     {#if help}
       <span
@@ -123,11 +144,11 @@
       </span>
     {/if}
   </span>
-  {#if poz != null}
+  {#if shownPoz !== undefined}
     <span
       class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-500 dark:bg-slate-700 dark:text-slate-400"
     >
-      {m.tax_poz()} {poz}
+      {m.tax_poz()} {shownPoz}
     </span>
   {/if}
   <button
@@ -136,7 +157,7 @@
     disabled={copyDisabled}
     class="{typeof value === 'string'
       ? 'w-52 truncate text-left'
-      : 'w-36 text-right'} shrink-0 rounded border px-3 py-1 font-mono text-sm tabular-nums transition disabled:cursor-not-allowed disabled:opacity-60
+      : 'min-w-36 whitespace-nowrap text-right'} shrink-0 rounded border px-3 py-1 font-mono text-sm tabular-nums transition disabled:cursor-not-allowed disabled:opacity-60
       {variant === 'placeholder'
       ? 'border-slate-100 bg-slate-50 text-slate-400 hover:border-slate-200 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600 dark:hover:border-slate-700 dark:hover:bg-slate-800'
       : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700'}

@@ -176,6 +176,15 @@
       editError = m.merger_neutral_confirm_required();
       return;
     }
+    // The value is converted with the NBP rate of this currency.
+    if (
+      isMerger &&
+      (parseNumberInput(editNewSharesValue) ?? 0) > 0 &&
+      !editCashCurrency.trim()
+    ) {
+      editError = m.calc_merger_currency_missing();
+      return;
+    }
     try {
       await updateCorporateAction({
         id: editingId,
@@ -428,9 +437,11 @@
                       <div class="flex items-center gap-1">
                         <input
                           type="text"
-                          aria-label="Cash currency"
+                          aria-label={m.calc_merger_currency()}
+                          title={m.calc_merger_currency()}
+                          maxlength="3"
                           bind:value={editCashCurrency}
-                          placeholder="CCY"
+                          placeholder="USD"
                           onkeydown={handleKeydown}
                           class="w-14 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                         />
