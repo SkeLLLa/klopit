@@ -56,11 +56,11 @@
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.1",
     "@fontsource/onest": "^5.3.2",
-    "@lucide/svelte": "^1.89.0",
-    "@unovis/svelte": "^1.8.1",
-    "@unovis/ts": "^1.8.1",
+    "@lucide/svelte": "^1.95.0",
+    "@unovis/svelte": "^1.9.0",
+    "@unovis/ts": "^1.9.0",
     "dexie": "^4.4.7",
-    "svelte": "^5.60.2",
+    "svelte": "^5.63.0",
     "svelty-picker": "^6.1.6",
     "typeid-js": "^1.2.0",
     "unpdf": "^3.1.0"
