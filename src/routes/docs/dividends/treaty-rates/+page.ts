@@ -1,5 +1,7 @@
-import { TREATY_DIVIDEND_RATE_MAP } from '../../../../core/tax/treaty-rates.js';
-import { TAX_RATE } from '../../../../core/types.js';
+import {
+  getDividendCreditCapRate,
+  TREATY_DIVIDEND_RATE_MAP,
+} from '../../../../core/tax/treaty-rates.js';
 
 import {
   docsSources,
@@ -29,7 +31,6 @@ interface RatesTableContent {
   unverified: string;
   checkedTreaty: string;
   checkedPwc: string;
-  uncheckedBefore: (year: number) => string;
 }
 
 interface TreatyRatesPageContent {
@@ -66,12 +67,6 @@ const PWC_ONLY = new Set(
     ' ',
   ),
 );
-
-/** First year of a newer treaty whose predecessor's rate was not checked. */
-const UNCHECKED_BEFORE = new Map([
-  ['GE', 2024],
-  ['MY', 2024],
-]);
 
 const SOURCES = docsSources({
   keys: [
@@ -139,7 +134,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         ],
         items: [
           'Thailand: the treaty allows 20%, but the credit still stops at the Polish 19%. For Greece the treaty rate itself is 19%.',
-          'Georgia and Malaysia: the table shows the new treaties, which apply from 2024. We did not check the earlier rates. kloPIT uses the same figures for earlier years, so check the previous treaty for dividends paid before 2024.',
+          'Georgia: 10% for dividends paid up to the end of 2023 (1999 treaty), 5% from 2024. Malaysia: the 1977 treaty exempted dividends from any separate Malaysian tax, so in our reading there is nothing to credit up to the end of 2023; from 2024 the limit is 5%.',
         ],
       },
       'missing': {
@@ -196,7 +191,6 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       unverified: 'unverified',
       checkedTreaty: 'Treaty text',
       checkedPwc: 'PwC only, not the treaty text',
-      uncheckedBefore: (year) => `years before ${String(year)} not checked`,
     },
     exampleTable: {
       headers: ['Amount', 'Treaty limit, 15%', '19% limit'],
@@ -261,7 +255,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         ],
         items: [
           'Tajlandia: umowa pozwala na 20%, ale odliczenie i tak kończy się na polskich 19%. W przypadku Grecji sama stawka z umowy wynosi 19%.',
-          'Gruzja i Malezja: tabela pokazuje stawki z nowych umów, stosowanych od 2024 roku. Wcześniejszych stawek nie sprawdziliśmy. kloPIT stosuje te same wartości także do wcześniejszych lat, więc przy dywidendach wypłaconych przed 2024 rokiem sprawdź poprzednią umowę.',
+          'Gruzja: 10% dla dywidend wypłaconych do końca 2023 roku (umowa z 1999 roku), 5% od 2024 roku. Malezja: umowa z 1977 roku zwalniała dywidendy z odrębnego podatku malezyjskiego, więc według naszego odczytania do końca 2023 roku nie ma czego odliczyć; od 2024 roku limit wynosi 5%.',
         ],
       },
       'missing': {
@@ -318,7 +312,6 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       unverified: 'niepotwierdzona',
       checkedTreaty: 'Tekst umowy',
       checkedPwc: 'Tylko PwC, bez tekstu umowy',
-      uncheckedBefore: (year) => `lat przed ${String(year)} nie sprawdzono`,
     },
     exampleTable: {
       headers: ['Kwota', 'Limit z umowy, 15%', 'Limit 19%'],
@@ -383,7 +376,7 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
         ],
         items: [
           'Таїланд: договір дозволяє 20%, але зарахування все одно обмежене польськими 19%. Для Греції сама ставка договору становить 19%.',
-          'Грузія та Малайзія: у таблиці наведено ставки нових договорів, які застосовуються з 2024 року. Попередніх ставок ми не перевіряли. kloPIT використовує ті самі значення і для попередніх років, тому для дивідендів, виплачених до 2024 року, перевірте попередній договір.',
+          'Грузія: 10% для дивідендів, виплачених до кінця 2023 року (договір 1999 року), 5% з 2024 року. Малайзія: договір 1977 року звільняв дивіденди від окремого малайзійського податку, тому, за нашим тлумаченням, до кінця 2023 року зараховувати нічого; з 2024 року ліміт становить 5%.',
         ],
       },
       'missing': {
@@ -440,7 +433,6 @@ const contentByLocale: Record<Locale, TreatyRatesPageContent> = {
       unverified: 'не підтверджено',
       checkedTreaty: 'Текст договору',
       checkedPwc: 'Лише PwC, без тексту договору',
-      uncheckedBefore: (year) => `роки до ${String(year)} не перевірено`,
     },
     exampleTable: {
       headers: ['Сума', 'Ліміт договору, 15%', 'Ліміт 19%'],
@@ -495,8 +487,6 @@ function rateRows(args: {
   return [...TREATY_DIVIDEND_RATE_MAP]
     .map(([code, { rate, fromYear }]) => {
       const pwcOnly = PWC_ONLY.has(code);
-      const newSince = UNCHECKED_BEFORE.get(code);
-      const checked = pwcOnly ? table.checkedPwc : table.checkedTreaty;
       return {
         code,
         name: names.of(code) ?? code,
@@ -506,13 +496,15 @@ function rateRows(args: {
             : table.fromYear({
                 rate: percent(rate),
                 year: fromYear,
-                before: percent(TAX_RATE),
+                before: percent(
+                  getDividendCreditCapRate({
+                    country: code,
+                    year: fromYear - 1,
+                  }),
+                ),
               }),
         unverified: pwcOnly ? table.unverified : undefined,
-        checked:
-          newSince === undefined
-            ? checked
-            : `${checked}; ${table.uncheckedBefore(newSince)}`,
+        checked: pwcOnly ? table.checkedPwc : table.checkedTreaty,
       };
     })
     .toSorted((a, b) => a.name.localeCompare(b.name, locale));
