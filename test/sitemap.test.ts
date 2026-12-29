@@ -71,7 +71,10 @@ function pageFor(loc: string): string {
 }
 
 void test('sitemap declares the xhtml namespace', (t) => {
-  if (!existsSync(buildDir)) return t.skip(SKIP);
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP);
+    return;
+  }
   assert.match(
     readSitemap().xml,
     /<urlset[^>]*xmlns:xhtml="http:\/\/www\.w3\.org\/1999\/xhtml"/,
@@ -79,7 +82,10 @@ void test('sitemap declares the xhtml namespace', (t) => {
 });
 
 void test('sitemap hreflang set equals the page head and is complete', (t) => {
-  if (!existsSync(buildDir)) return t.skip(SKIP);
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP);
+    return;
+  }
   const { entries } = readSitemap();
   assert.ok(entries.length > 0);
   for (const entry of entries) {
@@ -94,7 +100,10 @@ void test('sitemap hreflang set equals the page head and is complete', (t) => {
 });
 
 void test('sitemap lastmod equals article:modified_time and is never invented', (t) => {
-  if (!existsSync(buildDir)) return t.skip(SKIP);
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP);
+    return;
+  }
   for (const entry of readSitemap().entries) {
     const modified =
       /<meta\s+property="article:modified_time"\s+content="([^"]+)"/.exec(
@@ -105,7 +114,10 @@ void test('sitemap lastmod equals article:modified_time and is never invented', 
 });
 
 void test('sitemap lists exactly the indexable built pages', (t) => {
-  if (!existsSync(buildDir)) return t.skip(SKIP);
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP);
+    return;
+  }
   const { entries } = readSitemap();
   const locs = entries.map((e) => e.loc);
   assert.equal(new Set(locs).size, locs.length, 'duplicate URLs');
