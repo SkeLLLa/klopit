@@ -511,7 +511,7 @@ Warnings are reserved for rows the user may reasonably expect to matter for tax 
 
 ### The Problem
 
-Art. 11a updof requires the NBP average rate from the **last business day before** the event date. NBP publishes table A only on business days, around midday Warsaw time, and its API rejects (HTTP 400) any range ending after today. So the rate for "today" is not known until midday, and rates for future days (e.g. the settlement date of a trade made today) do not exist yet.
+Art. 11a updof requires the NBP average rate from the **last business day before** the event date. NBP publishes table A only on business days, around midday Warsaw time (table B, with the other currencies, once a week), and its API rejects (HTTP 400) any range ending after today. So the rate for "today" is not known until midday, and rates for future days (e.g. the settlement date of a trade made today) do not exist yet.
 
 ### The Solution
 
@@ -519,12 +519,15 @@ Art. 11a updof requires the NBP average rate from the **last business day before
 2. **Today and future are never assumed**: requests are clamped to today (Europe/Warsaw). If the required business day is today (before publication) or in the future, the lookup fails with "not yet published" instead of walking back to an older, legally wrong rate.
 3. **Failure is flagged, not filled**: when no rate can be resolved, the row gets `rateUnavailable` and is computed with rate 0. The summary counts such rows (`missingRateCount`); when it is above 0 the dashboard shows a warning, the tax form shows a red banner and a "Draft — incomplete" state, and copying PIT-38 values is disabled until a recalculation succeeds. A missing rate on a buy is carried on its FIFO lot to every sell that consumes it (`costRateUnavailable`). There is no "last known rate" fallback.
 4. **Cache semantics**: a day without a rate is cached as `rate: null` only when it is strictly before the day it was fetched (`fetchedAt > date`), i.e. a real weekend or holiday. Today and future days are never cached as missing, and `null` records without a later `fetchedAt` (legacy) are refetched. DB v15 dropped all previously cached `null` entries.
+5. **Table B for currencies outside table A**: when those 14 days of table A hold no rate, the same walk runs on table B, so the last weekly table before the event is used. Its cache ids are separate (`TWD/B:2025-03-19`): with a shared id, the walk would stop at an old table B rate and never ask for a newer one. An error on table A is reported as a missing rate and never leads to table B.
 
 ### Why?
 
 1. **Legally correct**: a missing table for today means "not yet known", not a holiday. Using the previous day's rate would silently misstate PLN amounts.
 2. **Safe direction**: a sell with rate 0 has 0 PLN proceeds, which understates tax. Blocking export makes sure such results are not filed.
 3. **Self-healing**: recalculating after publication picks up the correct rate without clearing the cache.
+4. **Table B is an info notice, not an option**: art. 11a names no table, and the last announced table is the only reading we found that gives a rate. It is our reading, without a ruling behind it, so `nbp-table-b` says so. An option needs a second supported value and a draft notice needs a missing fact; here there is neither.
+5. **RUB has a fixed date**: NBP moved it from table A to table B on 9 March 2022. Without `TABLE_B_SINCE` in `src/lib/services/rates.ts` the walk would find the last table A rate for two more weeks, up to 23% below the one announced last.
 
 ---
 

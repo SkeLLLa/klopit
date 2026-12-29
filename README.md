@@ -30,7 +30,7 @@ kloPIT automates the most tedious parts of filing **PIT-38** (capital gains & di
 
 - **Privacy by design** — all processing and storage happen in IndexedDB in your browser; nothing is uploaded anywhere
 - **FIFO cost basis** — per account, mandated by Polish tax law ([art. 24 ust. 10 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/))
-- **NBP rate lookup** — automatic mid-rate fetch (Table A) for the last business day before the settlement date of a trade or the payment date of a dividend, cached locally
+- **NBP rate lookup** — automatic mid-rate fetch (table A, or the weekly table B for currencies outside it) for the last business day before the settlement date of a trade or the payment date of a dividend, cached locally
 - **Settlement date** — decides the rate and the tax year of a sale ([art. 17 ust. 1ab pkt 1 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)); taken from the statement or estimated, and the trade date can be chosen instead
 - **Dividend withholding credit** — offsets foreign withholding tax (e.g. US 15%) against the 19% Polish rate, up to the treaty rate or, if you choose, up to 19%
 - **Choices with sources** — where the law leaves room (date basis, credit cap, borrow fees, mergers), you decide per tax year, and the form stays a draft while a question that matters is open

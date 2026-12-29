@@ -83,6 +83,7 @@ export type InfoNoticeCode =
   | 'borrow-fee-unallocated'
   | 'merger-cash-mismatch'
   | 'merger-neutral-repeated'
+  | 'nbp-table-b'
   | 'other-costs-after-year'
   | 'other-costs-without-sales'
   | 'polish-dividend-withheld'
@@ -113,6 +114,7 @@ export interface CalculationNotice {
   code: NoticeCode;
   severity: 'draft' | 'info';
   count: number;
+  /** Affected symbols; for `nbp-table-b` the currencies. */
   symbols?: string[] | undefined;
   /** Affected rows, for notices that list them. */
   details?: CalculationNoticeDetail[] | undefined;

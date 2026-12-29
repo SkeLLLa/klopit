@@ -188,7 +188,7 @@ All inputs arrive **pre-enriched** with NBP exchange rates resolved by the servi
 - `exchangeRate` — NBP rate for the trade amount (price × quantity)
 - `commissionExchangeRate` — NBP rate for the commission amount (may differ if commission currency differs from trade currency)
 
-Both are the average NBP Table A rate from the last business day before the trade's tax date. Dividends, withholding tax, credit interest, fees and corporate-action cash use their own dates.
+Both are the average NBP rate from the last business day before the trade's tax date: table A, or the last weekly table B for currencies outside it ([below](#currencies-outside-table-a)). Dividends, withholding tax, credit interest, fees and corporate-action cash use their own dates.
 
 #### Tax date of a trade: settlement or trade day
 
@@ -231,7 +231,31 @@ The estimate assumes a market trade. For a buy or sale entered by hand that was 
 - **Import last year's statement as well.** This year's statement does not list trades made in the last days of December. If last year's session uses `settlement` and has such a sale that this session lacks, the form is a draft and lists it (`boundary-sales-missing`). Without a session for last year, a notice asks you to check, unless this session has a trade that was made last year and settled this year.
 - **Keep one basis in consecutive years.** With `settlement` last year and `trade` this year, a sale made on 31 December would fall into neither. The app finds this gap when both sessions exist and keeps the form a draft. Buys that cover a short count as sales here.
 
-**Fetching and caching:** Rates are fetched from the NBP API (at most 93 days per request) and cached in IndexedDB. NBP publishes table A on business days around 12:15 Warsaw time and rejects requests for dates after today, so requests are always clamped to today (Europe/Warsaw). Days without a table are cached as holidays only once they are in the past; today's missing table is never cached. If the required rate is not published yet (an event dated today, or a settlement date in the future), it is reported as missing rather than replaced by an older rate. Recalculate after publication to pick up the correct rate.
+#### Currencies outside table A
+
+Table A holds the main currencies and appears every business day. Others, such as TWD, AED, SAR, KZT and since March 2022 RUB, are only in table B, which appears once a week. For them kloPIT uses **the last table B announced before the event date**; a table of the same day never counts.
+
+Example: a TWD dividend paid on Thursday 20 March 2025 is converted at 0.1164 from table 011/B/NBP/2025 of 19 March. Paid on Wednesday 19 March, it is converted at 0.1168 from table 010/B/NBP/2025 of 12 March.
+
+**Legal basis:** [art. 11a ust. 1–3](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a) asks for the average rate announced by NBP on the last business day before the event. It names no table, and on most days table B has no rate of that day. Applying the last announced table is **kloPIT's reading**: neither the act nor NBP says it for this case, and we found no tax ruling on table B. A result that uses such a rate therefore carries the info notice `nbp-table-b`.
+
+**Background:** NBP's own resolutions say when table B is calculated. We read both as copies of its Official Journal at infor.pl.
+
+| Rule                                                             | Resolution 51/2002 (Dz. Urz. NBP 2023 poz. 1), to 31 December 2025 | Resolution 44/2025 (Dz. Urz. NBP 2025 poz. 30), from 1 January 2026 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------- |
+| Convertible currencies outside table A: every Wednesday          | § 2 pkt 3                                                          | § 2 ust. 1 pkt 3                                                    |
+| If Wednesday is not a business day: the last business day before | § 2 pkt 4                                                          | § 2 ust. 1 pkt 4                                                    |
+| Currencies listed in the annex, such as TWD: the same days       | § 3, § 4                                                           | § 3 ust. 1–2                                                        |
+| Announced on the day of calculation                              | § 8 pkt 3                                                          | § 9 ust. 1 pkt 1                                                    |
+| Announcement impossible: the last announced rates apply          | § 8 pkt 5                                                          | § 9 ust. 2                                                          |
+
+**Which table is asked:** table A first. Table B is asked only when table A had no rate for the currency in the 14 days before the event, so no list of currencies is needed. An error or timeout on table A never leads to table B. RUB is the one exception: NBP moved it from table A (last rate 0.0330 on 8 March 2022) to table B (first rate 0.0333 on 9 March 2022), so later events never use the outdated table A rate.
+
+Sessions with RUB change on the next calculation: events from 10 to 22 March 2022 were converted at the old table A rate, and later ones had no rate.
+
+#### Fetching, caching and missing rates
+
+**Fetching and caching:** Rates are fetched from the NBP API (at most 93 days per request) and cached in IndexedDB. NBP publishes its tables around 12:15 Warsaw time (table A on business days, table B once a week) and rejects requests for dates after today, so requests are always clamped to today (Europe/Warsaw). Days without a table are cached as holidays only once they are in the past; today's missing table is never cached. If the required rate is not published yet (an event dated today, or a settlement date in the future), it is reported as missing rather than replaced by an older rate. Recalculate after publication to pick up the correct rate.
 
 **Missing rates:** If an NBP rate cannot be resolved (not yet published, or the fetch failed, e.g. while offline), the amount is converted at rate 0 and the row is flagged `rateUnavailable`. A missing rate on a **buy** is carried on its FIFO lot (through stock splits and mergers), so every sell that consumes that lot is also flagged (`rateUnavailable` + `costRateUnavailable`), even when the buy happened in an earlier year. `TaxSummary.missingRateCount` counts all flagged trade, dividend and credit-interest rows; when it is above 0 the dashboard shows a warning, and the Tax Form page shows a red banner, marks the form as a draft that must not be filed and disables copying PIT-38 values.
 
@@ -948,6 +972,7 @@ Choices that belong to one row are made on that row: merger treatment, loss meth
 | `borrow-fee-unallocated`                            | A borrow fee matches no open short and is left out                                                      |
 | `merger-cash-mismatch`                              | The statement's cash total does not match the shares held                                               |
 | `merger-neutral-repeated`                           | A neutral merger of shares that came from an earlier merger (art. 24 ust. 8db pkt 1)                    |
+| `nbp-table-b`                                       | Currencies converted at weekly NBP table B rates                                                        |
 | `other-costs-after-year`                            | Other costs left out because they were paid after the year                                              |
 | `other-costs-without-sales`                         | Other costs left out because the year has no sale                                                       |
 | `polish-dividend-withheld`                          | A dividend from Poland left out because the payer withheld the tax                                      |
@@ -1145,7 +1170,7 @@ The app supports **three languages:**
 **Process:**
 
 1. **Load data** — Read the session and all its input rows from IndexedDB in one transaction, and keep a fingerprint of them for step 10
-2. **Resolve exchange rates** — For each transaction, fetch the NBP Table A average rate from the last business day before the event date. Each trade gets a tax date by the session's `tradeDateBasis` and two rates (amount + commission) for it. Each dividend and withholding tax entry gets its own rate.
+2. **Resolve exchange rates** — For each transaction, fetch the average NBP rate from the last business day before the event date (table A, or the last table B for currencies outside it). Each trade gets a tax date by the session's `tradeDateBasis` and two rates (amount + commission) for it. Each dividend and withholding tax entry gets its own rate.
 3. **Capital gains** (`calculateCapitalGains`):
    - Add carry-in positions to the timeline at their acquisition date with their PLN cost (missing cost counts as 0 and is flagged)
    - Build unified timeline of trades + corporate actions, sorted chronologically
@@ -1239,7 +1264,7 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 - ✅ Dividends (with foreign withholding)
 - ✅ Corporate actions (stock splits, cash-and-stock mergers with a chosen tax treatment) and share transfers between accounts
 - ✅ Per-account FIFO and RSU/ESPP incentive regimes
-- ✅ Multi-currency support (any currency in NBP Table A)
+- ✅ Multi-currency support (any currency in NBP table A or B)
 - ✅ Local JSON backup export and import (Settings → Backup)
 - ✅ PIT-38 form fields sections C, D, G, with the field numbers of the edition for the tax year (2021 on)
 - ✅ Prior-year losses: 50% per year or one-off up to PLN 5m

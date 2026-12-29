@@ -66,7 +66,7 @@ async function tryGetFixingRate(args: {
   date: string;
   scope: string;
   useTradeSettlementDate?: boolean | undefined;
-}): Promise<{ rate: number; date: string } | undefined> {
+}): Promise<{ rate: number; date: string; table: string } | undefined> {
   try {
     const getRate = args.useTradeSettlementDate
       ? getTradeSettlementFixingRate
@@ -75,7 +75,7 @@ async function tryGetFixingRate(args: {
       currency: args.currency,
       date: args.date,
     });
-    return { rate: rate.rate, date: rate.date };
+    return { rate: rate.rate, date: rate.date, table: rate.table };
   } catch (e) {
     if (e instanceof NbpRateNotYetPublishedError) {
       log.warn(
@@ -91,6 +91,8 @@ async function tryGetFixingRate(args: {
     return undefined;
   }
 }
+
+type RateLookup = typeof tryGetFixingRate;
 
 /** Everything a calculation reads, taken at one moment. */
 interface SessionInputs {
@@ -199,8 +201,9 @@ function fingerprint(inputs: SessionInputs): string {
 async function enrichTrades(args: {
   trades: readonly Trade[];
   basis: TradeDateBasis;
+  getRate: RateLookup;
 }): Promise<EnrichedTrade[]> {
-  const { trades, basis } = args;
+  const { trades, basis, getRate } = args;
   const useTradeSettlementDate = basis === 'settlement-rate-only';
   return Promise.all(
     trades.map(async (trade) => {
@@ -209,13 +212,13 @@ async function enrichTrades(args: {
           ? resolveSettlementDate({ trade })
           : undefined;
       const dateStr = toDateString(settlement?.date ?? trade.datetime);
-      const rate = await tryGetFixingRate({
+      const rate = await getRate({
         currency: trade.currency,
         date: dateStr,
         scope: 'trade',
         useTradeSettlementDate,
       });
-      const comRate = await tryGetFixingRate({
+      const comRate = await getRate({
         currency: trade.commissionCurrency,
         date: dateStr,
         scope: 'trade.commission',
@@ -225,7 +228,7 @@ async function enrichTrades(args: {
       // trade itself uses the settlement-date rate.
       const needsIncomeRate = useTradeSettlementDate && isIncentiveBuy(trade);
       const incomeRate = needsIncomeRate
-        ? await tryGetFixingRate({
+        ? await getRate({
             currency: trade.currency,
             date: dateStr,
             scope: 'trade.incentive',
@@ -237,7 +240,7 @@ async function enrichTrades(args: {
         trade.type === 'sell' && (trade.foreignTax ?? 0) > 0;
       const foreignTaxRate =
         hasForeignTax && trade.foreignTaxDate
-          ? await tryGetFixingRate({
+          ? await getRate({
               currency: trade.currency,
               date: toDateString(trade.foreignTaxDate),
               scope: 'trade.foreignTax',
@@ -276,10 +279,11 @@ async function withFixingRate<T extends { currency: string }>(args: {
   row: T;
   date: Date;
   scope: string;
+  getRate: RateLookup;
 }): Promise<
   T & { exchangeRate: number; fxDate: string; rateUnavailable: boolean }
 > {
-  const rate = await tryGetFixingRate({
+  const rate = await args.getRate({
     currency: args.row.currency,
     date: toDateString(args.date),
     scope: args.scope,
@@ -297,16 +301,18 @@ async function withFixingRate<T extends { currency: string }>(args: {
  * same currency. An amount without a currency cannot be converted: it counts as
  * a missing rate, so the form is a draft instead of showing no income.
  */
-async function enrichCorporateAction(
-  action: CorporateActionRecord,
-): Promise<EnrichedCorporateAction> {
+async function enrichCorporateAction(args: {
+  action: CorporateActionRecord;
+  getRate: RateLookup;
+}): Promise<EnrichedCorporateAction> {
+  const { action, getRate } = args;
   const hasAmount =
     (action.cashPerShare ?? 0) > 0 || (action.newSharesValue ?? 0) > 0;
   if (!hasAmount) {
     return { ...action, cashExchangeRate: 0, cashRateUnavailable: false };
   }
   const rate = action.cashCurrency
-    ? await tryGetFixingRate({
+    ? await getRate({
         currency: action.cashCurrency,
         date: toDateString(action.datetime),
         scope: 'corporateAction',
@@ -363,35 +369,51 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
     `calculateSessionTaxes: NBP prefetch done in ${String(Math.round(performance.now() - ratesStart))}ms`,
   );
 
+  const tableBCurrencies = new Set<string>();
+  const getRate: RateLookup = async (args) => {
+    const rate = await tryGetFixingRate(args);
+    // NBP table numbers name their table, e.g. 011/B/NBP/2025.
+    if (rate?.table.includes('/B/')) {
+      tableBCurrencies.add(args.currency.toUpperCase());
+    }
+    return rate;
+  };
+
   const enrichedTrades = await enrichTrades({
     trades,
     basis: settings.options.tradeDateBasis,
+    getRate,
   });
   const enrichedDividends = await Promise.all(
     dividends.map((row) =>
-      withFixingRate({ row, date: row.date, scope: 'dividend' }),
+      withFixingRate({ row, date: row.date, scope: 'dividend', getRate }),
     ),
   );
   const enrichedCreditInterests: (EnrichedCreditInterest & {
     fxDate: string;
   })[] = await Promise.all(
     inputs.creditInterests.map((row) =>
-      withFixingRate({ row, date: row.date, scope: 'creditInterest' }),
+      withFixingRate({ row, date: row.date, scope: 'creditInterest', getRate }),
     ),
   );
   const enrichedWithholding = await Promise.all(
     inputs.withholdingTaxes.map((row) =>
-      withFixingRate({ row, date: row.date, scope: 'withholding' }),
+      withFixingRate({ row, date: row.date, scope: 'withholding', getRate }),
     ),
   );
   const enrichedFees = await Promise.all(
     transactionFees.map((row) =>
-      withFixingRate({ row, date: row.datetime, scope: 'transactionFee' }),
+      withFixingRate({
+        row,
+        date: row.datetime,
+        scope: 'transactionFee',
+        getRate,
+      }),
     ),
   );
   const enrichedOtherCosts = await Promise.all(
     inputs.otherCosts.map((row) =>
-      withFixingRate({ row, date: row.date, scope: 'otherCost' }),
+      withFixingRate({ row, date: row.date, scope: 'otherCost', getRate }),
     ),
   );
   // Carry-in acquisition costs in PLN (art. 23 ust. 1 pkt 38 with art. 30b
@@ -401,7 +423,7 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
     positions: inputs.carryInPositions,
     getRate: async ({ currency, date }) =>
       (
-        await tryGetFixingRate({
+        await getRate({
           currency,
           date: toDateString(date),
           scope: 'carryIn',
@@ -409,7 +431,9 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
       )?.rate,
   });
   const enrichedCorporateActions = await Promise.all(
-    inputs.corporateActions.map((action) => enrichCorporateAction(action)),
+    inputs.corporateActions.map((action) =>
+      enrichCorporateAction({ action, getRate }),
+    ),
   );
 
   const taxPeriod: TaxPeriod = {
@@ -467,6 +491,7 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
       previousYearSessions: inputs.previousYearSessions,
       refundCreditClaimedPln: settings.refundCreditClaimedPln,
       skippedRowCount: settings.skippedRowCount,
+      tableBCurrencies,
     });
   } catch (e) {
     log.error('calculateSessionTaxes: calculator threw', e);

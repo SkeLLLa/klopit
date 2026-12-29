@@ -106,6 +106,8 @@ export interface CalculateTaxesArgs {
   refundCreditClaimedPln?: number | undefined;
   /** Imported rows left out of the result; see `countSkippedIncomeRows`. */
   skippedRowCount?: number | undefined;
+  /** Currencies converted at weekly NBP table B rates (art. 11a updof). */
+  tableBCurrencies?: ReadonlySet<string> | undefined;
 }
 
 export interface TaxCalculationResult {
@@ -242,6 +244,14 @@ export function calculateTaxes(args: CalculateTaxesArgs): TaxCalculationResult {
       code: 'skipped-rows',
       severity: 'info',
       count: args.skippedRowCount,
+    });
+  }
+  if (args.tableBCurrencies?.size) {
+    onNotice({
+      code: 'nbp-table-b',
+      severity: 'info',
+      count: args.tableBCurrencies.size,
+      symbols: [...args.tableBCurrencies].toSorted(),
     });
   }
 

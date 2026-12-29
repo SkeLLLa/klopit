@@ -245,7 +245,8 @@ export interface TaxSummaryRecord {
 }
 
 export interface NbpRateRecord {
-  id: string; // "{currency}:{YYYY-MM-DD}"
+  /** `USD:2025-03-19` for table A, `TWD/B:2025-03-19` for table B. */
+  id: string;
   currency: string;
   date: string;
   rate: number | null;
