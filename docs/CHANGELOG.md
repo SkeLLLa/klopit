@@ -1,3 +1,66 @@
+## [1.28.0](https://github.com/SkeLLLa/klopit/compare/v1.27.1...v1.28.0) (2026-12-29)
+
+### 🚀 Features
+
+* add a guide to deducting prior-year losses ([57df4c0](https://github.com/SkeLLLa/klopit/commit/57df4c022e5d12c7d9501d41c216986baf6beb6c))
+* add a guide to dividend tax credit limits by country ([68980d7](https://github.com/SkeLLLa/klopit/commit/68980d709da0013bf139f9b0a5af0a695f9b4a1b))
+* add DB v18 calculation options and time-zone-safe backups ([c25dd98](https://github.com/SkeLLLa/klopit/commit/c25dd98611272060a12b144cf52fc7893ea9fb7f))
+* add dividend credit cap, one-off loss deduction and sale-tax screening ([1aa7166](https://github.com/SkeLLLa/klopit/commit/1aa71668ac8cb486aeaefa8e0feffd1440b3b5dc))
+* add GLEIF issuer lookup client ([719b2be](https://github.com/SkeLLLa/klopit/commit/719b2bed24b6dfab8f4a864db0bebe6f13beafbd))
+* add Polish and Ukrainian share images ([d3ae1e2](https://github.com/SkeLLLa/klopit/commit/d3ae1e27587d95678f9105d3daf79a173f0d3825))
+* add settlement dates, merger treatment, loss methods and other costs to data entry ([c538991](https://github.com/SkeLLLa/klopit/commit/c5389910fe2722b2a757a680cdee3bf7640dbb4d))
+* add settlement-date gains, merger treatments and borrow fees ([ebb8fef](https://github.com/SkeLLLa/klopit/commit/ebb8fef777f7638dc22461fa19b0cd819966bc48))
+* align page head, structured data and breadcrumbs with canonical URLs ([b3f6c3e](https://github.com/SkeLLLa/klopit/commit/b3f6c3e53520535c6334874e01d3344f33bfb2a2))
+* apply calculation options and store only results of current inputs ([2f64282](https://github.com/SkeLLLa/klopit/commit/2f64282c6d6234339a04629598405365173df4e6))
+* link the new tax guides from navigation, docs and FAQ ([098df44](https://github.com/SkeLLLa/klopit/commit/098df44ff9143f49c5d82e9ba991fc1dac1e9f82))
+* look up the issuer country of an ADR at GLEIF on request ([08673e2](https://github.com/SkeLLLa/klopit/commit/08673e279b250bedb3822836ed1ad08f2cdcae1c))
+* refuse to convert Russian roubles ([f1903fc](https://github.com/SkeLLLa/klopit/commit/f1903fc2833f8c87e50ba2328044b4dbbb2c6b55))
+* show calculation options, notices and form editions in settings, tax form and dashboard ([2723fb7](https://github.com/SkeLLLa/klopit/commit/2723fb791d32473b0196b41f1c7e5ec43327938a))
+* tell users when weekly NBP table B rates are used ([5fdf0ff](https://github.com/SkeLLLa/klopit/commit/5fdf0ff523ce4d83a6782b76ad2254d011465691))
+* use NBP table B for currencies outside table A ([2f1c510](https://github.com/SkeLLLa/klopit/commit/2f1c510a4ee748da884f739d2980271f63e3fd0c))
+
+### 🛠 Fixes
+
+* apply the earlier treaty rates of Georgia and Malaysia before 2024 ([325bc64](https://github.com/SkeLLLa/klopit/commit/325bc6404f300251f8e4ff894d858f8b57721618))
+* ask NBP table B once for a currency that left table A ([e3bbbc4](https://github.com/SkeLLLa/klopit/commit/e3bbbc457c679bee7a9ee96248b55edc10f4d10a))
+* close loose ends of the tax rules review ([4878710](https://github.com/SkeLLLa/klopit/commit/4878710721bfe1c722a48f1fd88c64179e1a0c0c))
+* close year-end gaps between sessions and other review findings ([6a8c7f7](https://github.com/SkeLLLa/klopit/commit/6a8c7f710271ea91dd28d1955d5b0e88e2f488a2))
+* correct dividend treaty rates and add legal source registry ([ef5365d](https://github.com/SkeLLLa/klopit/commit/ef5365da8b5ba4ebfdbcd2a06d90113d8465c047))
+* correct settlement date advice, rate wording and docs links ([77ed449](https://github.com/SkeLLLa/klopit/commit/77ed449ae1d80f7fb29cacec961fb2e76a8e6388))
+* harden backup validation and close old tabs on upgrade ([9d0e82f](https://github.com/SkeLLLa/klopit/commit/9d0e82ffbd00499a6861a5aa41159764a56d91ab))
+* hide the issuer check when withholding rows name several countries ([134692e](https://github.com/SkeLLLa/klopit/commit/134692e74613f41a5d480bc0067be8904f8501bb))
+* keep guide sources inside the screen on phones ([957d3eb](https://github.com/SkeLLLa/klopit/commit/957d3eb13c433097d4fa1031ff9bb5e7c919819a))
+* keep headings and answers in Markdown mirrors ([9eb2537](https://github.com/SkeLLLa/klopit/commit/9eb25371ecf55540f65da92660b1e69c16cfb5f0))
+* keep table rows and word spaces intact in Markdown mirrors ([c358150](https://github.com/SkeLLLa/klopit/commit/c358150f74bc5bd36d385e431f90e53a647e6429))
+* link internal pages with a trailing slash ([fed68b0](https://github.com/SkeLLLa/klopit/commit/fed68b02f861754f8b4104797026e0065f54c054))
+* match differing year-end rows and close last review findings ([0a03eea](https://github.com/SkeLLLa/klopit/commit/0a03eead57d12e3f70d75f599961542971cce834))
+* match structured data to visible text in three guides ([deffa89](https://github.com/SkeLLLa/klopit/commit/deffa89c93fc1806b023eb17a399f5f9969b662e))
+* refuse duplicate imports and report every row left out ([8cddaa1](https://github.com/SkeLLLa/klopit/commit/8cddaa118d01de796979706b1f62bdc60b416915))
+* reject a GLEIF jurisdiction that is not an ISO 3166 code ([2cb82c3](https://github.com/SkeLLLa/klopit/commit/2cb82c33bd30bd58a72145b4c1c7272553a92fb5))
+* report an issuer country accepted twice as saved once ([5b6ecc5](https://github.com/SkeLLLa/klopit/commit/5b6ecc517f793ce5ac3f40bb1e07af933081cd50))
+* restore backups from the settings page ([b3fd2f4](https://github.com/SkeLLLa/klopit/commit/b3fd2f4571fafe0d52943a39157ecc455f523607))
+* say on the home page which data stays on the device ([8f43c80](https://github.com/SkeLLLa/klopit/commit/8f43c808f7f0997015196f4a9af54a6eb3a27a53))
+* show the PIT-38 year that is due next ([1bf2f49](https://github.com/SkeLLLa/klopit/commit/1bf2f496562177970c5b77c42f16483a79594147))
+* show the text of the last line in the docs menu ([ae2ffd9](https://github.com/SkeLLLa/klopit/commit/ae2ffd97ecb93ce2a49554e94aba255d0ba1adce))
+* use the NBP name in the Ukrainian share image ([69f662c](https://github.com/SkeLLLa/klopit/commit/69f662c07b7b107f98b5e912f8e5820c81999ffa))
+
+### 📔 Docs
+
+* add a guide to FIFO across accounts and share transfers ([adc8238](https://github.com/SkeLLLa/klopit/commit/adc82389d28db5bd433cca73d2c6caa74579370a))
+* add a guide to RSU and ESPP cost in PIT-38 ([c1d03a3](https://github.com/SkeLLLa/klopit/commit/c1d03a3953fe7d87c2ea892824869fe870279605))
+* answer first in guides and FAQ, correct ESPP cost and form scope ([4af0ca2](https://github.com/SkeLLLa/klopit/commit/4af0ca2aab144ee5237d493793f5cfff677b92c6))
+* correct tax rules and defaults in the AI files ([42c5e8d](https://github.com/SkeLLLa/klopit/commit/42c5e8d60acd4ce77a9904b25da158daa15d9e7c))
+* correct tax texts, sources and wording after the legal review ([93433ef](https://github.com/SkeLLLa/klopit/commit/93433ef38f1d84a62b93d7de04fd0a9a8e0959b8))
+* describe calculation options, mergers, losses and notices ([08a4e49](https://github.com/SkeLLLa/klopit/commit/08a4e492c5ac0cf18074bd7b9cd2f32354215ee4))
+* name every condition for the issuer check ([1300c1d](https://github.com/SkeLLLa/klopit/commit/1300c1ddb8cfea1397aa6953a14b6eeb63c1635f))
+* replace the dead inlang badge with a Fink link badge ([d18d40e](https://github.com/SkeLLLa/klopit/commit/d18d40e89e435685f9afb940be085bdcb599e074))
+* rewrite tax guides for settlement dates, credit limits and corporate events ([d3701ba](https://github.com/SkeLLLa/klopit/commit/d3701ba0091e2023923d14ae27f4dbed83ccd8e0))
+* say what the NBP and GLEIF requests send ([0affb46](https://github.com/SkeLLLa/klopit/commit/0affb46fb762360da7c7ab3a617c5c4591447fdd))
+
+### 🧾 Other
+
+* recompile translations after the build in mise check ([889107d](https://github.com/SkeLLLa/klopit/commit/889107da737560f48f09bb6af2173f2db57c8064))
+
 ## [1.27.1](https://github.com/SkeLLLa/klopit/compare/v1.27.0...v1.27.1) (2026-12-29)
 
 ### 🛠 Fixes
