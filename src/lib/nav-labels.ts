@@ -13,6 +13,7 @@ export const navLabels: Record<string, () => string> = {
   nav_docs_ibi_espp: m.nav_docs_ibi_espp,
   nav_docs_ibi_rsu: m.nav_docs_ibi_rsu,
   nav_docs_ibkr_w8ben: m.nav_docs_ibkr_w8ben,
+  nav_docs_more: m.nav_docs_more,
   nav_docs_pit38: m.nav_docs_pit38,
   nav_docs_pitzg: m.nav_docs_pitzg,
   nav_docs_alternatives: m.nav_docs_alternatives,
