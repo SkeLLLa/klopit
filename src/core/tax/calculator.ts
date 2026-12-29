@@ -21,8 +21,6 @@ import {
   type PriorYearLoss,
   type TaxPeriod,
   type TaxSummary,
-  type Trade,
-  type TradeDateBasis,
   type TradeResult,
 } from '../types.js';
 import {
@@ -45,7 +43,6 @@ import {
 import { calculateCreditInterest } from './credit-interest.js';
 import { calculateDividends } from './dividends.js';
 import { type ApplyLossCarryForwardResult } from './loss-carry-forward.js';
-import { isInTaxPeriod } from './period.js';
 import { buildPitZg } from './pit-zg.js';
 import {
   buildPit38,
@@ -54,20 +51,20 @@ import {
 } from './pit38.js';
 import { roundToGrosz } from './rounding.js';
 import { resolveSettlementDate } from './settlement.js';
-
-/** What the calculation needs to know about a session for the year before. */
-export interface PreviousYearSession {
-  tradeDateBasis: TradeDateBasis;
-  calculated: boolean;
-  /** Its trades; used only when the two sessions use different date bases. */
-  trades: readonly Trade[];
-}
+import {
+  findMissingPreviousDecember,
+  findYearEndProblems,
+  type PreviousYearSession,
+} from './year-end.js';
 
 export interface CalculateTaxesArgs {
   trades: EnrichedTrade[];
   dividends: EnrichedRawDividend[];
   transactionFees?: EnrichedTransactionFee[] | undefined;
-  /** Costs of any year (poz. 23); only those of the tax period are used. */
+  /**
+   * Costs of securities sold in the tax period (poz. 23), whenever paid; those
+   * paid after it are left out.
+   */
   otherCosts?: EnrichedOtherCost[] | undefined;
   creditInterests?: EnrichedCreditInterest[] | undefined;
   withholdingTaxes: EnrichedWithholdingTax[];
@@ -140,6 +137,13 @@ export function calculateTaxes(args: CalculateTaxesArgs): TaxCalculationResult {
   } = args;
 
   const countryMap = args.symbolCountryMap ?? new Map<string, string>();
+  const yearEndArgs = {
+    trades,
+    year: taxPeriod.year,
+    options,
+    previousYearSessions: args.previousYearSessions ?? [],
+  };
+  const yearEnd = findYearEndProblems(yearEndArgs);
 
   const carryInWarnings: CarryInWarning[] = [];
   const notices: CalculationNotice[] = [];
@@ -154,9 +158,16 @@ export function calculateTaxes(args: CalculateTaxesArgs): TaxCalculationResult {
     taxPeriod,
     symbolCountryMap: countryMap,
     onWarning: (warning) => carryInWarnings.push(warning),
-    onNotice,
+    // A contradicted answer is reported with both answers offered, so the notice
+    // about following it would only repeat the rows.
+    onNotice: (notice) => {
+      const repeated =
+        notice.code === 'boundary-sales-excluded' ||
+        notice.code === 'boundary-sales-counted';
+      if (!repeated || !hasContradiction(yearEnd.notices)) onNotice(notice);
+    },
     onFlatRateIncome: (income) => flatRateIncome.push(income),
-    boundarySales: resolveBoundarySales(args),
+    boundarySales: yearEnd.boundarySales,
     borrowFees:
       options?.shortBorrowFees === 'deduct'
         ? transactionFees.filter(isBorrowFee)
@@ -221,8 +232,8 @@ export function calculateTaxes(args: CalculateTaxesArgs): TaxCalculationResult {
       dividends: dividendResults,
       conflicts: args.isinCountryConflicts,
     }),
-    findBasisSwitchGap(args),
-    findMissingPreviousDecember(args),
+    ...yearEnd.notices,
+    findMissingPreviousDecember(yearEndArgs),
   ]) {
     if (notice) onNotice(notice);
   }
@@ -292,23 +303,12 @@ function isBorrowFee(fee: EnrichedTransactionFee): boolean {
   return fee.description === 'Borrow Fee';
 }
 
-/**
- * Whether sales of the year before that settle in the tax period are counted.
- * The user's answer wins. Without one there is nothing to ask when that year
- * was calculated on the settlement date too: its result leaves these sales
- * out.
- */
-function resolveBoundarySales(
-  args: Pick<CalculateTaxesArgs, 'options' | 'previousYearSessions'>,
-): CalculationOptions['boundarySales'] {
-  const { options, previousYearSessions = [] } = args;
-  if (options?.boundarySales) return options.boundarySales;
-  const leftOutThere =
-    previousYearSessions.length > 0 &&
-    previousYearSessions.every(
-      (s) => s.calculated && s.tradeDateBasis === 'settlement',
-    );
-  return leftOutThere ? 'this-year' : undefined;
+/** Whether the user's answer contradicts the session for the year before. */
+function hasContradiction(notices: readonly CalculationNotice[]): boolean {
+  return notices.some(
+    ({ code }) =>
+      code === 'basis-switch-gap' || code === 'boundary-sales-doubled',
+  );
 }
 
 /**
@@ -350,9 +350,13 @@ function capAddBack(args: {
 }
 
 /**
- * Other costs of the tax period (interest: art. 23 ust. 1 pkt 38b updof; fees:
- * KIS 716620). They are costs of income from sales, so in a year without a sale
- * they are left out with a notice instead of creating a loss.
+ * Other costs of the securities sold in the tax period (interest: art. 23 ust.
+ * 1 pkt 38b updof; fees: KIS 716620). By that ruling a fee for instruments not
+ * sold yet becomes a cost only once they are sold. Entering a cost in a session
+ * states that it belongs to the sales of that year, so it counts there even if
+ * it was paid in an earlier year, at the rate of its own payment date (art. 11a
+ * ust. 2). Not counted, each with a notice: a cost paid after the year, and any
+ * cost in a year without a sale, where it would only create a loss.
  */
 function deductibleOtherCosts(args: {
   otherCosts: readonly EnrichedOtherCost[];
@@ -360,24 +364,30 @@ function deductibleOtherCosts(args: {
   taxPeriod: TaxPeriod;
   onNotice: (notice: CalculationNotice) => void;
 }): EnrichedOtherCost[] {
-  const rows = args.otherCosts.filter((cost) =>
-    isInTaxPeriod({ date: cost.date, taxPeriod: args.taxPeriod }),
-  );
-  if (rows.length === 0 || args.trades.some((t) => t.type === 'sell')) {
-    return rows;
-  }
-  args.onNotice(
-    buildNotice({
-      code: 'other-costs-without-sales',
-      severity: 'info',
-      details: rows.map((cost) => ({
-        date: cost.date,
-        amount: cost.amount,
-        currency: cost.currency,
-        amountPln: cost.amount * cost.exchangeRate,
-      })),
-    }),
-  );
+  const isLate = (cost: EnrichedOtherCost) =>
+    cost.date.getFullYear() > args.taxPeriod.year;
+  const rows = args.otherCosts.filter((cost) => !isLate(cost));
+  const leaveOut = (
+    code: 'other-costs-after-year' | 'other-costs-without-sales',
+    costs: readonly EnrichedOtherCost[],
+  ) => {
+    if (costs.length === 0) return;
+    args.onNotice(
+      buildNotice({
+        code,
+        severity: 'info',
+        details: costs.map((cost) => ({
+          date: cost.date,
+          amount: cost.amount,
+          currency: cost.currency,
+          amountPln: cost.amount * cost.exchangeRate,
+        })),
+      }),
+    );
+  };
+  leaveOut('other-costs-after-year', args.otherCosts.filter(isLate));
+  if (args.trades.some((t) => t.type === 'sell')) return rows;
+  leaveOut('other-costs-without-sales', rows);
   return [];
 }
 
@@ -419,90 +429,6 @@ function findCountryConflicts(args: {
   return details.length > 0
     ? buildNotice({ code: 'country-conflict', severity: 'draft', details })
     : undefined;
-}
-
-/** A sale, or a buy that the broker marked as closing a short. */
-function isDisposal(trade: Trade): boolean {
-  return trade.type === 'sell'
-    ? trade.positionEffect !== 'open'
-    : trade.positionEffect === 'close' || trade.positionEffect === 'close-open';
-}
-
-/** Tells the rows of one sale apart when two sessions imported its statement. */
-function saleKey(trade: Trade): string {
-  return [
-    trade.symbol,
-    trade.type,
-    trade.datetime.getTime(),
-    trade.quantity,
-    trade.proceeds,
-  ].join('|');
-}
-
-/**
- * Sales that no return contains: made in the year before, settled in the tax
- * period, while that year is calculated by settlement date and this one by
- * trade date. Using one basis for both years closes the gap.
- */
-function findBasisSwitchGap(
-  args: Pick<
-    CalculateTaxesArgs,
-    'options' | 'previousYearSessions' | 'taxPeriod' | 'trades'
-  >,
-): CalculationNotice | undefined {
-  if (!args.options || args.options.tradeDateBasis === 'settlement') {
-    return undefined;
-  }
-  const settled = (args.previousYearSessions ?? []).filter(
-    (s) => s.tradeDateBasis === 'settlement',
-  );
-  if (settled.length === 0) return undefined;
-
-  const { year } = args.taxPeriod;
-  const isInGap = (trade: Trade): boolean =>
-    isDisposal(trade) &&
-    trade.datetime.getFullYear() === year - 1 &&
-    resolveSettlementDate({ trade }).date.getFullYear() === year;
-  // Both sessions may hold the statement of the year before.
-  const dropped = settled.flatMap((s) => s.trades.filter(isInGap));
-  const known = new Set(dropped.map(saleKey));
-  const details = [
-    ...dropped,
-    ...args.trades.filter(
-      (trade) => isInGap(trade) && !known.has(saleKey(trade)),
-    ),
-  ].map((trade) => ({
-    symbol: trade.symbol,
-    isin: trade.isin,
-    account: trade.account,
-    date: trade.datetime,
-    taxDate: resolveSettlementDate({ trade }).date,
-    quantity: trade.quantity,
-    amount: trade.proceeds,
-    currency: trade.currency,
-  }));
-  return details.length > 0
-    ? buildNotice({ code: 'basis-switch-gap', severity: 'draft', details })
-    : undefined;
-}
-
-/**
- * By settlement date, sales of the last days of December belong to the next
- * year, but the statement of that year does not list them. Without any trade
- * from that December the older statement is probably not imported.
- */
-function findMissingPreviousDecember(
-  args: Pick<CalculateTaxesArgs, 'options' | 'taxPeriod' | 'trades'>,
-): CalculationNotice | undefined {
-  if (args.options?.tradeDateBasis !== 'settlement') return undefined;
-  const hasDecember = args.trades.some(
-    ({ datetime }) =>
-      datetime.getFullYear() === args.taxPeriod.year - 1 &&
-      datetime.getMonth() === 11,
-  );
-  return hasDecember
-    ? undefined
-    : { code: 'check-previous-december', severity: 'info', count: 1 };
 }
 
 /** Skipped rows the parser recognised that may still be income. */

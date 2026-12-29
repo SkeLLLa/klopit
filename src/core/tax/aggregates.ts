@@ -240,6 +240,20 @@ export function sectionGForeignFlatTax(args: {
   };
 }
 
+/**
+ * Poz. 46: 19% tax on dividends from Poland that the payer did not withhold
+ * (art. 45 ust. 3b with art. 30a ust. 1 pkt 4 updof), in full PLN (art. 63 § 1
+ * OP; § 1a covers only art. 30a ust. 1 pkt 1-3).
+ */
+export function sectionGDomesticFlatTax(args: {
+  rows: readonly DividendResult[];
+}): number {
+  const taxPln = args.rows
+    .filter((row) => row.isDomestic)
+    .reduce((sum, row) => sum + row.taxToPayPln, 0);
+  return roundToFullPln({ amount: roundToGrosz({ amount: taxPln }) });
+}
+
 /** Payment summary amount, kept in grosze. PIT-38(18) poz 51/52. */
 export function paymentSummaryAmount(args: { amountPln: number }): number {
   return Math.round((Math.max(args.amountPln, 0) + Number.EPSILON) * 100) / 100;

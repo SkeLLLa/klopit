@@ -28,13 +28,13 @@
   } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { isStoredResultStale } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { sessionState } from '#lib/state/session.svelte.js';
   import { formatAccount } from '#lib/utils/account.js';
   import { formatDate } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
-  import { isSessionStale } from '#lib/utils/stale.js';
   import {
     describeCalculationError,
     DOCS,
@@ -147,12 +147,11 @@
   }
 
   // --- Stale detection ---
-  const resultState = $derived({
-    calculatedAt: session?.calculatedAt,
-    dataUpdatedAt: session?.dataUpdatedAt,
-    summary: taxSummary,
-  });
-  const stale = $derived(isSessionStale(resultState));
+  const staleQuery = useLiveQuery(
+    () => (sessionId ? isStoredResultStale({ sessionId }) : undefined),
+    { deps: () => sessionId },
+  );
+  const stale = $derived(staleQuery.current === true);
   let recalculating = $state(false);
   let recalcError: string | null = $state(null);
 

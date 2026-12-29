@@ -139,7 +139,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         items: [
           'Already declared last year: the sales are left out of this year’s result and listed. The shares sold are still used up in FIFO.',
           'Count them this year: they are included now. If last year’s return also contains them, that return has to be corrected.',
-          'The opposite gap also exists: with the settlement date last year and the trade date this year, a sale can fall into neither year. kloPIT compares the two sessions and warns you. Use the same date in both.',
+          'The opposite gap also exists: with the settlement date last year and the trade date this year, a sale can fall into neither year. kloPIT compares the two sessions and lets you choose the year in which it counts.',
         ],
       },
       'correcting': {
@@ -185,14 +185,15 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         rows: [
           [
             'USD',
-            'T+2 before 28 May 2024, T+1 from that day',
+            'T+3 before 5 September 2017, T+2 before 28 May 2024, T+1 from that day',
             'Weekends, US settlement holidays',
           ],
           [
             'EUR, PLN, CZK, DKK, HUF, RON, SEK',
-            'T+2 before 11 October 2027, T+1 from that day',
+            'T+3 before 6 October 2014, T+2 before 11 October 2027, T+1 from that day',
             'Weekends, closing days of the euro payment system (TARGET)',
           ],
+          ['CAD', 'T+2 before 27 May 2024, T+1 from that day', 'Weekends only'],
           ['Other currencies', 'T+2', 'Weekends only'],
         ],
       },
@@ -222,7 +223,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
       },
       {
         q: 'What if my broker does not show a settlement date?',
-        a: 'kloPIT estimates it from the trade currency: T+1 for US dollars since 28 May 2024, and T+2 for most other currencies. You can enter the exact date on the trade.',
+        a: 'kloPIT estimates it from the trade currency: T+1 for US dollars since 28 May 2024 and Canadian dollars since 27 May 2024, and T+2 for most other currencies. You can enter the exact date on the trade.',
       },
     ],
   },
@@ -291,7 +292,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         items: [
           'Wykazane w zeszłym roku: sprzedaże nie wchodzą do tegorocznego wyniku i są wymienione na liście. Sprzedane akcje nadal są zużywane w FIFO.',
           'Licz w tym roku: sprzedaże wchodzą do tegorocznego wyniku. Jeśli są też w zeszłorocznym zeznaniu, trzeba je skorygować.',
-          'Istnieje też luka odwrotna: przy dacie rozrachunku w zeszłym roku i dacie transakcji w tym roku sprzedaż może nie trafić do żadnego z nich. kloPIT porównuje obie sesje i ostrzega. Użyj tej samej daty w obu.',
+          'Istnieje też luka odwrotna: przy dacie rozrachunku w zeszłym roku i dacie transakcji w tym roku sprzedaż może nie trafić do żadnego z nich. kloPIT porównuje obie sesje i pozwala wybrać rok, w którym sprzedaż się liczy.',
         ],
       },
       'correcting': {
@@ -337,14 +338,15 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         rows: [
           [
             'USD',
-            'T+2 przed 28 maja 2024, od tego dnia T+1',
+            'T+3 przed 5 września 2017, T+2 przed 28 maja 2024, od tego dnia T+1',
             'Weekendy, dni bez rozliczeń w USA',
           ],
           [
             'EUR, PLN, CZK, DKK, HUF, RON, SEK',
-            'T+2 przed 11 października 2027, od tego dnia T+1',
+            'T+3 przed 6 października 2014, T+2 przed 11 października 2027, od tego dnia T+1',
             'Weekendy, dni zamknięcia systemu płatności euro (TARGET)',
           ],
+          ['CAD', 'T+2 przed 27 maja 2024, od tego dnia T+1', 'Tylko weekendy'],
           ['Inne waluty', 'T+2', 'Tylko weekendy'],
         ],
       },
@@ -379,7 +381,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
       },
       {
         q: 'Co zrobić, jeśli broker nie podaje daty rozrachunku?',
-        a: 'kloPIT szacuje ją na podstawie waluty transakcji: T+1 dla dolara amerykańskiego od 28 maja 2024 i T+2 dla większości innych walut. Dokładną datę możesz wpisać przy transakcji.',
+        a: 'kloPIT szacuje ją na podstawie waluty transakcji: T+1 dla dolara amerykańskiego od 28 maja 2024 i kanadyjskiego od 27 maja 2024, a T+2 dla większości innych walut. Dokładną datę możesz wpisać przy transakcji.',
       },
     ],
   },
@@ -448,7 +450,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         items: [
           'Уже задекларовано торік: продажі не входять до цьогорічного результату і показані списком. Продані акції все одно списуються за FIFO.',
           'Врахувати цього року: продажі входять до цьогорічного результату. Якщо вони є і в торішній декларації, її треба виправити.',
-          'Є і протилежна прогалина: якщо торік діяла дата розрахунку, а цього року дата угоди, продаж може не потрапити до жодного року. kloPIT порівнює обидві сесії та попереджає. Використовуйте однакову дату в обох.',
+          'Є і протилежна прогалина: якщо торік діяла дата розрахунку, а цього року дата угоди, продаж може не потрапити до жодного року. kloPIT порівнює обидві сесії та дає змогу обрати рік, у якому враховано продаж.',
         ],
       },
       'correcting': {
@@ -494,14 +496,15 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
         rows: [
           [
             'USD',
-            'T+2 до 28 травня 2024, від цього дня T+1',
+            'T+3 до 5 вересня 2017, T+2 до 28 травня 2024, від цього дня T+1',
             'Вихідні, дні без розрахунків у США',
           ],
           [
             'EUR, PLN, CZK, DKK, HUF, RON, SEK',
-            'T+2 до 11 жовтня 2027, від цього дня T+1',
+            'T+3 до 6 жовтня 2014, T+2 до 11 жовтня 2027, від цього дня T+1',
             'Вихідні, дні закриття платіжної системи євро (TARGET)',
           ],
+          ['CAD', 'T+2 до 27 травня 2024, від цього дня T+1', 'Лише вихідні'],
           ['Інші валюти', 'T+2', 'Лише вихідні'],
         ],
       },
@@ -531,7 +534,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
       },
       {
         q: 'Що робити, якщо брокер не вказує дату розрахунку?',
-        a: 'kloPIT оцінює її за валютою угоди: T+1 для долара США з 28 травня 2024 і T+2 для більшості інших валют. Точну дату можна ввести в угоді.',
+        a: 'kloPIT оцінює її за валютою угоди: T+1 для долара США з 28 травня 2024 і канадського долара з 27 травня 2024, а T+2 для більшості інших валют. Точну дату можна ввести в угоді.',
       },
     ],
   },

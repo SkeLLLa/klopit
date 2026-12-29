@@ -6,13 +6,14 @@ import type {
 } from '../types.js';
 
 /**
- * An open question about a lot's cost or acquisition date. It becomes a draft
- * notice only when a result of the tax year uses the lot.
+ * An open question about a lot's cost or acquisition date. It becomes a notice
+ * only when a result of the tax year uses the lot.
  */
 export interface LotFinding {
   code:
     | 'merger-unclassified'
     | 'merger-value-missing'
+    | 'merger-neutral-repeated'
     | 'split-ratio-invalid'
     | 'carry-in-date-conflict';
   /** Shared by all lots one finding touches, so it is counted once. */
@@ -38,6 +39,8 @@ export interface FifoLot {
    * (ms): those transfers cannot draw from it. Kept through splits.
    */
   protectedUntil?: number | undefined;
+  /** The shares came from a merger (art. 24 ust. 8db pkt 1 updof). */
+  fromMerger?: boolean | undefined;
   /** The imported buy behind this lot; absent for carry-ins. */
   buy?: EnrichedTrade | undefined;
   findings?: readonly LotFinding[] | undefined;
@@ -187,6 +190,7 @@ export function applyMerger(args: {
         quantity: lot.quantity * conversionRatio,
         costPerSharePln: valuePln / totalNewQty,
         commissionPerSharePln: 0,
+        fromMerger: true,
         rateUnavailable: !(args.cashExchangeRate > 0),
         ...(args.mergedAt ? { acquiredAt: args.mergedAt } : {}),
       })),
@@ -209,6 +213,7 @@ export function applyMerger(args: {
       costPerSharePln:
         (costOf(lot) * (1 - cashFraction)) / (lot.quantity * conversionRatio),
       commissionPerSharePln: 0,
+      fromMerger: true,
       rateUnavailable: lot.rateUnavailable ?? false,
       ...(lot.costMissing ? { costMissing: true } : {}),
       ...(lot.acquiredAt ? { acquiredAt: lot.acquiredAt } : {}),

@@ -135,6 +135,49 @@ void describe('importFile', () => {
     assert.equal(await db.trades.count(), 1);
   });
 
+  void it('compares rows when an older record has no hash', async () => {
+    const session = await createSession({ year: 2026 });
+    // Two equal fills in one file are two trades.
+    const text = csv(TRADES_HEADER, BUY, BUY, SELL);
+    await importText({ sessionId: session.id, text });
+    assert.equal(await db.trades.count(), 3);
+    await db.sessions.update(session.id, {
+      files: [
+        { name: 'old.csv', broker: 'ibkr', size: 1, importedAt: new Date() },
+      ],
+    });
+
+    await assert.rejects(
+      importText({ sessionId: session.id, text: `${text}\n` }),
+      refusal('duplicate-rows'),
+    );
+    const [refused] = await importFilesFromUi({
+      sessionId: session.id,
+      brokerId: 'ibkr',
+      files: [new File([text], 'again.csv')],
+    });
+    assert.match(refused.message, /^again\.csv was not imported: all its/);
+    assert.equal(await db.trades.count(), 3);
+
+    // A third equal fill is not in the session yet.
+    await importText({
+      sessionId: session.id,
+      text: csv(TRADES_HEADER, BUY, BUY, BUY),
+    });
+    assert.equal(await db.trades.count(), 6);
+  });
+
+  void it('does not compare rows when every record has a hash', async () => {
+    const session = await createSession({ year: 2026 });
+    await importText({
+      sessionId: session.id,
+      text: csv(TRADES_HEADER, BUY, SELL),
+    });
+    // Another export, for example of a second account with an equal fill.
+    await importText({ sessionId: session.id, text: csv(TRADES_HEADER, BUY) });
+    assert.equal(await db.trades.count(), 3);
+  });
+
   void it('imports the same file once when two imports race', async () => {
     const session = await createSession({ year: 2026 });
     const text = csv(TRADES_HEADER, BUY);

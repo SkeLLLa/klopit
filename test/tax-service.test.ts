@@ -18,7 +18,14 @@ const [
   { db },
   { calculateSessionTaxes },
   { clearRateCache },
-  { createSession, deleteSession, InputsChangedError, updateSession },
+  {
+    assignBoundarySales,
+    createSession,
+    deleteSession,
+    InputsChangedError,
+    isStoredResultStale,
+    updateSession,
+  },
   { loggerState },
 ] = await Promise.all([
   import('../src/lib/db.js'),
@@ -511,6 +518,9 @@ async function noticesOf(sessionId: string): Promise<CalculationNotice[]> {
 async function codesOf(sessionId: string): Promise<NoticeCode[]> {
   return (await noticesOf(sessionId)).map((n) => n.code);
 }
+
+const findNotice = async (id: string, code: NoticeCode) =>
+  (await noticesOf(id)).find((n) => n.code === code);
 
 function saleOf(args: {
   sessionId: string;
@@ -1127,12 +1137,144 @@ void describe('tax service: sales that settle in the next year', () => {
     assert.ok((await codesOf(id)).includes('boundary-sales-undecided'));
   });
 
-  void it('follows a stored answer whatever the year before used', async () => {
-    await summaryOf(await seed(2026));
+  void it('follows a stored answer that the year before confirms', async () => {
+    await summaryOf(await seed(2026, { tradeDateBasis: 'trade' }));
     const id = await seed(2027, { boundarySales: 'previous-year' });
-    const summary = await summaryOf(id);
-    assert.equal(summary.pit38[22], 0);
-    assert.ok((await codesOf(id)).includes('boundary-sales-excluded'));
+    assert.equal((await summaryOf(id)).pit38[22], 0);
+    const codes = await codesOf(id);
+    assert.ok(codes.includes('boundary-sales-excluded'));
+    assert.ok(!codes.includes('basis-switch-gap'));
+  });
+
+  void it('disputes an answer that the year before contradicts', async () => {
+    const before = await seed(2026);
+    const id = await seed(2027, { boundarySales: 'previous-year' });
+    // Without a calculated result there is nothing to compare the answer with.
+    await summaryOf(id);
+    assert.equal(await findNotice(id, 'basis-switch-gap'), undefined);
+
+    await summaryOf(before);
+    assert.equal(await isStoredResultStale({ sessionId: id }), true);
+    await summaryOf(id);
+    const gap = await findNotice(id, 'basis-switch-gap');
+    assert.deepEqual([gap?.severity, gap?.count], ['draft', 1]);
+    assert.deepEqual(gap?.details?.[0]?.date, SOLD);
+    assert.equal(await findNotice(id, 'boundary-sales-excluded'), undefined);
+  });
+
+  void describe('any pair of options counts a sale once or stays a draft', () => {
+    const bases = ['settlement', 'trade', 'settlement-rate-only'] as const;
+    const answers = [undefined, 'previous-year', 'this-year'] as const;
+    const problems = new Set<NoticeCode>([
+      'basis-switch-gap',
+      'boundary-sales-doubled',
+      'boundary-sales-undecided',
+    ]);
+
+    /** Which of the two years counts the sale, and what is still open. */
+    const calculateBoth = async (first: string, second: string) => {
+      const counted = [
+        (await summaryOf(first)).pit38[22] > 0,
+        (await summaryOf(second)).pit38[22] > 0,
+      ];
+      const codes = await codesOf(second);
+      return { counted, open: codes.filter((code) => problems.has(code)) };
+    };
+
+    const pairs = bases.flatMap((before) =>
+      bases.flatMap((basis) =>
+        answers.map((answer) => ({ before, basis, answer })),
+      ),
+    );
+    for (const { before, basis, answer } of pairs) {
+      void it(`${before}, ${basis}, answer ${String(answer)}`, async () => {
+        const first = await seed(2026, { tradeDateBasis: before });
+        const second = await seed(2027, {
+          tradeDateBasis: basis,
+          boundarySales: answer,
+        });
+        const { counted, open } = await calculateBoth(first, second);
+        const once = counted[0] !== counted[1];
+        assert.equal(open.length, once ? 0 : 1);
+
+        // Either resolution counts the sale in exactly the year it names.
+        await assignBoundarySales({ sessionId: second, answer: 'this-year' });
+        assert.deepEqual(await calculateBoth(first, second), {
+          counted: [false, true],
+          open: [],
+        });
+        await assignBoundarySales({
+          sessionId: second,
+          answer: 'previous-year',
+        });
+        assert.deepEqual(await calculateBoth(first, second), {
+          counted: [true, false],
+          open: [],
+        });
+      });
+    }
+  });
+
+  void it('goes stale with what it used from the year before', async () => {
+    const before = await seed(2026);
+    const id = await seed(2027);
+    const isStale = () => isStoredResultStale({ sessionId: id });
+    const expectStaleAfter = async (change: () => Promise<unknown>) => {
+      await summaryOf(id);
+      assert.equal(await isStale(), false);
+      await change();
+      assert.equal(await isStale(), true);
+    };
+    await expectStaleAfter(() => summaryOf(before));
+    await expectStaleAfter(() =>
+      updateSession({ id: before, changes: { tradeDateBasis: 'trade' } }),
+    );
+    await expectStaleAfter(() =>
+      updateSession({ id: before, changes: { tradeDateBasis: 'settlement' } }),
+    );
+    await expectStaleAfter(() =>
+      db.trades.where('sessionId').equals(before).modify({ quantity: 5 }),
+    );
+    await expectStaleAfter(() => deleteSession({ id: before }));
+
+    // Changes that cannot affect the result.
+    const other = await seed(2026);
+    await summaryOf(id);
+    await updateSession({ id: other, changes: { shortBorrowFees: 'exclude' } });
+    await db.trades.add(
+      saleOf({ sessionId: other, datetime: new Date(2026, 5, 1) }),
+    );
+    assert.equal(await isStale(), false);
+  });
+
+  void it('lists sales that only the session for the year before has', async () => {
+    const before = await seed(2026);
+    const { id } = await createSession({ year: 2027 });
+    await summaryOf(id);
+    const missing = await findNotice(id, 'boundary-sales-missing');
+    assert.deepEqual([missing?.severity, missing?.count], ['draft', 1]);
+    assert.deepEqual(missing?.details?.[0]?.date, SOLD);
+    assert.equal(await findNotice(id, 'check-previous-december'), undefined);
+
+    // By trade date the earlier session counts it itself.
+    await updateSession({ id: before, changes: { tradeDateBasis: 'trade' } });
+    await summaryOf(id);
+    assert.equal(await findNotice(id, 'boundary-sales-missing'), undefined);
+
+    await updateSession({
+      id: before,
+      changes: { tradeDateBasis: 'settlement' },
+    });
+    await db.trades.add(saleOf({ sessionId: id, datetime: SOLD }));
+    await summaryOf(id);
+    assert.equal(await findNotice(id, 'boundary-sales-missing'), undefined);
+
+    await deleteSession({ id: before });
+    await db.trades.clear();
+    await summaryOf(id);
+    assert.equal(await findNotice(id, 'boundary-sales-missing'), undefined);
+    const check = await findNotice(id, 'check-previous-december');
+    assert.equal(check?.severity, 'info');
   });
 
   void it('reports a sale that a change of basis drops from both years', async () => {
@@ -1260,22 +1402,29 @@ void describe('tax service: rows the calculation adds', () => {
 
   beforeEach(() => {
     useToday(TODAY);
-    useNbp(TODAY, { '2026-03-12': 4.0, '2026-04-30': 4.2, '2026-06-30': 5.0 });
+    useNbp(TODAY, {
+      '2025-04-30': 3.8,
+      '2026-03-12': 4.0,
+      '2026-04-30': 4.2,
+      '2026-06-30': 5.0,
+    });
   });
   afterEach(resetAll);
 
-  void it('converts other costs of the tax year only', async () => {
+  void it('converts other costs at the rate of their payment date', async () => {
     const id = await seedSale({ year: 2026, datetime: new Date(2026, 2, 12) });
     const cost = { sessionId: id, currency: 'USD', amount: 10 } as const;
     await db.otherCosts.bulkAdd([
       { ...cost, kind: 'market-data', date: new Date(2026, 4, 1) },
       { ...cost, kind: 'account-fee', date: new Date(2025, 4, 1) },
+      { ...cost, kind: 'account-fee', date: new Date(2027, 0, 4) },
     ]);
     await calculateSessionTaxes({ sessionId: id });
     const summary = await db.taxSummaries.get(id);
-    // 100 + USD 10 at the rate of 30 April (4.20).
-    assert.equal(summary?.pit38[23], 142);
-    assert.equal(summary.totalCostPln, 142);
+    // 100 + USD 10 x 4.20 (30 April 2026) + USD 10 x 3.80 (30 April 2025). The
+    // cost paid in 2027 is left out.
+    assert.equal(summary?.pit38[23], 180);
+    assert.equal(summary.totalCostPln, 180);
     assert.equal(summary.missingRateCount, 0);
   });
 

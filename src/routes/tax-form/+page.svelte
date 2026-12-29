@@ -13,6 +13,7 @@
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { isStoredResultStale } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { createLogger } from '#lib/state/logger.svelte.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
@@ -42,8 +43,6 @@
   import SectionF from './SectionF.svelte';
   import SectionG from './SectionG.svelte';
   import SectionH from './SectionH.svelte';
-
-  import { isSessionStale } from '#lib/utils/stale.js';
 
   pageTitle.set(m.page_tax_form());
 
@@ -86,14 +85,16 @@
   const mergedShortCount = $derived(taxSummary?.mergedShortCount ?? 0);
   const incomplete = $derived(isTaxFormIncomplete(taxSummary));
   const hasCounts = $derived(hasIncompleteCounts(taxSummary));
-  const resultState = $derived({
-    calculatedAt: session?.calculatedAt,
-    dataUpdatedAt: session?.dataUpdatedAt,
-    summary: taxSummary,
-  });
-  const stale = $derived(isSessionStale(resultState));
+  const staleQuery = useLiveQuery(
+    () => (sessionId ? isStoredResultStale({ sessionId }) : undefined),
+    { deps: () => sessionId },
+  );
+  const stale = $derived(staleQuery.current === true);
   // Stale or incomplete results must not be filed: disable copying PIT-38 values.
-  setCopyBlock(() => copyBlockReason({ stale, incomplete }));
+  setCopyBlock(() =>
+    // Not known yet counts as stale.
+    copyBlockReason({ stale: staleQuery.current !== false, incomplete }),
+  );
 
   const formYear = $derived(session?.year ?? new Date().getFullYear());
   setFormYear(() => formYear);

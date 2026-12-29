@@ -72,6 +72,8 @@ function importErrorText(args: { err: unknown; fileName: string }): string {
     switch (err.code) {
       case 'duplicate-file':
         return m.importcheck_duplicate_file({ fileName });
+      case 'duplicate-rows':
+        return m.importcheck_duplicate_rows({ fileName });
       case 'no-rows':
         return m.importcheck_no_rows({ fileName });
       case 'session-missing':

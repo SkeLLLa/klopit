@@ -235,6 +235,11 @@ export interface TaxSummaryRecord {
   options?: CalculationOptions | undefined;
   /** Findings of the calculation. Absent on older summaries. */
   notices?: CalculationNotice[] | undefined;
+  /**
+   * What the calculation read from the sessions for the year before (see
+   * `previousYearFingerprint`). The result is stale when it differs from now.
+   */
+  previousYear?: string | undefined;
 }
 
 export interface NbpRateRecord {

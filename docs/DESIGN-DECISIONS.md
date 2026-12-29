@@ -267,6 +267,7 @@ A **session** is a discrete workspace for one tax year.
 
 - Source tables (trades, dividends, withholding, fees, credit interest, carry-ins, corporate actions incl. transfers, country overrides, prior losses, other costs) have Dexie hooks (`installStaleHooks`). Any create, update or delete bumps the owning session's `dataUpdatedAt`. Derived tables are not hooked, so writing results never marks a session stale.
 - `calculatedAt` is set when results are stored. A session is **stale** when `dataUpdatedAt > calculatedAt` (`isSessionStale`). The Data, Dashboard and Tax form pages then show a stale banner with a recalculate button, and copying PIT-38 values is disabled until a recalculation succeeds.
+- A result also depends on the sessions for the year before (date basis, whether they are calculated, year-end sales). `previousYearFingerprint` turns these facts into a text that is stored with the summary; `isStoredResultStale` compares it with the current one. Marking the next year's session from every write was rejected: each writer would have to remember it, and a deleted session leaves nothing to hook into.
 - Recalculation (`calculateSessionTaxes`) re-reads the source tables and replaces the session's result rows and summary in one transaction, after checking that the inputs did not change meanwhile (see [Commit Check](#design-decision-commit-check-before-storing-a-result)). Results are never patched in place.
 - The tax form calculates automatically only when a session has data but no results yet; after that, staleness is shown, not silently recomputed.
 - Upgrades and backup imports that change results keep `calculatedAt` and bump `dataUpdatedAt` instead of clearing `calculatedAt`: with `calculatedAt` missing `isSessionStale` is false and old numbers would show as current. Older upgrades (v12-v14) cleared the derived tables and reset sessions to `draft`; this stays allowed for derived tables only, never for input tables (see CONTRIBUTING, "Database Schema Upgrades").
@@ -674,7 +675,7 @@ New sessions use the settlement date for both. `trade` stays available in every 
 
 - **Dates are estimated** from the trade currency when the statement has none (`src/core/tax/settlement.ts`): cycles by date and holidays as pure functions. A market database was rejected: the issuer's country does not identify the venue, and the data would go stale. Estimates are marked, and one near a year end raises a notice.
 - **FIFO keeps the execution order.** Only rate and year use the tax date.
-- **Year-end sales need care.** Last year's sales that settled this year are counted without a question only when last year's session shows that they were left out there. Otherwise the app asks, because counting twice overpays and dropping hides income.
+- **Year-end sales need care.** Last year's sales that settled this year are counted without a question only when last year's session shows that they were left out there. Otherwise the app asks, because counting twice overpays and dropping hides income. An answer does not win over a calculated session: a contradiction is a draft notice that offers both years and changes both sessions together (`src/core/tax/year-end.ts`, `assignBoundarySales`).
 
 ---
 
@@ -705,6 +706,7 @@ A fee is matched by the borrowing period, from the settlement of the opening sal
 - `taxable` follows [art. 24 ust. 5 pkt 6 and 7a and art. 22 ust. 1ga](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24): the excess over cost is income from participation in profits, taxed in section G. It is not a sale, so it creates no loss and losses cannot reduce it.
 - This is our reading of the statute. We found no ruling on a merger of two US companies. There is deliberately no "neutral by economic continuity" option, because we found no authority for it.
 - Each old lot becomes its own new lot. Merging them into one lost the separate costs that FIFO needs.
+- A neutral merger of shares from an earlier merger only warns (ust. 8db pkt 1). The app cannot tell such a merger from a 1:1 replacement within one issuer, which is neutral again.
 - Merger types without a sample statement are not parsed. They are reported, and the user enters them.
 
 ---
@@ -733,11 +735,11 @@ A fee is matched by the borrowing period, from the settlement of the opening sal
 
 ---
 
-## Design Decision: Refuse Identical Files, Do Not Compare Rows
+## Design Decision: Refuse Identical Files, Do Not Compare Single Rows
 
 **Problem:** importing the same file twice doubled the income.
 
-**Decision:** the SHA-256 of each imported file is stored with the session, and an identical file is refused. Rows are not compared: two equal fills on one day are normal, so removing "duplicates" could delete real trades. Overlapping statements therefore still duplicate rows, which the docs state. Hash, rows, file record and warnings are written in one transaction; the hash is computed before it starts.
+**Decision:** the SHA-256 of each imported file is stored with the session, and an identical file is refused. Rows are not compared: two equal fills on one day are normal, so removing "duplicates" could delete real trades. Overlapping statements therefore still duplicate rows, which the docs state. The exception is a session with a file from before the hash was stored: a file of the same broker is refused when **every** income row is already there, counting equal rows. It is all or nothing, so no single row is ever dropped. Hash, rows, file record and warnings are written in one transaction; the hash is computed before it starts.
 
 ---
 

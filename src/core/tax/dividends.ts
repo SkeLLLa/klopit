@@ -577,6 +577,40 @@ function daysSinceTaxableSale(args: {
   return closest;
 }
 
+/**
+ * How much of the 19% tax on a dividend from Poland its payer withheld. Payers
+ * round base and tax to full PLN (art. 63 § 1 OP), so a tax withheld in full
+ * can be up to 0.595 PLN short of 19%: 0.50 x 19% for the base plus 0.50.
+ */
+function polishTaxWithheld(row: DividendResult): 'none' | 'part' | 'all' {
+  if (row.withholdingTaxOriginal <= AMOUNT_TOLERANCE) return 'none';
+  return row.amountPln * TAX_RATE - row.withholdingTaxPln <= 0.6
+    ? 'all'
+    : 'part';
+}
+
+/**
+ * A dividend obtained in Poland is not foreign income, so it has no place in
+ * poz. 47-49 (art. 30a ust. 9 and 11 updof). The return shows its tax only if
+ * the payer did not withhold it (art. 45 ust. 3 and 3b), in poz. 46. What was
+ * withheld settles the tax; no treaty limits it.
+ */
+function toDomestic(row: DividendResult): DividendResult {
+  const deductibleWithholdingPln = Math.min(
+    row.withholdingTaxPln,
+    row.taxPlnGross,
+  );
+  const warnings = row.warnings?.filter((w) => w.kind !== 'wht-lapse');
+  return {
+    ...row,
+    isDomestic: true,
+    creditCapRate: TAX_RATE,
+    deductibleWithholdingPln,
+    taxToPayPln: row.taxPlnGross - deductibleWithholdingPln,
+    warnings: warnings && warnings.length > 0 ? warnings : undefined,
+  };
+}
+
 /** Days to the closest dividend event the 2a fallback could attach `day` to. */
 function daysToNearestDividend(args: {
   day: number;
@@ -603,21 +637,34 @@ export function calculateDividends(
   const inPeriod = (date: Date) => isInTaxPeriod({ date, taxPeriod });
 
   const noticeDetails = new Map<NoticeCode, CalculationNoticeDetail[]>();
-  const raise = (code: NoticeCode, detail: CalculationNoticeDetail) => {
-    const list = noticeDetails.get(code);
-    if (list) list.push(detail);
-    else noticeDetails.set(code, [detail]);
+  const raise = (code: NoticeCode, ...details: CalculationNoticeDetail[]) => {
+    noticeDetails.set(code, [...(noticeDetails.get(code) ?? []), ...details]);
+  };
+  const raiseReversal = (
+    reversal: EnrichedRawDividend | EnrichedWithholdingTax,
+    originals: readonly (EnrichedRawDividend | EnrichedWithholdingTax)[],
+  ) => {
+    raise(
+      'reversal-ambiguous',
+      { ...rowDetail(reversal), role: 'reversal' },
+      ...originals.map((row): CalculationNoticeDetail => ({
+        ...rowDetail(row),
+        role: 'possible-original',
+      })),
+    );
   };
   // A reversal whose original could be in either of two tax years moves income
   // or credit between them; it matters only if this period is one of the two.
   const checkAmbiguous = (pair: {
     reversal: EnrichedRawDividend | EnrichedWithholdingTax;
-    original: Date;
-    otherYearOriginal: Date | undefined;
+    original: EnrichedRawDividend | EnrichedWithholdingTax;
+    otherYearOriginal: EnrichedRawDividend | EnrichedWithholdingTax | undefined;
   }) => {
     if (!pair.otherYearOriginal) return;
-    if (!inPeriod(pair.original) && !inPeriod(pair.otherYearOriginal)) return;
-    raise('reversal-ambiguous', rowDetail(pair.reversal));
+    const originals = [pair.original, pair.otherYearOriginal];
+    if (originals.some((row) => inPeriod(row.date))) {
+      raiseReversal(pair.reversal, originals);
+    }
   };
 
   const divLegs: DivLeg[] = dividends.map((row) => ({
@@ -675,11 +722,11 @@ export function calculateDividends(
     original.reversalDates.push(reversal.row.date);
     checkAmbiguous({
       reversal: reversal.row,
-      original: original.row.date,
+      original: original.row,
       otherYearOriginal:
         pair.otherYearOriginal === undefined
           ? undefined
-          : divLegs[pair.otherYearOriginal].row.date,
+          : divLegs[pair.otherYearOriginal].row,
     });
   }
 
@@ -746,11 +793,11 @@ export function calculateDividends(
     if (purpose !== 'sale') {
       checkAmbiguous({
         reversal: refund.row,
-        original: withholding.row.date,
+        original: withholding.row,
         otherYearOriginal:
           pair.otherYearOriginal === undefined
             ? undefined
-            : whtLegs[pair.otherYearOriginal].row.date,
+            : whtLegs[pair.otherYearOriginal].row,
       });
     }
   }
@@ -939,14 +986,36 @@ export function calculateDividends(
     adrFeeMap.set(repost.key, [...(adrFeeMap.get(repost.key) ?? []), ...fees]);
   }
 
-  const compute = (event: DividendEvent, legs: readonly WhtLeg[]) =>
-    computeEvent({
+  const compute = (event: DividendEvent, legs: readonly WhtLeg[]) => {
+    const row = computeEvent({
       event,
       whtLegs: legs,
       adrFees: adrFeeMap.get(event.key) ?? [],
       symbolCountryMap,
       args,
     });
+    return row.country === 'PL' ? toDomestic(row) : row;
+  };
+
+  // Payments that a correction without an exact match may belong to.
+  const paymentsBefore = (leg: DivLeg): EnrichedRawDividend[] => {
+    const day = dayNumber(leg.row.date);
+    return divLegs
+      .filter((other) => {
+        const age = day - dayNumber(other.row.date);
+        return (
+          other.row.amount > 0 &&
+          other.reversalDates.length === 0 &&
+          other.id === leg.id &&
+          other.kind === leg.kind &&
+          other.row.currency.toUpperCase() === leg.row.currency.toUpperCase() &&
+          age >= 0 &&
+          age <= PAIRING_WINDOW_DAYS
+        );
+      })
+      .map((other) => other.row)
+      .toSorted((a, b) => b.date.getTime() - a.date.getTime());
+  };
 
   const results: DividendResult[] = [];
   const infoRows: DividendResult[] = [];
@@ -1018,7 +1087,17 @@ export function calculateDividends(
       const addBackPln = Math.max(previous - after, 0);
       previous = after;
       refundedLater.push(leg.row.date);
-      if (inPeriod(leg.row.date)) {
+      if (base.isDomestic) {
+        // No credit was taken, so nothing is added back (art. 45 ust. 3a), but
+        // the refunded tax is no longer withheld by the payer (ust. 3b).
+        if (
+          inPeriod(leg.row.date) &&
+          base.amountOriginal > 0 &&
+          polishTaxWithheld(computed) !== 'all'
+        ) {
+          raise('polish-dividend', rowDetail(leg.row));
+        }
+      } else if (inPeriod(leg.row.date)) {
         pushInfo(`addback:${event.key}:${String(addBackCount++)}`, () =>
           infoRow({
             base,
@@ -1063,13 +1142,30 @@ export function calculateDividends(
     // A correction that matched no payment took the event below zero: the
     // payment it corrects is still taxed in full.
     if (dividendNet(event) < -AMOUNT_TOLERANCE) {
-      raise('reversal-ambiguous', eventDetail);
+      for (const leg of event.divLegs) {
+        if (leg.row.amount < 0 && !leg.pairedOriginal) {
+          raiseReversal(leg.row, paymentsBefore(leg));
+        }
+      }
     }
-    // Poz. 47-48 are for foreign income (art. 30a ust. 9 updof). Tax on a Polish
-    // dividend is declared only if the payer did not withhold it (art. 45 ust.
-    // 3b updof), in poz. 46.
-    if (base.country === 'PL' && base.amountOriginal > 0) {
-      raise('polish-dividend', eventDetail);
+    if (base.isDomestic && base.amountOriginal > 0) {
+      const withheld = polishTaxWithheld(base);
+      if (withheld === 'all') {
+        // Settled by the payer, so not declared (art. 45 ust. 3 updof).
+        raise('polish-dividend-withheld', eventDetail);
+        infoRows.push(
+          infoRow({
+            base,
+            date: event.date,
+            warning: { kind: 'polish-tax-withheld' },
+            rateUnavailable: base.rateUnavailable,
+          }),
+        );
+        continue;
+      }
+      // Only the part not withheld is left in poz. 46, which is right only if
+      // the withholding row is.
+      if (withheld === 'part') raise('polish-dividend', eventDetail);
     }
     if (
       base.country === 'XX' &&
@@ -1185,8 +1281,8 @@ export function calculateDividends(
     const symbols = details.flatMap((detail) => detail.symbol ?? []);
     args.onNotice?.({
       code,
-      severity: 'draft',
-      count: details.length,
+      severity: code === 'polish-dividend-withheld' ? 'info' : 'draft',
+      count: details.filter((d) => d.role !== 'possible-original').length,
       symbols: [...new Set(symbols)],
       details,
     });

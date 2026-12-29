@@ -106,6 +106,7 @@ const NOTICE_SEVERITY = {
   'settlement-estimated-year-end': 'info',
   'borrow-fee-unallocated': 'info',
   'merger-cash-mismatch': 'info',
+  'merger-neutral-repeated': 'info',
 } as const satisfies Partial<Record<NoticeCode, CalculationNotice['severity']>>;
 
 type GainsNoticeCode = keyof typeof NOTICE_SEVERITY;
@@ -1868,6 +1869,7 @@ function processAction(
       cashPerShare,
       treatment,
       finding,
+      detail,
       inPeriod,
     });
   }
@@ -1948,6 +1950,7 @@ function applyMergerToQueue(
     treatment: EnrichedCorporateAction['mergerTreatment'];
     /** Open question about this merger, passed on to the new lots. */
     finding: LotFinding | undefined;
+    detail: CalculationNoticeDetail;
     inPeriod: boolean;
   },
 ): void {
@@ -2002,8 +2005,21 @@ function applyMergerToQueue(
   if (targetKey && args.taintedQueues.has(key)) {
     args.taintedQueues.add(targetKey);
   }
+  // Art. 24 ust. 8db pkt 1 updof: an exchange is not neutral for shares that
+  // were themselves allotted in a merger. Only the user can tell whether each
+  // step was a merger in that sense (KIS 718309: a 1:1 replacement within one
+  // issuer is not), so this warns and changes nothing.
+  const repeated =
+    args.treatment === 'neutral' &&
+    mergerResult.newLots.length > 0 &&
+    lots.some((lot) => lot.fromMerger);
+  if (repeated && inPeriod) {
+    addNotice(args.notices, 'merger-neutral-repeated', args.detail);
+  }
   if (mergerResult.newLots.length > 0 && targetKey) {
-    const { finding } = args;
+    const finding: LotFinding | undefined = repeated
+      ? { code: 'merger-neutral-repeated', detail: args.detail }
+      : args.finding;
     insertLots({
       queue: getOrCreateLots(lotQueues, targetKey),
       lots: finding

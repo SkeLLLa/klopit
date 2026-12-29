@@ -2,12 +2,12 @@ import { NbpRateNotYetPublishedError } from '../../core/nbp.js';
 import {
   calculateTaxes,
   countSkippedIncomeRows,
-  type PreviousYearSession,
   type TaxCalculationResult,
 } from '../../core/tax/calculator.js';
 import { isIncentiveBuy } from '../../core/tax/incentive.js';
 import { resolveSettlementDate } from '../../core/tax/settlement.js';
 import { buildSymbolCountryMaps } from '../../core/tax/symbol-country.js';
+import type { PreviousYearSession } from '../../core/tax/year-end.js';
 import type {
   EnrichedCorporateAction,
   EnrichedCreditInterest,
@@ -40,6 +40,8 @@ import {
 } from './rates.js';
 import {
   InputsChangedError,
+  previousYearFingerprint,
+  readPreviousYearSessions,
   resolveCalculationOptions,
   updateSession,
 } from './session.js';
@@ -131,7 +133,7 @@ async function readInputs(args: {
     priorLosses,
     overrides,
     otherCosts,
-    sessionsBefore,
+    previousYearSessions,
   ] = await Promise.all([
     db.trades.where('sessionId').equals(sessionId).toArray(),
     db.dividends.where('sessionId').equals(sessionId).toArray(),
@@ -143,27 +145,8 @@ async function readInputs(args: {
     db.priorLosses.where('sessionId').equals(sessionId).toArray(),
     db.symbolCountryOverrides.where('sessionId').equals(sessionId).toArray(),
     db.otherCosts.where('sessionId').equals(sessionId).toArray(),
-    db.sessions
-      .where('year')
-      .equals(session.year - 1)
-      .toArray(),
+    readPreviousYearSessions({ year: session.year }),
   ]);
-
-  const basis = resolveCalculationOptions({ session }).tradeDateBasis;
-  const previousYearSessions = await Promise.all(
-    sessionsBefore.map(async (before): Promise<PreviousYearSession> => {
-      const { tradeDateBasis } = resolveCalculationOptions({ session: before });
-      const needsTrades =
-        basis !== 'settlement' && tradeDateBasis === 'settlement';
-      return {
-        tradeDateBasis,
-        calculated: before.status === 'calculated',
-        trades: needsTrades
-          ? await db.trades.where('sessionId').equals(before.id).toArray()
-          : [],
-      };
-    }),
-  );
 
   return {
     session,
@@ -544,6 +527,7 @@ async function storeIfCurrent(args: {
         pitZg: result.pitZg,
         lossDeduction: result.lossDeduction,
         carryInWarnings: result.carryInWarnings,
+        previousYear: previousYearFingerprint(current.previousYearSessions),
       });
 
       await updateSession({

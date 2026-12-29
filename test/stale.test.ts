@@ -73,4 +73,28 @@ void describe('isSessionStale', () => {
       false,
     );
   });
+
+  void it('compares what the result used from the year before', () => {
+    const options = {
+      tradeDateBasis: 'settlement',
+      dividendCreditCap: 'treaty',
+      shortBorrowFees: 'deduct',
+      reduceAdrFeesFromDividends: false,
+    } as const;
+    const stale = (stored: string | undefined, previousYear?: string) =>
+      isSessionStale({
+        calculatedAt: new Date(),
+        dataUpdatedAt: undefined,
+        summary: { options, previousYear: stored },
+        previousYear,
+      });
+    assert.equal(stale('[1]', '[1]'), false);
+    assert.equal(stale('[1]', '[2]'), true);
+    assert.equal(stale('[1]', '[]'), true);
+    // A result from before this was stored used no earlier session.
+    assert.equal(stale(undefined, '[]'), false);
+    assert.equal(stale(undefined, '[1]'), true);
+    // Not loaded.
+    assert.equal(stale('[1]'), false);
+  });
 });
