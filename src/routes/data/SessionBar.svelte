@@ -3,6 +3,7 @@
 
   import type { SessionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { getFilingYear } from '#lib/utils/filing-year.js';
 
   let {
     sessions,
@@ -19,7 +20,7 @@
   } = $props();
 
   let showYearInput = $state(false);
-  let newYear = $state(new Date().getFullYear() - 1);
+  let newYear = $state(getFilingYear({ today: new Date() }).year);
 
   function handleSelectChange(e: Event) {
     const target = e.target as HTMLSelectElement;

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ArrowRight, ExternalLink } from '@lucide/svelte';
+  import { onMount } from 'svelte';
 
   import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
@@ -7,12 +8,16 @@
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { getFilingYear } from '#lib/utils/filing-year.js';
 
   pageTitle.set(m.page_pit38());
 
-  const filingYear = new Date().getFullYear() - 1;
-  const deadline = `30.04.${filingYear + 1}`;
-  const yearStr = String(filingYear);
+  // Prerendered with the build date, so recompute in the browser. Hydration keeps
+  // the prerendered {@html} as is; the new object makes {#key} render it again.
+  let filing = $state.raw(getFilingYear({ today: new Date() }));
+  onMount(() => {
+    filing = getFilingYear({ today: new Date() });
+  });
 
   const linkClass =
     'font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400';
@@ -84,6 +89,17 @@
       href: 'https://sip.lex.pl/akty-prawne/dzu-dziennik-ustaw/ordynacja-podatkowa-16799056/art-63',
       quote: '„zaokrągla się do pełnych złotych”',
     },
+    {
+      key: 'art45',
+      label: 'Ustawa o PIT, art. 45 ust. 1',
+      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45',
+      quote: '„do dnia 30 kwietnia roku następującego po roku podatkowym”',
+    },
+    {
+      key: 'ord12',
+      label: 'Ordynacja podatkowa, art. 12 § 5',
+      href: 'https://lexlege.pb.pl/ordynacja-podatkowa/art-12',
+    },
   ];
 </script>
 
@@ -125,11 +141,16 @@
 
   <section id="terminy" class="space-y-3 scroll-mt-20">
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
-      {m.page_pit38_sec3_title({ year: yearStr })}
+      {m.page_pit38_sec3_title({ year: String(filing.year) })}
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
-      {@html m.page_pit38_sec3_body({ year: yearStr, deadline })}
-      {@render citations(['pit38Forms'])}
+      {#key filing}
+        {@html m.page_pit38_sec3_body({
+          year: String(filing.year),
+          deadline: filing.deadline,
+        })}
+      {/key}
+      {@render citations(['art45', 'ord12', 'pit38Forms'])}
     </p>
   </section>
 
