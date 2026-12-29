@@ -93,7 +93,7 @@ void test('sitemap hreflang set equals the page head and is complete', (t) => {
     const langs = entry.refs.map((r) => r.split(' ')[0]);
     assert.deepEqual(
       langs.toSorted(),
-      ['en', 'pl-PL', 'uk-UA', 'x-default'],
+      ['en', 'pl', 'uk', 'x-default'],
       entry.loc,
     );
   }
