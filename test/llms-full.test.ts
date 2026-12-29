@@ -51,6 +51,24 @@ void test('converter handles the docs subset', () => {
 
 const convert = (html: string) => htmlToMarkdown(html, `${SITE}/docs/`);
 
+void test('a line break in a table cell does not end the row', () => {
+  assert.equal(
+    convert(
+      '<table><tr><th>A<br>B</th><th>C</th></tr><tr><td>x<br>y</td><td>z</td></tr></table>',
+    ),
+    '| A B | C |\n| --- | --- |\n| x y | z |\n',
+  );
+});
+
+void test('spaces inside bold and italic text still separate words', () => {
+  assert.equal(
+    convert(
+      '<p>foo<strong> bar </strong>baz<em> qux</em>, a <b> b </b> c<i> </i>d<br>e</p>',
+    ),
+    'foo **bar** baz *qux*, a **b** c d  \ne\n',
+  );
+});
+
 void test('header content is kept and a callout title is a label, not a heading', () => {
   assert.equal(
     convert(
