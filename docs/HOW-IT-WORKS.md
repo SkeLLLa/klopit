@@ -55,6 +55,7 @@ Broker statement  →       Parse data into           Fetch exchange rates,     
 - Review an amber warning banner if some statement rows were skipped
 - Open the **Skipped** tab to inspect skipped rows during the current import session
 - Edit or delete individual entries if needed
+- Add what the statement does not contain: settlement dates, the tax treatment of a merger, other costs, transfers
 - Manage multiple tax years (each creates a separate "session")
 
 **Practical example:**
@@ -120,7 +121,7 @@ The form displays PIT-38 sections in the same order as the official form:
    - The requested amount is displayed as 1.5% of supported PIT-38 tax due from poz. 35, rounded down to full 10 groszy
    - This is a request to redirect part of tax already due; it does not reduce the PIT-38 tax-to-pay value
 
-**Calculation, Recalculate and stale results:** the page calculates automatically when the session has data but no results yet. After that, the single **Recalculate** button in the PIT-38 header recalculates on demand. Editing data, importing a backup or a database upgrade marks a calculated session as stale. Then an amber banner appears and copying PIT-38 values is disabled until you recalculate. Copying is also disabled while the results are incomplete (missing NBP rates, missing cost basis, carry-in or account problems). If a recalculation fails, the previous results are kept.
+**Calculation, Recalculate and stale results:** the page calculates automatically when the session has data but no results yet. After that, the single **Recalculate** button in the PIT-38 header recalculates on demand. Editing data, importing a backup or a database upgrade marks a calculated session as stale. Then an amber banner appears and copying PIT-38 values is disabled until you recalculate. Copying is also disabled while the results are a draft: missing NBP rates, missing cost basis, carry-in or account problems, or an open question listed in [Calculation Options and Notices](#11-calculation-options-and-notices). If a recalculation fails, the previous results are kept.
 
 **PIT/ZG attachment:**
 
@@ -130,7 +131,7 @@ kloPIT generates PIT/ZG for **share income reported in PIT/ZG section C.3** alon
 - Income from abroad: item 29
 - Tax paid abroad on that income: item 30
 
-PIT/ZG is **required only for countries where foreign tax on the gain is credited** (art. 30b ust. 5a/5b updof; MF "Broszura do PIT-38 za 2025 r.", Część L). Share gains are normally taxable only in Poland under the treaties (OECD MC art. 13 ust. 5), but kloPIT does not assert that: it only knows whether you recorded foreign tax on a sell (the optional "Foreign tax paid on this sale" field in the trade form, sells only, with an optional payment date; converted at the NBP rate of D-1 of that date per art. 11a ust. 3, default the sell's rate date). Enter only tax the source state may levy under the treaty; tax withheld against the treaty must be reclaimed abroad, and Israeli trustee tax on the employment part does not belong there. The credit is PIT-38 poz. 34. Such countries are shown muted as "Not required — no foreign tax on capital gains recorded for this country (informational)" and are not counted as attachments. The country is inferred from ISIN country mappings, and dividend ISINs are reused to fill the country for the same symbol when trade rows do not have a usable ISIN country.
+PIT/ZG is **required only for countries where foreign tax on the gain is credited** (art. 30b ust. 5a/5b updof; MF "Broszura do PIT-38 za 2025 r.", Część L). Share gains are normally taxable only in Poland under the treaties (OECD MC art. 13 ust. 5), but kloPIT does not assert that: it only knows whether you recorded foreign tax on a sell (the optional "Foreign tax paid on this sale" field in the trade form, sells only, with an optional payment date; converted at the NBP rate of D-1 of that date per art. 11a ust. 3, default the sell's tax date). Enter only tax the source state may levy under the treaty; tax withheld against the treaty must be reclaimed abroad, and Israeli trustee tax on the employment part does not belong there. The credit is PIT-38 poz. 34. Countries without a credit are shown muted as "Not required — no foreign tax on capital gains recorded for this country (informational)" and are not counted as attachments. The country is inferred from ISIN country mappings, and dividend ISINs are reused to fill the country for the same symbol when trade rows do not have a usable ISIN country.
 
 **Capital gains always use the ISIN-prefix country.** An ADR such as TSM (`US8740391003`) is US in `TradeResult.country` and in PIT/ZG, even when its dividends come from another state. Only dividends use a different country for ADRs (see step 1 in "Dividend Tax"). A user country override can be scoped to dividends, gains or both (a missing scope means both). When filing electronically via e-Urząd Skarbowy, PIT/ZG is generated as part of the PIT-38 form. kloPIT shows the values you need to fill in.
 
@@ -163,7 +164,7 @@ The tax calculator (`calculator.ts`) orchestrates seven steps:
 7. buildPitZg()             →  PitZgFields[]          (per-country PIT/ZG C.3 share income, `required` only with foreign tax; optional dividend compatibility rows)
 ```
 
-All inputs arrive **pre-enriched** with NBP exchange rates resolved by the service layer (`src/lib/services/tax.ts` with `rates.ts`) before reaching the calculator, which stays pure. The result (`TaxCalculationResult`) is `{ trades, dividends, creditInterests, summary, pit38, pitZg, lossDeduction, carryInWarnings }`.
+All inputs arrive **pre-enriched** with NBP exchange rates resolved by the service layer (`src/lib/services/tax.ts` with `rates.ts`) before reaching the calculator, which stays pure. The session's calculation options are passed in as plain arguments. The result (`TaxCalculationResult`) is `{ trades, dividends, creditInterests, summary, pit38, pitZg, lossDeduction, carryInWarnings }`.
 
 ---
 
@@ -175,11 +176,10 @@ All inputs arrive **pre-enriched** with NBP exchange rates resolved by the servi
 
 **How it works:**
 
-- When you import a trade dated January 15, 2025
-- The system fetches the NBP (Polish National Bank) exchange rate from **the last business day before** January 15
+- You import a US trade made on January 15, 2025, which settles on January 16
+- The system fetches the NBP (Polish National Bank) exchange rate from **the last business day before** January 16, the tax date (see below)
 - Converts your USD amount to PLN using that historical rate
 - Stores the rate for your records
-- If the session setting **Use estimated T+2 settlement dates for trade rates** is enabled, trade proceeds, costs, and commissions instead use the last Polish business day before the estimated T+2 settlement date. Dividends, withholding tax, credit interest, and corporate-action cash keep using their own event dates.
 
 **Why the last business day before?** Polish tax law requires it ([art. 11a ust. 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)). Weekends and holidays don't have rates, so we go back to the last trading day.
 
@@ -188,9 +188,44 @@ All inputs arrive **pre-enriched** with NBP exchange rates resolved by the servi
 - `exchangeRate` — NBP rate for the trade amount (price × quantity)
 - `commissionExchangeRate` — NBP rate for the commission amount (may differ if commission currency differs from trade currency)
 
-By default both rates are the average NBP Table A rate from the last business day preceding the transaction date. With the settlement-date setting enabled, trade rates use the last Polish business day preceding the estimated T+2 settlement date.
+Both are the average NBP Table A rate from the last business day before the trade's tax date. Dividends, withholding tax, credit interest, fees and corporate-action cash use their own dates.
 
-**Fetching and caching:** Rates are fetched from the NBP API (at most 93 days per request) and cached in IndexedDB. NBP publishes table A on business days around 12:15 Warsaw time and rejects requests for dates after today, so requests are always clamped to today (Europe/Warsaw). Days without a table are cached as holidays only once they are in the past; today's missing table is never cached. If the required rate is not published yet (an event dated today, or an estimated T+2 settlement date in the future), it is reported as missing rather than replaced by an older rate. Recalculate after publication to pick up the correct rate.
+#### Tax date of a trade: settlement or trade day
+
+**Legal basis:** revenue from a sale arises when ownership passes to the buyer ([art. 17 ust. 1ab pkt 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)). That one date decides both the NBP rate ([art. 11a ust. 1–2](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a)) and the tax year.
+
+The session option `tradeDateBasis` says which day it is:
+
+| Value                                 | Rate            | Tax year        | Support                                                                                                                                                                                                                                                                                                     |
+| ------------------------------------- | --------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settlement` (new sessions)           | Settlement date | Settlement date | [KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620) (2026) accepted it for foreign shares, ETFs and bonds. [KIS 0112-KDIL2-1.4011.351.2024.1.JK](https://eureka.mf.gov.pl/informacje/podglad/588488) (2024) put a Warsaw-exchange sale of 29 December 2023, settled on 3 January 2024, in 2024 |
+| `trade` (sessions from before DB v18) | Trade day       | Trade day       | We found no ruling that accepts it as a rule. Use it only if your broker's terms transfer ownership on the trade day, or to stay consistent with returns already filed                                                                                                                                      |
+| `settlement-rate-only`                | Estimated T+2   | Trade day       | None. It is what the old T+2 switch did. Kept only for sessions that had it on, until you change it                                                                                                                                                                                                         |
+
+The settlement date comes from the trade row when the statement or you supply it (never before the trade day). Otherwise `src/core/tax/settlement.ts` estimates it from the trade currency, as a stand-in for the market:
+
+| Currency                          | Cycle                                                                                                                       | Days without settlement                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| USD                               | T+2 before 28 May 2024, T+1 from that day                                                                                   | Weekends, Federal Reserve holidays, Good Friday. A Sunday holiday moves to Monday; a Saturday one is not moved |
+| EUR, PLN, CZK, DKK, HUF, RON, SEK | T+2 before 11 October 2027, T+1 from that day ([Regulation (EU) 2025/2075](https://eur-lex.europa.eu/eli/reg/2025/2075/oj)) | Weekends and TARGET closing days: 1 January, Good Friday, Easter Monday, 1 May, 25 and 26 December             |
+| Others                            | T+2                                                                                                                         | Weekends                                                                                                       |
+
+Examples: a US sale on 30 December 2027 settles on 31 December 2027. A US sale on 31 December 2026 settles in January 2027, so its income belongs to 2027. An estimate close to the year end can miss the year, so it raises a notice: check the broker's confirmation and enter the real date on the trade.
+
+What the tax date does **not** change:
+
+- FIFO order, splits, transfers and carry-in snapshots use the execution time.
+- RSU / ESPP vests and purchases keep their own date: they are not market trades.
+- Carry-in acquisition dates are used as entered, so enter the settlement date there.
+
+**Year end.** Some sales are executed in December and settle in January:
+
+- **Sold this year, settled next year:** not in this result. A notice lists them.
+- **Sold last year, settled this year:** they belong to this year, but may already be in last year's return. If the app has a calculated session for last year that also uses `settlement`, they are counted without a question. Otherwise the form stays a draft until you say whether you already declared them. "Previous year" removes them from the result (their lots are still consumed); "this year" counts them. If last year's return contains them too, the strictly correct route is to correct that return ([art. 81 Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-81)) and declare them this year. A correction with an overpayment above PLN 10,000 needs a written justification since 1 October 2026 (Dz.U. 2026 poz. 846).
+- **Import last year's statement as well.** This year's statement does not list trades made in the last days of December. Without them, income that settles in January is missing. A notice says so when the session has no trade from the previous December.
+- **Keep one basis in consecutive years.** With `settlement` last year and `trade` this year, a sale made on 31 December would fall into neither. The app finds this gap when both sessions exist and keeps the form a draft.
+
+**Fetching and caching:** Rates are fetched from the NBP API (at most 93 days per request) and cached in IndexedDB. NBP publishes table A on business days around 12:15 Warsaw time and rejects requests for dates after today, so requests are always clamped to today (Europe/Warsaw). Days without a table are cached as holidays only once they are in the past; today's missing table is never cached. If the required rate is not published yet (an event dated today, or a settlement date in the future), it is reported as missing rather than replaced by an older rate. Recalculate after publication to pick up the correct rate.
 
 **Missing rates:** If an NBP rate cannot be resolved (not yet published, or the fetch failed, e.g. while offline), the amount is converted at rate 0 and the row is flagged `rateUnavailable`. A missing rate on a **buy** is carried on its FIFO lot (through stock splits and mergers), so every sell that consumes that lot is also flagged (`rateUnavailable` + `costRateUnavailable`), even when the buy happened in an earlier year. `TaxSummary.missingRateCount` counts all flagged trade, dividend and credit-interest rows; when it is above 0 the dashboard shows a warning, and the Tax Form page shows a red banner, marks the form as a draft that must not be filed and disables copying PIT-38 values.
 
@@ -211,7 +246,7 @@ By default both rates are the average NBP Table A rate from the last business da
 
 A carry-in must belong to a year before the tax year, and its acquisition date (if any) must fall on or before December 31 of that year.
 
-Carry-ins are keyed by ISIN when known (the parser back-fills it from the statement's instrument list), falling back to the ISIN of a trade or corporate action with the same symbol, then to the symbol, so they match the trades that sell them. A corporate action's ISIN is not used for a symbol whose trades have no ISIN, since those trades are keyed by symbol.
+Carry-ins are keyed by ISIN when known (the parser back-fills it from the statement's instrument list), falling back to the ISIN of a trade or corporate action with the same symbol, then to the symbol, so they match the trades that sell them. If imported buys explain a dated carry-in but none of them has its date, the row may describe other, older shares: a sale that uses those lots makes the form a draft (`carry-in-date-conflict`) until you check the carry-in. A corporate action's ISIN is not used for a symbol whose trades have no ISIN, since those trades are keyed by symbol.
 
 **Step 2 — Build unified timeline.** All trades, corporate actions and carry-in positions are merged into a single timeline, sorted by datetime. A carry-in is placed at its acquisition date, so FIFO consumes lots in true acquisition order ([art. 24 ust. 10](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)). An undated carry-in is placed just before the first imported trade of the instrument after the previous snapshot (and never after the end of its year), because shares the imported history cannot explain are assumed to be older than it. On the same datetime, **corporate actions are processed first, then carry-ins, then trades** (e.g., a stock split on the same day as a sale adjusts quantities first).
 
@@ -287,9 +322,16 @@ costPln     = cover price × cover's NBP rate
 gainLossPln = proceedsPln − costPln
 ```
 
-The result is recorded on the **cover date** (the tax year in which the borrowed shares are returned), as a `sell` result with `short: true` and `openedAt` pointing at the opening sale. Covers consume short lots FIFO, matching IBKR's Realized P/L column. A stock split while short adjusts the open short lots with the same ratio as long lots. An open short at the end of the tax year records no result and raises a `short-position-open` warning. A closing buy with no opening short sale in the session is kept as a long lot, raises `short-cover-unmatched`, and makes the form a draft; import the earlier statement containing the opening sale into the same session (trades outside the tax year still feed the FIFO state). Covers after the tax year are not reported. A merger while a short is open is not calculated: it raises `short-position-merger` and makes the form a draft. `Borrow Fee Details` rows are imported as transaction fees (description `Borrow Fee`), but are not deducted from capital gains.
+The result is recorded on the cover (its tax date decides the year: the borrowed shares are returned when the cover settles), as a `sell` result with `short: true` and `openedAt` pointing at the opening sale. Covers consume short lots FIFO, matching IBKR's Realized P/L column. A stock split while short adjusts the open short lots with the same ratio as long lots. An open short at the end of the tax year records no result and raises a `short-position-open` warning. A closing buy with no opening short sale in the session is kept as a long lot, raises `short-cover-unmatched`, and makes the form a draft; import the earlier statement containing the opening sale into the same session (trades outside the tax year still feed the FIFO state). Covers after the tax year are not reported. A merger while a short is open is not calculated: it raises `short-position-merger` and makes the form a draft. Foreign tax on the opening sale stays with the short lot and is prorated on the cover.
 
-**Only sells within the tax period** are recorded as results. Buys and sells outside the period still affect the FIFO queue state (they are "processed through" to maintain correct lot ordering).
+**Borrow fees.** `Borrow Fee Details` rows are imported as transaction fees (description `Borrow Fee`). The session option `shortBorrowFees` decides whether they are a cost:
+
+- `deduct` (new sessions): [art. 24 ust. 14](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24) deducts the expenses that made the sold shares available. A fee belongs to the shorts of that instrument (and account, if known) whose borrowing period contains the fee date. The period runs from the settlement of the opening sale to the settlement of the cover, whichever `tradeDateBasis` is used. The fee is split by quantity and deducted in the year of the cover; for a short still open it waits.
+- `exclude` (sessions from before DB v18): for shorts outside that regime. Art. 24 ust. 13 speaks of short sales on a regulated market, and [KIS 0112-KDIL2-1.4011.88.2022.2.AMN](https://eureka.mf.gov.pl/informacje/podglad/496960) refused a loan cost outside the statutory definition. Whether every US short qualifies is not settled.
+
+Example: a short opened for 1,000 PLN and covered for 600 PLN with 100 PLN of fees costs 700 PLN. If only half is covered, 50 PLN of the fees count now. A fee that matches no short is left out and reported.
+
+**Only sells whose tax date is in the tax period** are recorded as results. Buys and sells outside the period still affect the FIFO queue state (they are "processed through" to maintain correct lot ordering).
 
 **Example:**
 
@@ -313,11 +355,11 @@ gainLossPln = 82,620 − totalCostPln
 Polish law has two regimes for shares received under an employee incentive programme, and the app cannot tell which one applies to you. You choose it per lot on **Data → Trades** (a bulk action sets it for all RSU / ESPP lots of a symbol):
 
 - **Qualifying** — a programme of the company or its parent under a shareholders' resolution ([art. 24 ust. 11–12b](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)). There is no income at acquisition; the cost on sale is the price actually paid plus commission (0 for RSU, the discounted price for ESPP).
-- **Taxed at acquisition** — the vest or purchase was taxed as income (for example on a PIT-11). The cost on sale is the price paid plus commission plus the income already taxed ([art. 23 ust. 1 pkt 38](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23/)). Enter that income in PLN (`taxedIncomePln`, total for the lot); if left empty it is derived as (FMV per share − price) × quantity × the NBP rate of the vest date (last business day before it). That income always uses the vest-date rate, even when the settlement-date option is on for trades. With neither, the cost is missing.
+- **Taxed at acquisition** — the vest or purchase was taxed as income (for example on a PIT-11). The cost on sale is the price paid plus commission plus the income already taxed ([art. 22 ust. 1d](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-22), [art. 23 ust. 1 pkt 38](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23/)). Enter that income in PLN (`taxedIncomePln`, total for the lot); if left empty it is derived as (FMV per share − price) × quantity × the NBP rate of the vest date (last business day before it), as accepted in [KIS 0112-KDWL.4011.240.2026.1.JK](https://eureka.mf.gov.pl/informacje/podglad/718771). That income always uses the vest-date rate, whatever `tradeDateBasis` says. With neither, the cost is missing.
 
 There is **no default**. A buy lot with source `rsu` / `espp` and no regime costs only the price paid (0 for RSU) and is flagged as cost-missing, exactly like a carry-in without a cost: every sale that consumes it is `costBasisMissing`, the tax form is a draft and copying is disabled. Rows saved before this feature have no regime, so they become cost-missing until you choose. The extra cost is folded into the lot's per-share cost, so splits and mergers carry it, and the missing flag, unchanged.
 
-The Schwab parser records the vest FMV (`incentive.fmvPerShare`) for RSU lapses (price paid 0) and ESPP deposits, and warns when shares were sold or withheld for taxes (sell-to-cover). IBI statements carry no FMV, so only the price paid is imported. Sessions with Schwab statements imported before this feature show a dismissible notice. Legacy Schwab rows cannot be told apart reliably and importing a file twice duplicates its rows, so the notice asks the user to import all statements into a new session (or delete the old Schwab trades first).
+The Schwab parser records the vest FMV (`incentive.fmvPerShare`) for RSU lapses (price paid 0) and ESPP deposits, and warns when shares were sold or withheld for taxes (sell-to-cover). IBI statements carry no FMV, so only the price paid is imported. Sessions with Schwab statements imported before this feature show a dismissible notice. Legacy Schwab rows cannot be told apart reliably, and a file imported before DB v18 is not recognized when it is imported again, so the notice asks the user to import all statements into a new session (or delete the old Schwab trades first).
 
 ---
 
@@ -347,29 +389,38 @@ For each lot:
 
 Supports both forward splits (factor > 1) and reverse splits (factor < 1).
 
-#### Mergers (Cash-and-Stock)
+#### Mergers
 
-**Legal basis:** [Art. 24 ust. 8 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/) — cost basis allocation in corporate reorganizations.
+**Legal basis:** [art. 24 ust. 5 pkt 6 and 7a, ust. 8, 8da–8dc](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24), [art. 22 ust. 1ga](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-22), [art. 30a ust. 1 pkt 4 and ust. 6](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a). This is our reading of the statute; we found no ruling on a merger of two US companies.
 
-```
-totalOldQty  = sum of all lot quantities
-totalCostPln = sum of (quantity × (costPerSharePln + commissionPerSharePln)) for all lots
-cashProceeds = totalOldQty × cashPerShare
-totalNewQty  = totalOldQty × conversionRatio
+Whether an exchange of shares is taxed depends on facts a broker statement does not contain, so you choose the treatment on the Data page (Corporate actions tab). Nothing is preselected. If neither ISIN starts with `PL`, the form suggests `taxable` and you confirm it.
 
-// Proportional cost allocation based on Fair Market Value
-IF cashProceeds == 0:
-    cashFraction = 0
-ELSE IF newSharesValue is provided and > 0:
-    cashFraction = cashProceeds / (cashProceeds + newSharesValue)
-ELSE:
-    cashFraction = 1  // conservative: all cost to cash
+| Treatment  | When                                                                                                                                                                                                                                                                                                                                                                                                             | New shares                                                                                                                                                                  | Cash                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| `neutral`  | Art. 24 ust. 8, only if ust. 8da is met (both companies Polish, a Polish company takes over an EU/EEA one, or the reverse) **and** ust. 8db does not apply (old shares from an earlier exchange, merger or division; a higher tax value of the new shares). The burden of proof is yours (ust. 8dc). Also a 1:1 replacement within one issuer ([KIS 718309](https://eureka.mf.gov.pl/informacje/podglad/718309)) | No income. One new lot per old lot, with its cost and purchase date                                                                                                         | Section G, 19%, no cost                        |
+| `taxable`  | Every other exchange                                                                                                                                                                                                                                                                                                                                                                                             | Section G income = max(value of the new shares − cost of the old lots, 0), per merger and account. No loss arises. The new lots cost that value and are dated at the merger | Section G, 19%, no cost                        |
+| Not chosen | —                                                                                                                                                                                                                                                                                                                                                                                                                | One new lot per old lot. The cost is split between cash and shares by value                                                                                                 | Counted as a partial sale. The form is a draft |
 
-allocatedCashCostPln = totalCostPln × cashFraction
-remainingCostPln     = totalCostPln − allocatedCashCostPln
-```
+Section G income cannot be reduced by losses, from this year or earlier ones.
 
-The cash portion is a **taxable event** (synthetic sell recorded in results if within the tax period). The stock portion creates a **new FIFO lot** under the target symbol with the remaining cost basis. Old symbol lots are removed from the queue.
+**Example:** 10 shares that cost 1,000 PLN become new shares worth 1,500 PLN plus 500 PLN in cash.
+
+| Treatment  | Poz. 22 / 23 | Section G income            | Cost of the new shares |
+| ---------- | ------------ | --------------------------- | ---------------------- |
+| `neutral`  | 0 / 0        | 500 (tax 95)                | 1,000                  |
+| `taxable`  | 0 / 0        | 500 + 500 = 1,000 (tax 190) | 1,500                  |
+| Not chosen | 500 / 250    | 0                           | 750 (draft)            |
+
+With `taxable`, new shares worth only 800 PLN and no cash, there is no income and no loss, and the new shares cost 800 PLN.
+
+Details:
+
+- A cash-only buyout is an ordinary sale and needs no treatment.
+- `taxable` without a value for the new shares cannot be calculated: the old cost is kept and the form is a draft (`merger-value-missing`).
+- A question about a merger makes the form a draft only when the merger is in the tax year, or a sale in the tax year uses a lot that passed through it.
+- The statement's cash total is used when it agrees within 1% with quantity × cash per share. Otherwise the product is used and `merger-cash-mismatch` is shown, which usually means that imported history lacks shares.
+- New lots are inserted into the target's queue by acquisition date, so FIFO still sees the separate costs. Example: lots bought at 100 and 300, merged 1:1, one share sold: its cost is 100.
+- The IBKR parser reads only "Cash and Stock Merger" rows. Other mergers, acquisitions and tender offers are reported as not imported. Enter a cash buyout as a sale.
 
 ---
 
@@ -390,26 +441,36 @@ Note: `capitalGainTaxPln` in the summary is the **pre-rounding, pre-deduction** 
 
 **What counts as cost (koszty uzyskania przychodu):**
 
-- **Buy price in PLN:** `price × NBP_rate_from_day_before_buy`
+- **Buy price in PLN:** `price × NBP_rate_from_day_before_buy` ("day before" is counted from the tax date, here and below)
 - **Buy commission in PLN:** `commission × NBP_rate_from_day_before_buy`
 - **Sell commission in PLN:** `commission × NBP_rate_from_day_before_sell`, added to the cost of that sell (PIT-38 poz. 23)
+- **Borrow fees** of covered shorts, with the option `deduct` (see [Short sales](#short-sales-ibkr))
+- **Other costs** you enter on the Data page (see below)
 - Buy price and buy commission are stored per-share in the FIFO lot and consumed proportionally on sell
 
 **What counts as proceeds (przychody):**
 
 - **Gross sell proceeds in PLN:** `proceeds × NBP_rate_from_day_before_sell` (poz. 22). The sell commission is not subtracted here; it is a cost (see above)
 
+**Other costs (Data → Other costs).** Costs that belong to no single trade are added to poz. 23, converted at the NBP rate of the last business day before payment. They count before the loss deduction, so poz. 28 falls with them.
+
+- **Margin interest:** only the part of the credit spent on securities ([art. 23 ust. 1 pkt 38b](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23), [MF brochure for 2026](https://podatki-arch.mf.gov.pl/media/11108/broszura-do-pit-38-za-2026-r-do-publikacji.pdf)).
+- **Account and market-data fees:** accepted in [KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620), only for securities already sold.
+- **Not deductible:** VPS hosting, trading software licences and analytics subscriptions were refused in the same ruling.
+
+In a year without sales they are left out and a notice says so.
+
 **Rounding:** Tax base and tax owed are rounded to full złoty using mathematical rounding ([art. 63 § 1 Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/) — amounts ending in less than 50 groszy are discarded, 50 groszy and above are rounded up to the next full złoty).
 
 ---
 
-### 5. Dividend Tax (19%) with treaty-based credit cap
+### 5. Dividend Tax (19%) with a capped foreign tax credit
 
 **Legal basis:**
 
 - [Art. 30a ust. 1 pkt 4 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/) — foreign dividends are taxed at a flat 19% (zryczałtowany podatek dochodowy).
 - [Art. 30a ust. 2 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/) — the rate is applied with regard to applicable double-tax treaties (UPO).
-- [Art. 30a ust. 9 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/) — domestic cap: the credit cannot exceed the 19% rate applied to gross income.
+- [Art. 30a ust. 9 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/) — the credit is the tax paid abroad, at most 19% of the gross income. Whether the treaty rate limits it further is disputed; see Step 3.
 - [Art. 30a ust. 11 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/) — foreign flat-rate tax under art. 30a ust. 1 pkt 1-5 and the foreign tax paid under ust. 9 are reported in the tax return.
 - [Official PIT-38 guidance on podatki.gov.pl](https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/) — identifies foreign art. 30a ust. 1 pkt 1-5 income, including dividends, as the source for the PIT-38 flat-rate tax and foreign-tax-credit fields.
 
@@ -419,15 +480,19 @@ Note: `capitalGainTaxPln` in the summary is the **pre-rounding, pre-deduction** 
 
 Rows from every imported year take part in matching, and the tax period is applied only afterwards, to events.
 
-1. **Pair dividend reversals.** Each negative dividend row pairs with one unconsumed positive row with the same `ISIN ?? symbol`, currency and kind, dated on or before it (at most 366 days earlier) and with the exact opposite amount. The most recent such row wins; ties go to the same date, then input order. Approximate amounts are never paired across dates: the tool does not cut income on a guess. A paired reversal takes the original's date **and NBP rate**, so the pair cancels to exactly 0 PLN (a reversal annuls a receipt, it is not one). A re-post is its own receipt on its own date, at that date's D-1 rate ([art. 11a ust. 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)).
+1. **Pair dividend reversals.** Each negative dividend row pairs with one unconsumed positive row with the same `ISIN ?? symbol`, currency and kind, dated on or before it (at most 366 days earlier) and with the exact opposite amount. The most recent such row wins; ties go to the same date, then input order. If the two most recent matches fall in different tax years and this year is one of them, `reversal-ambiguous` makes the form a draft. Approximate amounts are never paired across dates: the tool does not cut income on a guess. A paired reversal takes the original's date **and NBP rate**, so the pair cancels to exactly 0 PLN (a reversal annuls a receipt, it is not one). A re-post is its own receipt on its own date, at that date's D-1 rate ([art. 11a ust. 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)).
 2. **Pair WHT refunds** with the withholding they undo, on the same rules. If several withholdings qualify, one on an event whose dividend was reversed the same day ranks first, then one on an event whose dividend nets to 0 or less, then the most recent. A paired refund takes the withholding's date and rate.
 3. **Group** the legs by key `YYYY-MM-DD:ISIN:CURRENCY:KIND` of their effective date (`SYMBOL` if no ISIN), so a payment that is posted, reversed and re-posted on the same day (`100`, `-100`, `100`) is netted to a single event of `100`. ADR fees are counted once per event. A fee dated on a payment that was later reversed to 0 moves to the re-post of the same instrument made on the reversal day, so the re-post is not overstated.
 4. **Attach unmatched WHT.** A withholding group whose date has no dividend event goes to the most recent earlier event of the same instrument within 366 days, otherwise to the earliest event up to 7 days later (WHT posted before its dividend). Events that still pay something (net above 0 after pairing) are preferred; an event reversed to 0 gets the withholding only when nothing else qualifies, because its credit would be capped at 0 and lost. Attached withholding keeps its own date and rate ([art. 11a ust. 3](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/): day of payment); an attached partial refund uses the event's withholding rate. The event shows `wht-matched-by-symbol`.
+   - **Tax on a sale is kept out.** Some US withholding is charged on a sale (§1446(f), partnerships), and art. 30a ust. 9 credits only tax on the dividend itself. A withholding row can carry a purpose: `dividend` when the IBKR description says so, or what you set in the withholding table. `sale` is never attached to a dividend; `dividend` always is.
+   - A row **without** a purpose, dated from a sale of the same instrument to that sale's settlement, with no dividend nearer than the sale, is not attached. If the credit would change, `sale-tax-suspected` makes the form a draft until you set the purpose. Refunds are never screened on their own.
 5. **Unmatched WHT is never dropped.** If nothing qualifies, a row with amount 0 and the withheld tax shown is emitted with `wht-unmatched`; nothing is credited (art. 30a ust. 9 credits only tax on income in the base). When a same-symbol sale is within 3 days, `likelySaleTax` points to US §1446(f) withholding on a partnership sale, which is not dividend tax. Only the rows posted in the tax year are shown, so a withholding and its refund that straddle New Year appear one per year. A net refund with no withholding or dividend in the data shows `wht-refund-unmatched`: if a credit for that tax was taken in an earlier year it must be added back in the year of the refund (art. 45 ust. 3a), or the earlier year's statement can be imported so the add-back is computed. Such info rows (`isInfo`) are left out of the dividend count, the withholding total, the charts and PIT/ZG.
 
 **Year assignment.** The original's date decides the year. A reversal in a later year nets the event to 0 in the original year (`reversed-later`, `crossYear`): if that return is already filed, correct it under art. 81 of the Tax Ordinance (a justification is required when the overpayment exceeds PLN 10,000). In the later year the reversal is an info row (`reverses-prior-year`, amounts 0) and is not deducted there, because art. 30a income has no current-period correction. A later-year reversal whose original is not in the data stays floored with `net-negative`.
 
-**Refund of WHT in a later year ([art. 45 ust. 3a](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)).** A refund received in a later year than a still-valid dividend is not netted into the earlier year, which keeps the credit (`wht-refunded-later`). In the year of the refund an info row carries `addBackPln`: the earlier year's deductible withholding minus the same with the refund netted in. A refund of the part above the treaty cap, which was never deducted, adds back 0. PIT-38 section G reduces poz. 48 by the add-back and adds any remainder to poz. 47; the Ministry of Finance gives no field placement for it, but poz. 49 comes out the same either way.
+**Refund of WHT in a later year ([art. 45 ust. 3a](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)).** A refund received in a later year than a still-valid dividend is not netted into the earlier year, which keeps the credit (`wht-refunded-later`). In the year of the refund an info row carries `addBackPln`: the earlier year's deductible withholding minus the same with the refund netted in. A refund of the part above the treaty cap, which was never deducted, adds back 0. PIT-38 section G reduces poz. 48 by the add-back and adds any remainder to poz. 47; the Ministry of Finance gives no field placement for it, but poz. 49 comes out the same either way. Art. 45 ust. 3a covers only amounts deducted before, so you can enter the credit you really claimed; the add-back never exceeds it. Without an entry the computed figure is used and a notice states the assumption. Example: a refund of 15 PLN with 0 PLN claimed adds back nothing.
+
+**Polish dividends.** Poz. 47–48 are for foreign income. A dividend of a Polish company (`PL`) makes the form a draft: delete it if the payer withheld the tax. Otherwise it belongs in poz. 46, which kloPIT does not fill in.
 
 **Dividend country (ADRs and payments in lieu).** Art. 30a ust. 9 updof limits the credit by the treaty with the _source state_ of the dividend:
 
@@ -452,58 +517,68 @@ Two non-fatal warnings flag suspicious nets: **net-negative** (the event's divid
 
 **Step 3 — Per-dividend credit cap** (applied in `calculateDividends`, `dividends.ts`):
 
-The cap rate per dividend is the **lower of** the applicable treaty rate (from `TREATY_DIVIDEND_RATE_MAP` in `src/core/tax/treaty-rates.ts`) and the domestic 19% rate. For countries without a mapped treaty, the fallback is 19%.
+The session option `dividendCreditCap` sets the cap rate:
+
+| Value              | Cap rate                                                                                                                                                                       | Support                                                                                                                                                                                                                                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `treaty` (default) | The lower of the treaty rate for the source state and year of payment (`getDividendCreditCapRate` in `src/core/tax/treaty-rates.ts`) and 19%. 19% where no treaty rate applies | Art. 30a ust. 2 and 9; [KIS 574003](https://eureka.mf.gov.pl/informacje/podglad/574003) and [KIS 709525](https://eureka.mf.gov.pl/informacje/podglad/709525) (September 2026)                                                                                                                                            |
+| `domestic19`       | 19%                                                                                                                                                                            | Art. 30a ust. 9 as written; [NSA II FSK 1171/22](https://www.inforlex.pl/dok/tresc,NSA.2023.001.100009430,Wyrok-NSA-z-dnia-28-lutego-2023-r-sygn-II-FSK-1171-22.html) (read at Inforlex, not at the court's portal); [KIS 666421](https://eureka.mf.gov.pl/informacje/podglad/666421), reissued after NSA II FSK 1302/22 |
+
+`treaty` is the least contestable: KIS still applies it despite both judgments. `domestic19` lowers the tax but may be disputed, and a ruling protects only the person who asked for it. Tax above the treaty rate can also be reclaimed abroad. If you deduct it here and get it back later, it must be added back (art. 45 ust. 3a). Payments in lieu always keep the treaty cap, because neither judgment concerns them.
 
 ```
-capRate               = min(treatyRate(country) ?? 0.19, 0.19)
+capRate               = domestic19 ? 0.19 : min(treatyRate(country, year) ?? 0.19, 0.19)
 deductibleWithholding = min(withholdingTaxPln, amountPln × capRate)
 
 totalDeductibleWithholdingPln = sum of deductibleWithholding for all dividends
 dividendTaxOwedPln = max(totalDividendsPln × 0.19 − totalDeductibleWithholdingPln, 0) + totalDividendAddBackPln
 ```
 
-Mapped treaty rates (portfolio / default column — the higher rate from each "X/Y" treaty entry, since individual investors virtually never hold the ≥10–25 % stakes required to unlock the reduced rate). Data source: [PwC Worldwide Tax Summaries — Poland, Withholding taxes](https://taxsummaries.pwc.com/poland/corporate/withholding-taxes). Cross-reference the full official list: [Wykaz umów o unikaniu podwójnego opodatkowania — Ministerstwo Finansów](https://www.podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania/).
+Mapped treaty rates (portfolio / default column — the higher rate from each "X/Y" treaty entry, since individual investors virtually never hold the ≥10–25 % stakes required to unlock the reduced rate). Which treaties are in force: [Ministry of Finance treaty list](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania). Most rates were checked against the Polish treaty texts in December 2026; 22 were matched only to [PwC Worldwide Tax Summaries](https://taxsummaries.pwc.com/poland/corporate/withholding-taxes), because the ministry's files are scans: BD, DE, ET, GE, IR, IT, KG, KW, LB, MA, MD, ME, MK, NL, PH, SE, SY, TJ, TR, TW, UZ, ZW.
 
-| ISO | Country              | Rate | ISO | Country         | Rate | ISO | Country         | Rate |
-| --- | -------------------- | ---- | --- | --------------- | ---- | --- | --------------- | ---- |
-| AE  | United Arab Emirates | 5 %  | GB  | United Kingdom  | 10 % | MY  | Malaysia        | 5 %  |
-| AL  | Albania              | 10 % | GE  | Georgia         | 5 %  | NG  | Nigeria         | 10 % |
-| AM  | Armenia              | 10 % | GR  | Greece          | 19 % | NL  | Netherlands     | 15 % |
-| AT  | Austria              | 15 % | HR  | Croatia         | 15 % | NO  | Norway          | 15 % |
-| AU  | Australia            | 15 % | HU  | Hungary         | 10 % | NZ  | New Zealand     | 15 % |
-| AZ  | Azerbaijan           | 10 % | ID  | Indonesia       | 15 % | PH  | Philippines     | 15 % |
-| BA  | Bosnia & Herzegovina | 15 % | IE  | Ireland         | 15 % | PK  | Pakistan        | 15 % |
-| BD  | Bangladesh           | 15 % | IL  | Israel          | 10 % | PT  | Portugal        | 15 % |
-| BE  | Belgium              | 10 % | IN  | India           | 10 % | QA  | Qatar           | 5 %  |
-| BG  | Bulgaria             | 10 % | IR  | Iran            | 7 %  | RO  | Romania         | 15 % |
-| BR  | Brazil               | 15 % | IS  | Iceland         | 15 % | RS  | Serbia          | 15 % |
-| BY  | Belarus              | 15 % | IT  | Italy           | 10 % | SA  | Saudi Arabia    | 5 %  |
-| CA  | Canada               | 15 % | JO  | Jordan          | 10 % | SE  | Sweden          | 15 % |
-| CH  | Switzerland          | 15 % | JP  | Japan           | 10 % | SG  | Singapore       | 10 % |
-| CL  | Chile                | 15 % | KG  | Kyrgyzstan      | 10 % | SI  | Slovenia        | 15 % |
-| CN  | China                | 10 % | KR  | Korea (South)   | 10 % | SK  | Slovak Republic | 5 %  |
-| CY  | Cyprus               | 5 %  | KW  | Kuwait          | 5 %  | SY  | Syria           | 10 % |
-| CZ  | Czech Republic       | 5 %  | KZ  | Kazakhstan      | 15 % | TH  | Thailand        | 19 % |
-| DE  | Germany              | 15 % | LB  | Lebanon         | 5 %  | TJ  | Tajikistan      | 15 % |
-| DK  | Denmark              | 15 % | LK  | Sri Lanka       | 10 % | TN  | Tunisia         | 10 % |
-| DZ  | Algeria              | 15 % | LT  | Lithuania       | 15 % | TR  | Turkey          | 15 % |
-| EE  | Estonia              | 15 % | LU  | Luxembourg      | 15 % | TW  | Taiwan          | 10 % |
-| EG  | Egypt                | 12 % | LV  | Latvia          | 15 % | UA  | Ukraine         | 15 % |
-| ES  | Spain                | 15 % | MA  | Morocco         | 15 % | US  | United States   | 15 % |
-| ET  | Ethiopia             | 10 % | MD  | Moldova         | 15 % | UY  | Uruguay         | 15 % |
-| FI  | Finland              | 15 % | ME  | Montenegro      | 15 % | UZ  | Uzbekistan      | 15 % |
-| FR  | France               | 15 % | MK  | North Macedonia | 15 % | VN  | Vietnam         | 15 % |
-|     |                      |      | MN  | Mongolia        | 10 % | ZA  | South Africa    | 15 % |
-|     |                      |      | MT  | Malta           | 10 % | ZM  | Zambia          | 15 % |
-|     |                      |      | MX  | Mexico          | 15 % | ZW  | Zimbabwe        | 15 % |
+| ISO | Country              | Rate           | ISO | Country         | Rate | ISO | Country         | Rate |
+| --- | -------------------- | -------------- | --- | --------------- | ---- | --- | --------------- | ---- |
+| AE  | United Arab Emirates | 5 %            | GR  | Greece          | 19 % | NL  | Netherlands     | 15 % |
+| AL  | Albania              | 10 %           | HR  | Croatia         | 15 % | NO  | Norway          | 15 % |
+| AM  | Armenia              | 10 %           | HU  | Hungary         | 10 % | NZ  | New Zealand     | 15 % |
+| AT  | Austria              | 15 %           | ID  | Indonesia       | 15 % | PH  | Philippines     | 15 % |
+| AU  | Australia            | 15 %           | IE  | Ireland         | 15 % | PT  | Portugal        | 15 % |
+| AZ  | Azerbaijan           | 10 %           | IL  | Israel          | 10 % | QA  | Qatar           | 5 %  |
+| BA  | Bosnia & Herzegovina | 15 %           | IN  | India           | 10 % | RO  | Romania         | 15 % |
+| BD  | Bangladesh           | 15 %           | IR  | Iran            | 7 %  | RS  | Serbia          | 15 % |
+| BE  | Belgium              | 10 %           | IS  | Iceland         | 15 % | RU  | Russia          | 10 % |
+| BG  | Bulgaria             | 10 %           | IT  | Italy           | 10 % | SA  | Saudi Arabia    | 5 %  |
+| BR  | Brazil               | 15 % from 2026 | JO  | Jordan          | 10 % | SE  | Sweden          | 15 % |
+| BY  | Belarus              | 15 %           | JP  | Japan           | 10 % | SG  | Singapore       | 10 % |
+| CA  | Canada               | 15 %           | KG  | Kyrgyzstan      | 10 % | SI  | Slovenia        | 15 % |
+| CH  | Switzerland          | 15 %           | KR  | Korea (South)   | 10 % | SK  | Slovak Republic | 5 %  |
+| CL  | Chile                | 15 %           | KW  | Kuwait          | 5 %  | SY  | Syria           | 10 % |
+| CN  | China                | 10 %           | KZ  | Kazakhstan      | 15 % | TH  | Thailand        | 19 % |
+| CY  | Cyprus               | 5 %            | LB  | Lebanon         | 5 %  | TJ  | Tajikistan      | 15 % |
+| CZ  | Czech Republic       | 5 %            | LK  | Sri Lanka       | 10 % | TN  | Tunisia         | 10 % |
+| DE  | Germany              | 15 %           | LT  | Lithuania       | 15 % | TR  | Turkey          | 15 % |
+| DK  | Denmark              | 15 %           | LU  | Luxembourg      | 15 % | TW  | Taiwan          | 10 % |
+| EE  | Estonia              | 15 %           | LV  | Latvia          | 15 % | UA  | Ukraine         | 15 % |
+| EG  | Egypt                | 12 %           | MA  | Morocco         | 15 % | US  | United States   | 15 % |
+| ES  | Spain                | 15 %           | MD  | Moldova         | 15 % | UZ  | Uzbekistan      | 15 % |
+| ET  | Ethiopia             | 10 %           | ME  | Montenegro      | 15 % | VN  | Vietnam         | 15 % |
+| FI  | Finland              | 15 %           | MK  | North Macedonia | 15 % | ZA  | South Africa    | 15 % |
+| FR  | France               | 15 %           | MN  | Mongolia        | 10 % | ZW  | Zimbabwe        | 15 % |
+| GB  | United Kingdom       | 10 %           | MX  | Mexico          | 15 % |     |                 |      |
+| GE  | Georgia              | 5 %            | MY  | Malaysia        | 5 %  |     |                 |      |
 
 Notes:
 
 - Greece (GR) — the treaty's dividend rate equals the Polish domestic 19 %, so there is effectively no foreign-credit benefit.
 - Thailand (TH) — treaty rate is 20 %; stored at 19 % because the domestic cap applies anyway.
+- Brazil (BR) — the treaty applies to dividends paid from 1 January 2026 (Dz.U. 2025 poz. 1604); 19 % before.
+- Russia (RU) — 10 % under art. 7 of the 1992 treaty, as applied in [KIS 486463](https://eureka.mf.gov.pl/informacje/podglad/486463).
+- Algeria, Nigeria, Uruguay and Zambia are not in the table: their treaties were signed but never entered into force.
+- Pakistan and Malta are not in the table: their treaties set no percentage limit on source tax for an individual (our reading of art. 10 of each).
+- Georgia and Malaysia have new treaties that apply from 2024. Earlier rates were not checked.
 - Rates reflect the **portfolio** column (default, higher) from each treaty. Reduced inter-company rates (typically requiring ≥10–25 % ownership for 12–24 months) are intentionally not used by kloPIT.
 
-All other countries (including unknown `XX`) fall back to the domestic 19 % cap. Excess withholding above the treaty rate is **not** deductible in Poland — taxpayers must reclaim it from the foreign tax authority.
+All other countries (including unknown `XX`) fall back to the domestic 19 % cap. With the `treaty` cap, withholding above the treaty rate is **not** deductible in Poland; reclaim it from the foreign tax authority.
 
 The per-dividend cap ensures that excess foreign tax on one dividend **cannot** offset tax owed on another dividend.
 
@@ -515,15 +590,17 @@ Interactive Brokers Activity Statements may include depositary-receipt fees in t
 
 Why kloPIT handles them this way:
 
-| Decision / assumption                                                                                                                                                                  | Grounding                                                                                                                                                                                                                                                                                                       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ADR/GDR/CDI accrual rows are real broker-account fees, not parser noise.                                                                                                               | IBKR documents ADR/GDR/CDI fees as pass-through custody/depository charges assessed to accounts holding the receipt on the record date: [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php).                                                                     |
-| A fee that IBKR reports as a separate cash-account debit is treated separately from the dividend payment unless the user chooses otherwise.                                            | IBKR's fee page describes separate pass-through charges and recommends checking the instrument prospectus, so the statement row is imported as a fee instead of silently folding it into a dividend amount: [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php). |
-| Default behavior is conservative: do not reduce the Polish art. 30a dividend base by ADR/GDR/CDI fees.                                                                                 | Polish PIT art. 30a ust. 1 pkt 4 covers dividends, and art. 30a ust. 6 states that the flat-rate tax for the listed income types is collected without reducing revenue by tax-deductible costs: [PIT Act art. 30a](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/).              |
-| Foreign dividend tax and foreign tax credit remain in PIT-38 section G.                                                                                                                | The Ministry of Finance PIT-38 guidance for 2025 describes foreign art. 30a income, including dividends, and the art. 30a ust. 9 foreign-tax-credit cap: [podatki.gov.pl — PIT-38 za 2025 rok](https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/).                                                      |
-| An opt-in setting exists because a user may have broker/prospectus/tax-advisor evidence that the fee should be treated as reducing a specific dividend rather than as a separate cost. | IBKR points users to the ADR/GDR/CDI prospectus for fee details, while the Polish sources above do not directly resolve every broker-reporting pattern. The setting keeps this judgment explicit and auditable.                                                                                                 |
+| Decision / assumption                                                                                                                       | Grounding                                                                                                                                                                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ADR/GDR/CDI accrual rows are real broker-account fees, not parser noise.                                                                    | IBKR documents ADR/GDR/CDI fees as pass-through custody/depository charges assessed to accounts holding the receipt on the record date: [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php).                                                                     |
+| A fee that IBKR reports as a separate cash-account debit is treated separately from the dividend payment unless the user chooses otherwise. | IBKR's fee page describes separate pass-through charges and recommends checking the instrument prospectus, so the statement row is imported as a fee instead of silently folding it into a dividend amount: [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php). |
+| Default behavior is conservative: do not reduce the Polish art. 30a dividend base by ADR/GDR/CDI fees.                                      | Polish PIT art. 30a ust. 1 pkt 4 covers dividends, and art. 30a ust. 6 states that the flat-rate tax for the listed income types is collected without reducing revenue by tax-deductible costs: [PIT Act art. 30a](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/).              |
+| Foreign dividend tax and foreign tax credit remain in PIT-38 section G.                                                                     | The Ministry of Finance PIT-38 guidance for 2025 describes foreign art. 30a income, including dividends, and the art. 30a ust. 9 foreign-tax-credit cap: [podatki.gov.pl — PIT-38 za 2025 rok](https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/).                                                      |
+| The opt-in setting has no legal support that we could find. It stays off by default, in every session, with a warning.                      | No ruling or statute supports it. Art. 30a ust. 6 taxes the gross dividend without costs, so the tax authority may add 19% of the fee plus interest.                                                                                                                                                            |
 
 When the setting **Reduce dividends by matched ADR/GDR fees** is enabled, kloPIT matches an ADR/GDR/CDI fee to a dividend only by the same payment date and the same ISIN or symbol, and only in the same currency. The reduction is capped at the dividend amount, so it cannot create a negative dividend base.
+
+**Both caps compared:** a US dividend of 1,000 PLN with 300 PLN withheld. `treaty`: 150 credited, 40 due. `domestic19`: 190 credited, 0 due.
 
 **Example with US dividend (treaty cap at 15%):**
 
@@ -578,28 +655,38 @@ foreignTaxPln   = 0 (IBKR LLC — US portfolio interest exemption)
 
 Three rounding functions are used, matching separate legal provisions (plus `floorToGrosz`, used only to floor the loss-deduction caps):
 
-| Function         | Legal basis                                                                                                           | Algorithm                                                    | Used for                                                                                                                                    |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `roundToFullPln` | [Art. 63 § 1 Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                 | Half-up rounding to full złoty (under 50 gr dropped)         | Tax base (poz. 31), capital gains tax due (poz. 35), dividend part of poz. 49, crypto placeholders (poz. 41/45), monthly placeholder fields |
-| `roundToGrosz`   | Form field precision (`zł, gr`)                                                                                       | `Math.round((amount + EPSILON) × 100) / 100` — nearest grosz | PIT-38 Section C totals/gain/loss (poz. 22/23/26/27/28/29), dividend tax/credit parts of poz. 47/48                                         |
-| `roundToGroszUp` | [Art. 63 § 1a Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/) — art. 30a ust. 1 pkt 1–3 only | `Math.ceil(amount × 100) / 100` — ceiling to full groszy     | Interest part (art. 30a ust. 1 pkt 3) of poz. 47 and 49 — base and tax                                                                      |
+| Function         | Legal basis                                                                                                           | Algorithm                                                       | Used for                                                                                                                                    |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `roundToFullPln` | [Art. 63 § 1 Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                 | Half-up rounding to full złoty (under 50 gr dropped)            | Tax base (poz. 31), capital gains tax due (poz. 35), dividend part of poz. 49, crypto placeholders (poz. 41/45), monthly placeholder fields |
+| `roundToGrosz`   | Form field precision (`zł, gr`)                                                                                       | `Math.round(clean(amount × 100)) / 100` — nearest grosz         | PIT-38 Section C totals/gain/loss (poz. 22/23/26/27/28/29), dividend tax/credit parts of poz. 47/48                                         |
+| `roundToGroszUp` | [Art. 63 § 1a Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/) — art. 30a ust. 1 pkt 1–3 only | `Math.ceil(clean(amount × 100)) / 100` — ceiling to full groszy | Interest part (art. 30a ust. 1 pkt 3) of poz. 47 and 49 — base and tax                                                                      |
 
-**`roundToGroszUp` precision handling:** Uses `+(amount * 100).toFixed(10)` before `Math.ceil` to avoid floating-point artifacts (e.g., `0.1 + 0.2 = 0.30000000000000004`).
+**Precision handling:** every function first removes binary noise (`clean`: 15 significant digits, then ten decimals). Without it, 10,001.90 × 3.95 = 39,507.505 is stored just below the half grosz and would round to 39,507.50 instead of 39,507.51.
 
 **PIT-38 Section G rounding note:** the MF PIT-38 (2025) guide, part G, says amounts in `poz. 46` and `poz. 49` are given in full złoty, except under [art. 63 § 1a OP](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/) for income under art. 30a ust. 1 pkt 1–3, which is rounded up to full groszy. § 1a does not cover pkt 4 (dividends). kloPIT therefore computes section G per component (`sectionGForeignFlatTax`): the dividend part of `poz. 49` is rounded half-up to full złoty (art. 63 § 1), the interest part (pkt 3) is rounded up to the grosz (base and tax), and `poz. 49` is the sum. `poz. 47`/`poz. 48` are the sums of the per-part tax and credit; `poz. 51-52` stay at grosz precision (`paymentSummaryAmount` in `aggregates.ts`, which rounds to the nearest grosz).
 
 ---
 
-### 8. PIT-38 Form Mapping (PIT-38(18))
+### 8. PIT-38 Form Mapping
 
 **Implementation:** `pit38.ts`
 
-The `buildPit38()` function maps aggregated tax data to the official PIT-38(18) form fields. Here is the exact computation for each populated field:
+The `buildPit38()` function maps aggregated tax data to the fields of PIT-38(18), and this document uses that edition's numbers. Here is the exact computation for each populated field:
 
 **Official grounding for field precision and labels:**
 
-- [PIT-38 (18) form page on podatki.gov.pl](https://www.podatki.gov.pl/podatki-osobiste/pit/formularze/) and the linked [official PIT-38(18) PDF](https://www.gov.pl/attachment/1874d956-4063-4a9c-a65c-ab7b6bc7aa30)
+- [PIT forms on podatki.gov.pl](https://podatki.gov.pl/podatki-osobiste/pit/formularze-pit), the [list of PIT-38 editions by year](https://www.gov.pl/web/finanse/pit-38) and the linked [official PIT-38(18) PDF](https://www.gov.pl/attachment/1874d956-4063-4a9c-a65c-ab7b6bc7aa30)
 - [Official PIT-38 brochure for 2025](https://www.podatki.gov.pl/media/g5ebnm2e/broszura-do-pit-38-za-2025-r.pdf)
+
+**Form editions.** Field numbers depend on the tax year. The tax form shows the numbers printed on the edition for that year:
+
+| Tax year    | Edition | Field numbers                                                                                                   |
+| ----------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| 2025, 2026  | (18)    | As in this document                                                                                             |
+| 2024        | (17)    | From poz. 26 on, 2 lower (26 → 24, 30 → 28, 35 → 33, 51 → 49, 66 → 64). Poz. 24–25 (exempt income) do not exist |
+| 2022, 2023  | (16)    | As 2024                                                                                                         |
+| 2021        | (15)    | As 2024                                                                                                         |
+| Before 2021 | —       | Worksheet without numbers                                                                                       |
 
 The official PIT-38(18) form distinguishes between two kinds of amount fields:
 
@@ -614,7 +701,7 @@ This matters for UI copy/paste helpers: values copied into e-Urząd Skarbowy sho
 poz20 = 0                                    // PIT-8C proceeds (N/A for foreign broker)
 poz21 = 0                                    // PIT-8C costs
 poz22 = roundToGrosz(totalProceedsPln)       // Other proceeds (foreign broker)
-poz23 = roundToGrosz(totalCostPln)           // Other costs
+poz23 = roundToGrosz(totalCostPln)           // Other costs, incl. borrow fees and the "Other costs" tab
 poz24 = 0                                    // Exempt proceeds (art. 21 ust. 1 pkt 105a)
 poz25 = 0                                    // Exempt costs
 poz26 = roundToGrosz(poz20 + poz22 − poz24)  // Total proceeds
@@ -633,7 +720,9 @@ poz34 = creditable foreign tax on gains      // per country min(paid, T × D_c/D
 poz35 = roundToFullPln(max(poz33 − poz34, 0))  // Tax due (podatek należny)
 ```
 
-`applyLossCarryForward` enforces the 5-year window and 50%-per-year cap per loss entry — see Section 10.
+`applyLossCarryForward` enforces the 5-year window and the limit of the method chosen for each loss — see Section 10.
+
+**Solidarity levy.** A notice appears when poz. 28 − poz. 30 exceeds PLN 1,000,000 ([art. 30h](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30h)). Nothing is calculated: other income also counts, and the levy has its own return, DSF-1. The notice subtracts losses, as accepted in [KIS 702679](https://eureka.mf.gov.pl/informacje/podglad/702679).
 
 #### Sections E & F — Crypto (placeholders, all zeros)
 
@@ -644,7 +733,7 @@ Crypto is not supported. Fields poz36–poz45 are set to 0.
 **Grounding:**
 
 - PIT-38(18) `poz. 46` is for art. 29, 30, and 30a flat-rate tax not collected by a payer, excluding the tax shown separately in `poz. 47`, `poz. 48`, and section H. kloPIT currently leaves this at `0` because supported dividends and credit interest are routed to `poz. 47-49`.
-- PIT-38(18) `poz. 47` is the flat-rate tax from foreign art. 30a ust. 1 pkt 1-5 income (the form's scope; § 1a rounding applies only to pkt 1–3). This includes dividends under art. 30a ust. 1 pkt 4 and supported broker credit interest under art. 30a ust. 1 pkt 3.
+- PIT-38(18) `poz. 47` is the flat-rate tax from foreign art. 30a ust. 1 pkt 1-5 income (the form's scope; § 1a rounding applies only to pkt 1–3). This includes dividends and merger income under art. 30a ust. 1 pkt 4 (see [Mergers](#mergers)) and supported broker credit interest under art. 30a ust. 1 pkt 3.
 - PIT-38(18) `poz. 48` is foreign tax paid under art. 30a ust. 9, converted to PLN and capped per part (art. 30a ust. 9) so each credit cannot exceed its own part's tax.
 - PIT-38(18) `poz. 49` is the difference `poz. 47 - poz. 48`, computed per component: dividend difference to full złoty (art. 63 § 1), interest difference up to the grosz (art. 63 § 1a).
 - PIT-38(18) `poz. 51` is `max(poz35 + poz45 + poz46 + poz49 - poz50, 0)`.
@@ -701,14 +790,16 @@ PIT/ZG is generated from sell trades by country. In the PIT/ZG view:
 
 - item 6 is the Polish country name
 - item 7 is the country code
-- item 29 is income from abroad (positive net gain for that country)
-- item 30 is tax paid abroad on the item 29 income
+- item 29 is income from abroad
+- item 30 is tax paid abroad on the item 29 income, before the credit limit
 
-If item 29 is zero, item 30 is also shown as zero because it is tax paid abroad from the income in item 29.
+For a country with a credit, both come only from the sells that carried foreign tax: PIT/ZG reports income "do których ma zastosowanie metoda odliczenia" (MF PIT-38 brochure, Część L). Leaving that country's untaxed sells out is our reading. For the other, informational countries item 29 is the net gain of all sells; if it is zero, item 30 is zero too.
 
-**Required vs. informational:** `PitZgFields.required` is `true` only when the **credited** foreign tax is above 0 (art. 30b ust. 5a/5b updof; MF PIT-38 brochure, Część L: "do których ma zastosowanie metoda odliczenia podatku zapłaconego za granicą"; PIT/ZG(8) header). `creditableForeignTaxPln = min(tradeForeignTaxPln, 19% × country gain, polish tax due × country gain / Σ country gains)`, where the Polish tax due is `summary.capitalGainTaxPostLcfPln` (after section D offsets and loss carry-forward). So a country with a net loss, an overall loss, or a carry-forward that brings the tax to 0 gets credit 0 and is not required. Countries that are not required stay in the list with `required: false`; the tax form lists them separately and muted, and `requiredPitZg()` returns only the required ones. `TradeResult.foreignTaxPln` is currently always 0 for gains (nothing sets it), so today every capital-gains row is informational; the logic is general and a non-zero value makes the country required.
+**Required vs. informational:** `PitZgFields.required` is `true` only when the **credited** foreign tax is above 0 (art. 30b ust. 5a/5b updof; MF PIT-38 brochure, Część L: "do których ma zastosowanie metoda odliczenia podatku zapłaconego za granicą"; PIT/ZG(8) header). The credit is rounded to the grosz first, so an amount under half a grosz needs no attachment. A country whose taxed sells made a net loss, or a carry-forward that brings the tax to 0, gives credit 0 and is not required. Countries that are not required stay in the list with `required: false`; the tax form lists them separately and muted, and `requiredPitZg()` returns only the required ones.
 
 **Cap (art. 30b ust. 5a):** with T = poz. 33 and D = poz. 28, the credit per country is min(tax paid, T × min(D_c / D, 1)), where D_c is the net gain of that country's sells that carried foreign tax. The sum is also limited to T × min(D_abroad / D, 1), scaling countries down proportionally. PIT/ZG poz. 30 shows the tax paid before the cap.
+
+**Example:** US sells gain 100 with 15 of foreign tax and lose 200 without any; Canadian sells gain 400 and Polish ones 400. Poz. 34 = 15, and the US PIT/ZG shows poz. 29 = 100 and poz. 30 = 15.
 
 Foreign dividends are art. 30a flat-rate income and stay in PIT-38 section G by default. They do not create PIT/ZG entries unless the user enables the compatibility setting.
 
@@ -727,14 +818,18 @@ For each sell trade:
     costPln              += trade.costPln
     tradeForeignTaxPln   += trade.foreignTaxPln
 
-For each country:
-    gainPln = max(proceedsPln − costPln, 0)
-    lossPln = max(costPln − proceedsPln, 0)
-    If gainPln == 0:
-        tradeForeignTaxPln = 0
-    cap = min(19% * gainPln, polishTaxDue * gainPln / Σ gainPln)
-    creditableForeignTaxPln = min(tradeForeignTaxPln, cap)
-    required = creditableForeignTaxPln > 0
+T = poz. 33, D = poz. 28
+For each country except PL and XX:
+    D_c   = max(net income of its sells that carried foreign tax, 0)
+    limit = T × min(D_c / D, 1)
+    creditableForeignTaxPln = min(tradeForeignTaxPln, limit)
+
+overall = T × min(D_abroad / D, 1)          // art. 30b ust. 5a
+IF sum of credits > overall → scale every credit down proportionally
+
+required = roundToGrosz(creditableForeignTaxPln) > 0
+IF required → items 29 and 30 from the sells that carried foreign tax
+ELSE        → gainPln / lossPln = net of all sells, credit = 0
 
 If showDividendsInPitZg:
     For each dividend:
@@ -752,11 +847,16 @@ Results are sorted alphabetically by country code.
 
 **Implementation:** `src/core/tax/loss-carry-forward.ts`
 
-**Legal basis:** [Art. 9 ust. 3 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/) — losses from a given income source can be carried forward for up to **5 consecutive tax years** following the year in which they were incurred, with a cap of **50% of the original loss per year** (art. 9 ust. 3 pkt 1).
+**Legal basis:** [Art. 9 ust. 3 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/) — a loss from a given income source can be deducted in the **5 consecutive tax years** after the year it was incurred. You choose the method for each loss on the `/prior-losses` page:
 
-> _Option 2_ (one-shot deduction up to 5,000,000 PLN, art. 9 ust. 3 pkt 2) is **not** supported by the calculator. Users who qualify can still enter an equivalent gradual deduction schedule manually.
+| Method           | Most you can deduct in one year                        | Legal basis                                                                                                                                                           |
+| ---------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `half` (default) | 50% of the original loss                               | Art. 9 ust. 3 pkt 1                                                                                                                                                   |
+| `one-off`        | PLN 5,000,000, once per loss; the rest by the 50% rule | Art. 9 ust. 3 pkt 2; [KIS 715021](https://eureka.mf.gov.pl/informacje/podglad/715021); [MF loss page](https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit) |
 
-**Data model:** Each loss is recorded as a `PriorYearLoss { year, totalLossPln, alreadyDeductedPln }` in the `priorLosses` Dexie table, scoped per session. The `/prior-losses` page provides CRUD for these rows; `alreadyDeductedPln` tracks the residual consumed across prior tax years.
+The PLN 5,000,000 limit applies to each loss year separately, and the one-off deduction may take what is left after earlier 50% deductions. It is available for losses from 2019 on (Dz.U. 2018 poz. 2244, art. 38 ust. 1). For older losses, or when you mark it as already used, the 50% rule applies.
+
+**Data model:** Each loss is a `PriorYearLoss { year, totalLossPln, alreadyDeductedPln, method?, oneOffUsed? }` in the `priorLosses` Dexie table, scoped per session. The `/prior-losses` page provides CRUD for these rows; `alreadyDeductedPln` is what earlier returns already deducted.
 
 **Algorithm (`applyLossCarryForward`):**
 
@@ -764,7 +864,9 @@ Results are sorted alphabetically by country code.
 For each priorLoss (oldest year first):
     ageInYears = currentYear − loss.year
     expired    = ageInYears > 5 || ageInYears <= 0
-    cap        = expired ? 0 : floorToGrosz(min(0.5 × loss.totalLossPln,
+    oneOff     = loss.method == 'one-off' && !loss.oneOffUsed && loss.year >= 2019
+    limit      = oneOff ? 5,000,000 : 0.5 × loss.totalLossPln
+    cap        = expired ? 0 : floorToGrosz(min(limit,
                                     loss.totalLossPln − loss.alreadyDeductedPln))
     deducted   = min(cap, remainingGain)
     remainingGain −= deducted
@@ -773,13 +875,83 @@ For each priorLoss (oldest year first):
 poz30 = sum of deducted across all priorLosses
 ```
 
+**Examples:**
+
+- A loss of 100,000 PLN from 2025 and a gain of 100,000 PLN: `half` deducts 50,000, `one-off` 100,000.
+- A loss of 8,000,000 PLN: `one-off` deducts at most 5,000,000.
+- A loss of 200,000 PLN with 60,000 already deducted: `one-off` deducts up to 140,000.
+
 **Guarantees:**
 
 - Losses older than 5 years or newer than the tax session are silently skipped (a warning is attached for residuals lost to expiration).
-- The 50%-per-year cap is enforced per loss year — a user entering 100% of a loss as "already deducted" previously still has their residual constrained by `0.5 × totalLossPln`.
-- The gain being reduced is the declared, grosz-rounded poz. 28 (not the unrounded sum of trades), and each cap is floored to the grosz, so poz. 30 is always a whole zł/gr amount that never exceeds 50% of any loss.
+- The limit is enforced per loss year. With `half`, a year never takes more than 50% of the original loss, whatever was deducted before.
+- The one-off election counts as used only when the deduction exceeds 50% of the loss; up to 50% is allowed by pkt 1 anyway.
+- The gain being reduced is the declared, grosz-rounded poz. 28 (not the unrounded sum of trades), and each cap is floored to the grosz, so poz. 30 is always a whole zł/gr amount that never exceeds the limit of any loss.
 - `computeLossDeduction` (`src/core/tax/pit38.ts`) is the single production caller of `applyLossCarryForward`; its result feeds poz. 30, the per-year breakdown and the dashboard's post-LCF figures, so they always agree.
 - The per-year breakdown (`perYear`) is persisted on the `taxSummary.lossDeduction` record and rendered in Section D of the PIT-38 form.
+
+---
+
+### 11. Calculation Options and Notices
+
+**Options.** Where the law or the tax authority leaves room, the choice is a setting of the session (`/settings`), so a change never touches other years. The options used are stored with the result and shown on the tax form and dashboard.
+
+| Option                       | Values                 | New session  | Session from before DB v18                                      | Details                                                  |
+| ---------------------------- | ---------------------- | ------------ | --------------------------------------------------------------- | -------------------------------------------------------- |
+| `tradeDateBasis`             | `settlement`, `trade`  | `settlement` | `trade`, or `settlement-rate-only` if the old T+2 switch was on | [Tax date](#tax-date-of-a-trade-settlement-or-trade-day) |
+| `dividendCreditCap`          | `treaty`, `domestic19` | `treaty`     | `treaty`                                                        | Section 5, Step 3                                        |
+| `shortBorrowFees`            | `deduct`, `exclude`    | `deduct`     | `exclude`                                                       | [Short sales](#short-sales-ibkr)                         |
+| `reduceAdrFeesFromDividends` | off, on                | off          | Unchanged                                                       | [ADR fees](#adrgdrcdi-fee-handling)                      |
+
+Existing sessions keep the options that match their earlier results. Error fixes and treaty corrections can still change a result, so calculated sessions are marked stale and show a one-time notice. If the return is not due yet, the notice also offers to switch to the settlement date. Nothing changes without a click.
+
+Choices that belong to one row are made on that row: merger treatment, loss method, RSU / ESPP regime, purpose of a withholding.
+
+**Notices.** The calculation stores what it found (`TaxSummary.notices`). A **draft** notice can change this year's result: the form stays a draft and copying is disabled until you act.
+
+| Draft notice               | Raised when                                                                                        | Cleared by                                                                    |
+| -------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `merger-unclassified`      | A merger that matters this year has no treatment                                                   | Choosing one                                                                  |
+| `merger-value-missing`     | `taxable` without a value for the new shares                                                       | Entering the value                                                            |
+| `boundary-sales-undecided` | Sales from last year settled this year, and the app cannot tell whether you declared them          | Answering the question                                                        |
+| `basis-switch-gap`         | Last year's session uses `settlement`, this one `trade`, and a sale falls between them             | Using one basis in both sessions                                              |
+| `reversal-ambiguous`       | A dividend or tax reversal could belong to either of two years, or corrections exceed the payment  | Editing or deleting the rows                                                  |
+| `carry-in-date-conflict`   | A sale uses lots that replaced a dated carry-in with another date                                  | Editing the carry-in                                                          |
+| `country-conflict`         | Rows of one symbol carry ISINs of different countries, and foreign tax or a dividend depends on it | Country mapping                                                               |
+| `credit-country-unknown`   | Foreign tax is credited for an unknown country with the `treaty` cap                               | Country mapping                                                               |
+| `polish-dividend`          | A dividend of a Polish company                                                                     | Deleting it if the payer withheld the tax; otherwise fill in poz. 46 yourself |
+| `sale-tax-suspected`       | Withholding that is probably tax on a sale                                                         | Setting its purpose                                                           |
+
+| Info notice                                         | Meaning                                                               |
+| --------------------------------------------------- | --------------------------------------------------------------------- |
+| `boundary-sales-counted`, `boundary-sales-excluded` | How last year's sales settled this year were treated                  |
+| `settles-next-year`                                 | Sales of this year that belong to next year                           |
+| `settlement-estimated-year-end`                     | An estimated settlement date within three business days of a year end |
+| `check-previous-december`                           | No trade from the previous December in the session                    |
+| `borrow-fee-unallocated`                            | A borrow fee matches no open short and is left out                    |
+| `merger-cash-mismatch`                              | The statement's cash total does not match the shares held             |
+| `other-costs-without-sales`                         | Other costs left out because the year has no sale                     |
+| `refund-add-back-assumed`                           | The add-back for refunded tax assumes you claimed the computed credit |
+| `skipped-rows`                                      | Statement rows that could not be read                                 |
+
+The older checks (missing rate or cost, inconsistent carry-in, unassigned account, unmatched short cover, merger of a short) are separate counts and also make the form a draft.
+
+---
+
+### 12. What Is Outside the Calculation
+
+These items are **not** in the result. The import reports the rows it recognizes.
+
+- **Spin-offs.** [KIS 706572](https://eureka.mf.gov.pl/informacje/podglad/706572) (26 August 2026) taxed shares of a UK spin-off when received, as "other sources" at market value, outside PIT-38. It is one ruling, on shares from an incentive plan. If you follow it, enter the new shares as a buy at that value: it is their cost when sold ([art. 22 ust. 1d](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-22)).
+- **Securities lending** (e.g. IBKR SYEP). Whether it is taxed at 19% or by the tax scale is not settled.
+- **Return of capital.** Rows in the dividend section are imported as dividends, taxed at 19% in full. This is the cautious reading; we found no ruling on US shares or ETFs. Other rows are skipped.
+- **Rights issues**, options, futures and bonds.
+- **Currency gains.** Trades are converted at NBP rates, and no separate result is calculated for exchanging cash. Regular currency trading is income from other sources, outside PIT-38 ([KIS 721570](https://eureka.mf.gov.pl/informacje/podglad/721570)).
+- **OKI accounts.** From 1 January 2027 their income is outside PIT and their losses are not PIT losses (Dz.U. 2026 poz. 1098). Do not enter their trades or dividends.
+- **Securities cancelled in a bank resolution** (BFG decision). Since 2026 their cost is deductible without a sale (art. 22 ust. 1v, Dz.U. 2025 poz. 1838). There is no entry for it.
+- **Crypto-assets** (sections E and F).
+
+From 1 January 2027 the rules for income from money on accounts and for redemption or a reduction of nominal value also change (Dz.U. 2026 poz. 1585). They are not implemented.
 
 ---
 
@@ -797,6 +969,7 @@ When you download your Activity Statement from Interactive Brokers and import it
    - Buy or sell
    - Quantity and price
    - Commissions
+   - Settlement date, if the statement has a `Settle Date` or `Settlement Date` column
 
 2. **Dividends**
    - Symbol
@@ -806,10 +979,12 @@ When you download your Activity Statement from Interactive Brokers and import it
 
 3. **Withholding Taxes**
    - How much tax was withheld on dividends
+   - Its purpose (`dividend`), when the description says so
    - Usually 15% for US dividends
 
 4. **Corporate Actions**
-   - Stock splits (e.g., 4-for-1) and mergers
+   - Stock splits (e.g., 4-for-1) and cash-and-stock mergers; you choose the tax treatment of a merger
+   - Spin-offs, rights issues, returns of capital and other mergers, acquisitions or tender offers are not imported; each kind has its own warning
    - Allows correct quantity tracking after splits
    - Share transfers between accounts are not imported (see "Add transfer" above)
 
@@ -827,7 +1002,14 @@ When you download your Activity Statement from Interactive Brokers and import it
 7. **Borrow Fees**
    - Stock-borrow charges from `Borrow Fee Details` (negative `Borrow Fee` postings)
    - Currency, value date, symbol and amount, stored as transaction fees (description `Borrow Fee`)
-   - Not deducted from capital gains; non-negative reversal/credit rows are shown as skipped
+   - Deducted from covered shorts with the option `deduct` (see "Short sales"); non-negative reversal/credit rows are shown as skipped
+
+### Files are imported whole or not at all
+
+- **The same file twice:** each file's SHA-256 is stored with the session, and a file with identical content is refused. This compares whole files. Two statements with overlapping periods still duplicate the rows they share, and files imported before DB v18 have no stored hash.
+- **Nothing found:** an IBI or Schwab file that yields no rows is an error, not an empty success.
+- **One transaction:** rows, file record, broker country and warnings are stored together. If the session was deleted in the meantime, nothing is stored.
+- **Unreadable values are never zero:** a trade with a missing or unreadable quantity, price, proceeds or commission is skipped and reported. So is a date that does not exist (31 February) and a number with a decimal comma (`1,5`); a comma is accepted only between groups of three digits (`1,234.50`).
 
 ### How import warnings work
 
@@ -842,16 +1024,16 @@ This means the app no longer silently drops entire unsupported sections such as 
 
 ### What counts as a warning
 
-Warnings appear in two situations:
+Warnings appear in three situations:
 
 1. A whole section is present but not supported yet
-2. A row inside a supported section fails to parse cleanly
+2. A row inside a supported section cannot be read, or is of a kind that is not imported: options and other non-stock trades (with their count), spin-offs, lending income and the like
+3. The parser had to assume something, for example an account or an ADR's country
 
 Rows skipped **by design** do not trigger warnings. For example:
 
 - IBKR `Header`, `SubTotal`, and `Total` rows
 - Per-section summary rows like `Total in EUR`
-- Non-stock rows inside stock-only import paths
 - Carry-in rows with zero quantity
 - Interest rows that are not credit interest (e.g., Debit Interest) — recorded as known-unsupported skipped rows
 
@@ -859,10 +1041,10 @@ Rows skipped **by design** do not trigger warnings. For example:
 
 After import, kloPIT shows warnings in two layers:
 
-- **Persistent session summary** — the `/data` page stores grouped warning summaries on the tax-year session, so the amber banner survives reload
+- **Persistent session summary** — the `/data` page stores grouped warning summaries on the tax-year session, so the amber banner survives reload. Warnings are stored as codes and shown in the current language
 - **Detailed skipped rows** — the `Skipped` tab shows section, kind, line number, and raw CSV line, but only during the current in-browser import session
 
-If you reload the page later, the summary warnings remain, but raw skipped-row detail is no longer available until you re-import the file.
+If you reload the page later, the summary warnings remain, but raw skipped-row detail is gone. The same file cannot be imported again into that session: to see the rows, open the statement itself or import it into a new session.
 
 ---
 
@@ -893,10 +1075,11 @@ Each session contains:
 - **Carry-in positions table:** Prior year shares with optional acquisition date, cost basis (original currency or PLN) and cost status
 - **Credit interest table:** Interest earned on uninvested cash
 - **Prior losses table:** Losses from earlier years (`/prior-losses`)
+- **Other costs table:** Margin interest, account and market-data fees not tied to one trade
 - **Results table:** Calculated gains, losses, tax amounts
 - **Tax summary:** Final PIT-38 form fields ready for reporting
 
-Country overrides and the NBP rate cache are stored alongside the sessions. The database schema is currently version 17. Upgrades never delete input tables; derived results may be invalidated, and calculated sessions are then marked stale so you recalculate (sessions that mix several brokers or accounts also get a one-time notice about per-account FIFO).
+Country overrides and the NBP rate cache are stored alongside the sessions. The database schema is currently version 18. Upgrades never delete input tables; derived results may be invalidated, and calculated sessions are then marked stale so you recalculate (a one-time notice explains changes to the rules).
 
 **Example:**
 
@@ -931,7 +1114,7 @@ The app supports **three languages:**
 
 - All text is stored in `messages/en.json`, `messages/pl.json`, `messages/uk.json`
 - The URL changes the language: `/` is English, `/pl/` is Polish, `/uk/` is Ukrainian
-- All pages and forms are translated. `en.json` has 6 more keys than `pl.json` and `uk.json` (the page title, description and `noscript` metadata); those fall back to English
+- All pages and forms are translated. The three files have the same keys
 
 ---
 
@@ -941,13 +1124,14 @@ The app supports **three languages:**
 
 **Process:**
 
-1. **Load data** — Fetch all trades, dividends, withholding taxes, corporate actions, and carry-in positions from your session in IndexedDB
-2. **Resolve exchange rates** — For each transaction, fetch the NBP Table A average rate from the last business day before the event date. Each trade gets two rates (amount + commission), optionally based on estimated T+2 settlement dates when that session setting is enabled. Each dividend and withholding tax entry gets its own rate.
+1. **Load data** — Read the session and all its input rows from IndexedDB in one transaction, and keep a fingerprint of them for step 10
+2. **Resolve exchange rates** — For each transaction, fetch the NBP Table A average rate from the last business day before the event date. Each trade gets a tax date by the session's `tradeDateBasis` and two rates (amount + commission) for it. Each dividend and withholding tax entry gets its own rate.
 3. **Capital gains** (`calculateCapitalGains`):
    - Add carry-in positions to the timeline at their acquisition date with their PLN cost (missing cost counts as 0 and is flagged)
    - Build unified timeline of trades + corporate actions, sorted chronologically
    - Process each event per securities account: buys push lots, corporate actions and transfers modify lots, sells consume lots via FIFO
-   - Record sell results with PLN amounts for trades within the tax period
+   - Record sell results with PLN amounts for sells whose tax date is in the tax period
+   - Spread borrow fees over covered shorts and pass merger income to section G
 4. **Dividends** (`calculateDividends`):
    - Net dividend rows and withholding rows per event by (date, ISIN/symbol, currency) key, so reversals and refunds on the same day net out
    - Convert amounts and withholding to PLN using their respective exchange rates
@@ -957,9 +1141,9 @@ The app supports **three languages:**
    - Calculate 19% flat tax per row
    - Foreign tax is 0 for IBKR LLC (US portfolio interest exemption)
 6. **Loss deduction** (`computeLossDeduction`):
-   - Apply prior-year losses (5-year window, 50%-per-year cap) once to the grosz-rounded poz. 28; the summary, PIT-38 and the per-year breakdown all use this result
+   - Apply prior-year losses (5-year window, limit of the method chosen per loss) once to the grosz-rounded poz. 28; the summary, PIT-38 and the per-year breakdown all use this result
 7. **Summary** (`buildSummary`):
-   - Aggregate proceeds, costs, and capital gain from all sell trades
+   - Aggregate proceeds, costs, and capital gain from all sell trades, and add other costs
    - Aggregate dividend amounts and apply per-dividend withholding cap ([art. 30a ust. 9](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/))
    - Aggregate credit interest amounts and their 19% flat tax
    - Compute raw (unrounded) tax amounts for dashboard display
@@ -975,7 +1159,7 @@ The app supports **three languages:**
    - Use country names in Polish for item 6 and country codes for item 7
    - Reuse dividend ISIN mappings to fill a missing or unknown trade country for the same symbol
    - Optionally add dividend compatibility rows when `showDividendsInPitZg` is enabled
-10. **Store & display** — Save all results to IndexedDB, update dashboard charts and form fields
+10. **Store & display** — Read the inputs again and compare them with the fingerprint, in the same transaction that saves the results. If you changed something meanwhile, the calculation runs once more. If the inputs change again, or the session is gone, nothing is saved and a message asks you to recalculate
 
 **Time:** Usually < 1 second (depends on number of trades, mostly waiting for NBP rate API responses during the enrichment step). If the calculation fails, the previous results are kept.
 
@@ -1021,9 +1205,9 @@ style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'
 
 ### Backup and restore
 
-Settings → Backup exports every input table (sessions, trades, dividends, withholding taxes, carry-in positions, fees, credit interest, corporate actions including transfers, prior losses and country overrides, with all account fields and manual entries) to a JSON file. Dates are stored as tagged ISO strings and revived on import. Calculated results and the NBP rate cache are not exported; they are recomputed.
+Settings → Backup exports every input table (sessions, trades, dividends, withholding taxes, carry-in positions, fees, credit interest, corporate actions including transfers, prior losses, other costs and country overrides, with all account fields and manual entries) to a JSON file. Dates are written as local wall-clock time (`{"$local": "2026-12-31T23:30:00.000"}`, format 2), so a sale late on 31 December stays on that day when the backup is restored in another time zone. Older files (format 1) hold instants: restore them in the time zone where they were made. The page warns about this. Calculated results and the NBP rate cache are not exported; they are recomputed.
 
-Import replaces all local data in one transaction after a confirmation. Calculated sessions are then marked stale (same mechanism as the schema upgrades), so you recalculate to rebuild results. Backups from a newer app version, or from an older database schema, are rejected with a message: replaying the upgrade chain in a temporary database would require keeping every historical store definition in the app.
+Import replaces all local data in one transaction after a confirmation. Calculated sessions are then marked stale (same mechanism as the schema upgrades), so you recalculate to rebuild results. Backups made since DB v16 are upgraded on import by the same rules as the database. Newer ones, and older ones, are rejected with a message. Rows whose session no longer exists are left out of an export; on import they are dropped and counted, so they cannot block the file.
 
 ---
 
@@ -1033,11 +1217,13 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 
 - ✅ Stock trades (capital gains), including IBKR short sales (open/cover FIFO)
 - ✅ Dividends (with foreign withholding)
-- ✅ Corporate actions (stock splits, mergers) and share transfers between accounts
+- ✅ Corporate actions (stock splits, cash-and-stock mergers with a chosen tax treatment) and share transfers between accounts
 - ✅ Per-account FIFO and RSU/ESPP incentive regimes
 - ✅ Multi-currency support (any currency in NBP Table A)
 - ✅ Local JSON backup export and import (Settings → Backup)
-- ✅ PIT-38 form fields sections C, D, G
+- ✅ PIT-38 form fields sections C, D, G, with the field numbers of the edition for the tax year (2021 on)
+- ✅ Prior-year losses: 50% per year or one-off up to PLN 5m
+- ✅ Other costs: margin interest, account and market-data fees (manual entry)
 - ✅ PIT/ZG C.3 attachment values for PIT-38 share income, required only where foreign tax on gains is credited
 - ✅ OPP 1.5% Section J helper fields
 - ✅ Credit interest (broker cash interest, art. 30a)
@@ -1047,20 +1233,25 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 
 ### Known limitations
 
-- Short sales are recognized from IBKR's opening/closing `Code` column; other brokers' short trades and short positions carried in from a prior year are not yet supported (import the earlier statement into the session). Borrow fees are imported but not deducted from capital gains.
+- Short sales are recognized from IBKR's opening/closing `Code` column; other brokers' short trades and short positions carried in from a prior year are not yet supported (import the earlier statement into the session). A short ends when the cover settles; due dates of a share loan (art. 24 ust. 13) are not modelled.
+- Settlement dates are estimated from the trade currency when the statement has none. Closures of single exchanges are not modelled, and markets outside the table in "Tax date" use T+2.
+- Broker times are used as printed, not converted to Warsaw time.
+- Country and cost lookups work per symbol and ISIN; two instruments with one ticker can be mixed up. The app reports such conflicts.
+- See also [What Is Outside the Calculation](#12-what-is-outside-the-calculation).
 - No automatic backup — data is local only. Export a backup (Settings → Backup) before clearing browser storage.
 - No password-protected sessions — anyone with access to your computer can see data
-- PIT-38(18) form fields only — changes annually
+- PIT-38 editions (15)–(18), tax years 2021–2026; a new edition needs a new field map
 
 ---
 
 ## Example: Complete Year End Tax Filing
 
-**Scenario:** You're ready to file your 2025 Polish taxes before the April 30, 2026 deadline ([art. 45 ust. 1 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)).
+**Scenario:** You're ready to file your 2026 Polish taxes before the April 30, 2027 deadline ([art. 45 ust. 1 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)).
 
 **Step 1: Collect statements**
 
-- Download your 2025 statements (e.g. an Interactive Brokers Activity Statement CSV, IBI PDFs or Schwab equity awards CSVs)
+- Download your 2026 statements (e.g. an Interactive Brokers Activity Statement CSV, IBI PDFs or Schwab equity awards CSVs)
+- Download the 2025 statement too: sales from the last days of December 2025 may have settled in 2026
 
 **Step 2: Import in kloPIT**
 
@@ -1075,12 +1266,14 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 - See any errors in trades or dividends?
 - Edit or delete rows as needed
 - (e.g., a test trade that should be deleted)
+- Choose the treatment of any merger, and enter other costs and prior losses
 
 **Step 4: Calculate taxes**
 
 - Go to `/tax-form`
 - Results are calculated automatically (use **Recalculate** after changing data)
 - System fetches all NBP rates, applies FIFO per account, computes everything
+- Answer the open questions listed on the form; until then it is a draft
 
 **Step 5: Review results**
 
@@ -1102,7 +1295,7 @@ Import replaces all local data in one transaction after a confirmation. Calculat
 A: Yes, on the Data page. Find the trade in the table, click Edit, modify, and save.
 
 **Q: What if I upload the same file twice?**  
-A: Duplicates will appear. You can delete the old ones manually.
+A: The second one is refused: the session already has a file with the same content. A different file that covers the same period (e.g. a monthly and a yearly statement) is not recognized, so its rows are added again; delete the extra ones.
 
 **Q: Can I export my results?**  
 A: There is no export of calculated results: copy the values from the tax form (or take a screenshot). Settings → Backup exports your input data as JSON (calculated results and the NBP cache are recomputed on import).
@@ -1111,13 +1304,13 @@ A: There is no export of calculated results: copy the values from the tax form (
 A: Weekends and NBP holidays are normal: the app uses the last published rate before the event date, as art. 11a requires. If the required rate is not published yet (e.g. today's table, published around 12:15) or cannot be fetched, the affected rows are computed with rate 0 and flagged, the results are marked incomplete, and copying PIT-38 values is disabled. Recalculate later to fill them in.
 
 **Q: Can I calculate taxes for multiple years at once?**  
-A: Yes — create separate sessions for each year. Each calculates independently.
+A: Yes — create separate sessions for each year. Each has its own data and options. The only link is the year end: the app reads last year's session to see how sales that settled this year were treated.
 
 **Q: Is this an official tax form?**  
 A: No. The app helps you calculate amounts and organize data. You still submit an official PIT-38 form to the tax authority.
 
 **Q: What about CGT from selling at a loss?**  
-A: Losses are tracked and can offset gains up to limits, or be carried forward 5 years at 50% per year.
+A: Losses are tracked and can offset gains up to limits, or be carried forward 5 years: up to 50% per year, or once up to PLN 5,000,000 (you choose per loss).
 
 ---
 
@@ -1125,28 +1318,35 @@ A: Losses are tracked and can offset gains up to limits, or be carried forward 5
 
 Key Polish tax law provisions used in kloPIT calculations:
 
-| Topic                                 | Legal basis                              | Link                                                                                                    |
-| ------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| PIT-38 form obligation                | Art. 45 ust. 1a pkt 1 ustawy o PIT       | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)              |
-| Capital gains tax 19%                 | Art. 30b ust. 1 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/)             |
-| Dividend tax 19%                      | Art. 30a ust. 1 pkt 4 ustawy o PIT       | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)             |
-| Credit interest tax 19%               | Art. 30a ust. 1 pkt 3 ustawy o PIT       | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)             |
-| Foreign tax deduction cap             | Art. 30a ust. 9 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)             |
-| FIFO method                           | Art. 24 ust. 10 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)              |
-| Short sale income (return date)       | Art. 24 ust. 13–14 ustawy o PIT          | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)              |
-| Exchange rate conversion              | Art. 11a ust. 1 ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)             |
-| Loss carry-forward (5 years)          | Art. 9 ust. 3 ustawy o PIT               | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/)               |
-| Rounding to full PLN                  | Art. 63 § 1 Ordynacji podatkowej         | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                         |
-| Rounding up to full groszy (interest) | Art. 63 § 1a OP, art. 30a ust. 1 pkt 1–3 | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                         |
-| OPP 1.5% donation                     | Art. 45c ustawy o PIT                    | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45c/)             |
-| Filing deadline (April 30)            | Art. 45 ust. 1 ustawy o PIT              | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)              |
-| PIT/ZG attachment                     | Art. 45 ust. 1a ustawy o PIT             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)              |
-| US-Poland tax treaty (dividends)      | Art. 11 Konwencji PL-US                  | [isap.sejm.gov.pl](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19760310178)                  |
-| DTT withholding rates (all countries) | Polish double-tax treaties (UPO)         | [PwC Worldwide Tax Summaries — Poland](https://taxsummaries.pwc.com/poland/corporate/withholding-taxes) |
+| Topic                                        | Legal basis                                                            | Link                                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| PIT-38 form obligation                       | Art. 45 ust. 1a pkt 1 ustawy o PIT                                     | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)                                  |
+| Capital gains tax 19%                        | Art. 30b ust. 1 ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/)                                 |
+| Dividend tax 19%                             | Art. 30a ust. 1 pkt 4 ustawy o PIT                                     | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)                                 |
+| Credit interest tax 19%                      | Art. 30a ust. 1 pkt 3 ustawy o PIT                                     | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)                                 |
+| Foreign tax deduction cap                    | Art. 30a ust. 9 ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)                                 |
+| FIFO method                                  | Art. 24 ust. 10 ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)                                  |
+| Short sale income and borrow fees            | Art. 24 ust. 13–14 ustawy o PIT                                        | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)                                  |
+| Date of revenue (transfer of ownership)      | Art. 17 ust. 1ab pkt 1 ustawy o PIT                                    | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)                                   |
+| Mergers                                      | Art. 24 ust. 5 pkt 6 and 7a, ust. 8–8dc; art. 22 ust. 1ga ustawy o PIT | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/)                                  |
+| Margin interest                              | Art. 23 ust. 1 pkt 38b ustawy o PIT                                    | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23)                                   |
+| Foreign tax credit on gains                  | Art. 30b ust. 5a–5b ustawy o PIT                                       | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/)                                 |
+| Refunded foreign tax                         | Art. 45 ust. 3a ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)                                  |
+| Solidarity levy (notice only)                | Art. 30h ustawy o PIT                                                  | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30h)                                  |
+| Correcting a return                          | Art. 81 Ordynacji podatkowej                                           | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-81)                                                              |
+| Exchange rate conversion                     | Art. 11a ust. 1 ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)                                 |
+| Loss carry-forward (5 years, 50% or one-off) | Art. 9 ust. 3 ustawy o PIT                                             | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/)                                   |
+| Rounding to full PLN                         | Art. 63 § 1 Ordynacji podatkowej                                       | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                                             |
+| Rounding up to full groszy (interest)        | Art. 63 § 1a OP, art. 30a ust. 1 pkt 1–3                               | [lexlege.pl](https://lexlege.pb.pl/ordynacja-podatkowa/art-63/)                                                             |
+| OPP 1.5% donation                            | Art. 45c ustawy o PIT                                                  | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45c/)                                 |
+| Filing deadline (April 30)                   | Art. 45 ust. 1 ustawy o PIT                                            | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)                                  |
+| PIT/ZG attachment                            | Art. 45 ust. 1a ustawy o PIT                                           | [lexlege.pl](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)                                  |
+| US-Poland tax treaty (dividends)             | Art. 11 Konwencji PL-US                                                | [isap.sejm.gov.pl](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19760310178)                                      |
+| DTT withholding rates (all countries)        | Polish double-tax treaties (UPO)                                       | [MF treaty list](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania) |
 
 **Full legal texts:**
 
-- [Ustawa o podatku dochodowym od osób fizycznych (PIT)](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19910800350) — Dz.U. 1991 nr 80 poz. 350
+- [Ustawa o podatku dochodowym od osób fizycznych (PIT)](https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19910800350) — Dz.U. 1991 nr 80 poz. 350, consolidated text Dz.U. 2026 poz. 592
 - [Ordynacja podatkowa](https://lexlege.pb.pl/ordynacja-podatkowa/) — Dz.U. 1997 nr 137 poz. 926
 
 ---
@@ -1163,7 +1363,7 @@ Key Polish tax law provisions used in kloPIT calculations:
 | **OPP**              | Optional 1.5% request to transfer part of tax due to a public benefit organization |
 | **Withholding Tax**  | Tax deducted by foreign broker (usually 15% US dividends)                          |
 | **Carry-In**         | Shares owned from prior tax years                                                  |
-| **Corporate Action** | Stock split, dividend spin-off, etc.                                               |
+| **Corporate Action** | Stock split, merger, transfer between accounts                                     |
 | **Session**          | One tax year's workspace (trades + dividends + results)                            |
 | **IndexedDB**        | Browser database where your data is stored locally                                 |
 
@@ -1175,8 +1375,8 @@ kloPIT treats the PIT-38 form page as a **summary view** — every number is com
 
 **How to audit your numbers:**
 
-- **Capital gains (Sections C + D)** — `/dashboard#trades` shows each closed trade with proceeds (PLN), FIFO-matched cost basis (PLN), gain/loss (PLN), and the 19% tax on that trade. Totals at the bottom of the table tie to `poz. 22` (proceeds), `poz. 23` (costs), `poz. 28` (gain) or `poz. 29` (loss). Prior-year loss deductions feeding `poz. 30` are broken down per-year in Section D.
-- **Dividends and credit interest (Section G)** — `/dashboard#dividends` shows each dividend with PLN amount, effective foreign withholding %, the UPO-capped deductible %, and PL tax-to-pay %. Totals correspond to `poz. 47` (19% flat-rate tax), `poz. 48` (deductible foreign tax), and `poz. 49` (tax difference).
+- **Capital gains (Sections C + D)** — `/dashboard#trades` shows each closed trade with proceeds (PLN), FIFO-matched cost basis (PLN), gain/loss (PLN), and the 19% tax on that trade. Totals at the bottom of the table tie to `poz. 22` (proceeds), `poz. 23` (costs, plus other costs you entered), `poz. 28` (gain) or `poz. 29` (loss). Prior-year loss deductions feeding `poz. 30` are broken down per-year in Section D.
+- **Dividends and credit interest (Section G)** — `/dashboard#dividends` shows each dividend with PLN amount, effective foreign withholding %, the deductible % under the chosen cap, and PL tax-to-pay %. Totals correspond to `poz. 47` (19% flat-rate tax), `poz. 48` (deductible foreign tax), and `poz. 49` (tax difference).
 - **Rounding** — section C form totals (`poz. 22/23/26/27/28/29`) and payment summary (`poz. 51/52`) are rounded to grosz precision. The base and capital-gains tax due (`poz. 31`, `poz. 35`) are rounded to full PLN (`roundToFullPln`). `poz. 49` is computed per component: the dividend part is rounded to full złoty (`roundToFullPln`, art. 63 § 1) and the credit-interest part up to the grosz (`roundToGroszUp`, art. 63 § 1a, pkt 1–3 only); `poz. 47`/`poz. 48` are sums of the parts. See `src/core/tax/pit38.ts`, `src/core/tax/rounding.ts`, and `src/core/tax/aggregates.ts`.
 
 **Parser architecture.** Imports run through `ParserDefinition` implementations in `src/core/parsers/` (Interactive Brokers CSV, IBI Capital PDF, Charles Schwab CSV, manual entry). More brokers are on the roadmap — see `docs/ROADMAP.md`. Parser PRs are welcome.

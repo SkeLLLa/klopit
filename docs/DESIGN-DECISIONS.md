@@ -172,31 +172,22 @@ Following the fail-loud principle (see [Fail-Loud Import Warnings](#design-decis
 
 The regime depends on facts the broker statement does not contain: whether the programme is of the company or its parent under a shareholders' resolution (art. 24 ust. 11–12b updof), and whether the vest or purchase was taxed as income (art. 23 ust. 1 pkt 38, shown on the PIT-11). Defaulting to either would silently overstate tax (zero cost when income was already taxed) or understate it (a taxed cost for a qualifying programme). This follows the fail-loud principle used for carry-in costs. The UI help text stays neutral and sends the user to their PIT-11 and employer programme.
 
-## Design Decision: Conservative ADR/GDR Fee Treatment
+## Design Decision: ADR/GDR Fees Do Not Reduce Dividends
 
 ### The Problem
 
-Interactive Brokers can report ADR/GDR/CDI depositary fees in `Change in Dividend Accruals`. Some rows correspond to a dividend payment, while other rows can be a standalone account debit for a receipt that did not pay a periodic dividend.
+Interactive Brokers can report ADR/GDR/CDI depositary fees in `Change in Dividend Accruals`. Some rows correspond to a dividend payment, while other rows are a standalone account debit for a receipt that did not pay a dividend.
 
 ### The Decision
 
-kloPIT imports ADR/GDR/CDI accrual rows as transaction fees, but the default tax calculation **does not** reduce the art. 30a dividend base by those fees. A disabled-by-default setting lets a user reduce matched dividends by ADR/GDR/CDI fees when they have their own tax-advisor, prospectus, or individual-ruling basis for that treatment.
+The fees are imported as transaction fees, so the user sees them, but they **do not** reduce the art. 30a dividend base. A setting, off by default and shown in every session, lets a user deduct a fee matched to a dividend. It can be switched in both directions and carries this warning: no ruling or statute supports it, and the tax authority may add 19% of the fee plus interest.
 
-### Grounding
+### Why
 
-| Decision / assumption                                                                                                           | Grounding link                                                                                                                                                                                             |
-| ------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| These rows should be imported because they represent actual ADR/GDR/CDI account fees.                                           | [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php)                                                                                                         |
-| Separate cash-account debits should not be silently netted against dividend income.                                             | [IBKR Other Fees — ADR/GDR/CDI Fees](https://www.interactivebrokers.com/en/pricing/other-fees.php)                                                                                                         |
-| The safest Polish PIT default is no cost reduction for art. 30a dividend income.                                                | [PIT Act art. 30a, especially ust. 1 pkt 4 and ust. 6](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a/)                                                                      |
-| PIT-38 section G remains the reporting target for foreign art. 30a dividend tax and the art. 30a ust. 9 foreign-tax credit.     | [Ministry of Finance PIT-38 guidance for 2025](https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/)                                                                                                  |
-| The optional setting exists because public sources do not directly resolve every broker-reporting pattern for ADR/GDR/CDI fees. | [IBKR says to consult the ADR/GDR/CDI prospectus for fee details](https://www.interactivebrokers.com/en/pricing/other-fees.php), while Polish PIT art. 30a does not mention this broker-specific fee form. |
-
-### Why This Is Better
-
-- Users can see the fee instead of losing it in skipped rows.
-- The default avoids making an aggressive tax-base reduction.
-- Any different treatment is an explicit session setting, so exported/reviewed results can be traced back to a user decision.
+- [Art. 30a ust. 6](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a) taxes the gross dividend without costs. In [KIS 486463](https://eureka.mf.gov.pl/informacje/podglad/486463) the applicant treated ADR/GDR dividends that way, and that part was accepted.
+- [IBKR describes the fees](https://www.interactivebrokers.com/en/pricing/other-fees.php) as separate pass-through charges, not as a smaller dividend.
+- **Why keep the setting at all:** removing it would change results of sessions that use it without telling anyone. A one-way switch would punish a misclick.
+- **Why not count the fees as a cost of sales automatically:** the brochure accepts account and custody fees in poz. 23, but whether that covers ADR fees is untested.
 
 ---
 
@@ -274,9 +265,9 @@ A **session** is a discrete workspace for one tax year.
 
 **Stale results and recalculation:**
 
-- Source tables (trades, dividends, withholding, fees, credit interest, carry-ins, corporate actions incl. transfers, country overrides, prior losses) have Dexie hooks (`installStaleHooks`). Any create, update or delete bumps the owning session's `dataUpdatedAt`. Derived tables are not hooked, so writing results never marks a session stale.
+- Source tables (trades, dividends, withholding, fees, credit interest, carry-ins, corporate actions incl. transfers, country overrides, prior losses, other costs) have Dexie hooks (`installStaleHooks`). Any create, update or delete bumps the owning session's `dataUpdatedAt`. Derived tables are not hooked, so writing results never marks a session stale.
 - `calculatedAt` is set when results are stored. A session is **stale** when `dataUpdatedAt > calculatedAt` (`isSessionStale`). The Data, Dashboard and Tax form pages then show a stale banner with a recalculate button, and copying PIT-38 values is disabled until a recalculation succeeds.
-- Recalculation (`calculateSessionTaxes`) re-reads the source tables and replaces the session's result rows and summary in one transaction. Results are never patched in place.
+- Recalculation (`calculateSessionTaxes`) re-reads the source tables and replaces the session's result rows and summary in one transaction, after checking that the inputs did not change meanwhile (see [Commit Check](#design-decision-commit-check-before-storing-a-result)). Results are never patched in place.
 - The tax form calculates automatically only when a session has data but no results yet; after that, staleness is shown, not silently recomputed.
 - Upgrades and backup imports that change results keep `calculatedAt` and bump `dataUpdatedAt` instead of clearing `calculatedAt`: with `calculatedAt` missing `isSessionStale` is false and old numbers would show as current. Older upgrades (v12-v14) cleared the derived tables and reset sessions to `draft`; this stays allowed for derived tables only, never for input tables (see CONTRIBUTING, "Database Schema Upgrades").
 
@@ -473,7 +464,7 @@ The import pipeline uses a two-layer warning model:
 
 1. The parser emits detailed `SkippedRow` entries for unsupported, unknown, or malformed rows
 2. The import service groups those rows into `ImportWarning` summaries by `(section, kind)`
-3. The session stores those summaries in IndexedDB so the warning banner survives reload
+3. The session stores those summaries in IndexedDB so the warning banner survives reload. They are stored as codes with parameters and translated on display; an English text is kept for codes a later version does not know
 4. The UI keeps full skipped-row detail only in memory for the current import session
 
 This preserves two important properties at once:
@@ -506,7 +497,8 @@ Not every skipped IBKR row is a warning. Some rows are intentionally filtered be
 - `Header`, `SubTotal`, and `Total` row types
 - Per-section summary rows like `Total in EUR`
 - Statement metadata sections such as account information and legal notes
-- Non-stock rows inside stock-only import paths
+
+Non-stock trades (options, futures) are counted and reported since DB v18: silence about them looked like a complete import. An unreadable number is never read as zero; the row is skipped and reported.
 
 Warnings are reserved for rows the user may reasonably expect to matter for tax reporting.
 
@@ -516,7 +508,7 @@ Warnings are reserved for rows the user may reasonably expect to matter for tax 
 
 ### The Problem
 
-Art. 11a updof requires the NBP average rate from the **last business day before** the event date. NBP publishes table A only on business days, around midday Warsaw time, and its API rejects (HTTP 400) any range ending after today. So the rate for "today" is not known until midday, and rates for future days (e.g. an estimated T+2 settlement date) do not exist yet.
+Art. 11a updof requires the NBP average rate from the **last business day before** the event date. NBP publishes table A only on business days, around midday Warsaw time, and its API rejects (HTTP 400) any range ending after today. So the rate for "today" is not known until midday, and rates for future days (e.g. the settlement date of a trade made today) do not exist yet.
 
 ### The Solution
 
@@ -570,11 +562,13 @@ Can't use progressive tax brackets (which would require income info outside scop
 
 **Decision:**
 
-- PIT/ZG is required only for foreign income to which the foreign-tax-credit method applies (art. 30b ust. 5a/5b updof; MF "Broszura do PIT-38 za 2025 r.", Część L; PIT/ZG(8) header). Share gains are normally taxable only in Poland under the treaties (OECD MC art. 13 ust. 5), but because kloPIT never records foreign tax on gains (`foreignTaxPln` is always 0) the UI says "no foreign tax on capital gains recorded", not "taxed only in Poland".
-- `PitZgFields.required = creditableForeignTaxPln > 0`, where the credit is the paid foreign tax capped by 19% of the country gain (art. 30b ust. 5a) and proportionally by the Polish tax due after offsets and loss carry-forward (`summary.capitalGainTaxPostLcfPln`). A credit of 0 therefore means not required (net loss, overall loss, carry-forward to 0). Not-required countries stay in the result, shown muted, and `requiredPitZg()` returns the filing list.
+- PIT/ZG is required only for foreign income to which the foreign-tax-credit method applies (art. 30b ust. 5a/5b updof; MF "Broszura do PIT-38 za 2025 r.", Część L; PIT/ZG(8) header). Share gains are normally taxable only in Poland under the treaties (OECD MC art. 13 ust. 5), but kloPIT only knows the foreign tax entered on a sale, so the UI says "no foreign tax on capital gains recorded", not "taxed only in Poland".
+- `PitZgFields.required` is true when the credit, rounded to the grosz, is above 0. The credit is the foreign tax paid, limited per country by the Polish tax on the income that carried it and overall by art. 30b ust. 5a.
+- Poz. 29 and 30 of a required attachment come only from the sales that carried foreign tax, the same set that supports the credit. This is our reading of "do których ma zastosowanie metoda odliczenia" (MF brochure, Część L). Netting untaxed losses of the same country against the taxed gain was rejected: art. 30b ust. 5a has one limit, on all foreign income, and an extra one would remove a credit the statute grants.
+- Not-required countries stay in the result, shown muted, and `requiredPitZg()` returns the filing list.
 - Dividend rows (optional compatibility setting) are never required and carry their own notice: PIT/ZG C.3 covers art. 30b only; dividends are credited in PIT-38 section G (art. 30a). The setting is labelled "informational".
 
-**Trade-offs:** The per-country split of the Polish tax is proportional to country gains, an approximation of the ust. 5a limit. Until a source of foreign tax on gains exists, every gains row is informational.
+**Trade-offs:** The per-country split of the Polish tax is proportional to country income, an approximation of the ust. 5a limit. The wording could also support an attachment for every country with gains; most treaties tax such gains only in the state of residence, which favours our reading. No ruling settles it.
 
 ---
 
@@ -616,32 +610,138 @@ at 0.
 
 ## Design Decision: Prior Year Loss Limits
 
-### Polish Rules
+### The Rules
 
-- Carry losses forward up to **5 years**
-- Use max **50% per year** (the other 50% rolls forward)
+[Art. 9 ust. 3](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9) gives the taxpayer two ways to deduct a loss in the 5 years after it:
 
-**Example:**
+- **50% method (pkt 1):** at most half of the original loss per year.
+- **One-off method (pkt 2):** up to PLN 5,000,000 once, the rest by the 50% method. The limit is per loss year ([MF loss page](https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit), [KIS 715021](https://eureka.mf.gov.pl/informacje/podglad/715021)). It covers losses from 2019 on (Dz.U. 2018 poz. 2244, art. 38 ust. 1).
+
+### The Decision
+
+Both are correct, so the user picks a method **per loss**, not per session. The default is 50%: an election that can be used only once should not be made for the user.
 
 ```
-2022 loss: 10 000 zł (usable in 2023-2027, max 5 000 zł per year)
+50% method, loss of 10 000 zł from 2022 (usable in 2023-2027, max 5 000 zł per year)
 2023 gain 4 000 zł  → deduct 4 000 zł (1 000 zł of this year's 5 000 zł cap unused)
 2024 gain 20 000 zł → deduct 5 000 zł
 2025-2027           → 1 000 zł left, deductible if there is a gain
-```
 
-The one-time option of deducting up to 5 mln zł in one year (art. 9 ust. 3 pkt 2) is not supported.
+One-off method, same loss
+2023 gain 20 000 zł → deduct 10 000 zł
+```
 
 **Implementation:**
 
-- User enters each prior-year loss manually as `PriorYearLoss { year, totalLossPln, alreadyDeductedPln }`
-- App ensures 50% limit per year
-- The per-year cap is rounded **down** to the grosz, so poz. 30 never exceeds 50% of the loss (rounding to nearest could overshoot by half a grosz)
+- `PriorYearLoss { year, totalLossPln, alreadyDeductedPln, method?, oneOffUsed? }`, entered by the user
+- The form does not offer the one-off method for losses before 2019 or when it was already used; the core falls back to 50% in those cases, so bad data cannot increase a deduction
+- The election counts as used only when the deduction exceeds 50% of the loss, because pkt 1 already allows less
+- The limit is rounded **down** to the grosz, so poz. 30 never exceeds it
 - The remaining amount is derived (`totalLossPln - alreadyDeductedPln`), not stored
 
 ---
 
-## Design Decision: Component Organization (Data, Dashboard, Form)
+## Design Decision: Options per Session, Not Global
+
+Where rulings or judgments point both ways, kloPIT lets the user choose and explains the risk. Four rules shape every option:
+
+1. **Per session.** A global setting would change years that are already filed.
+2. **Existing sessions keep their earlier result.** The v18 upgrade stores the values that reproduce it. New sessions get the best supported value.
+3. **An option without any support is never a default for new sessions.** `settlement-rate-only` is shown only while it is the stored value; the ADR fee switch is off and carries a warning.
+4. **The result remembers its options.** `TaxSummary.options` stores what was used, so the form never describes newer settings.
+
+One function, `resolveCalculationOptions` in `src/lib/services/session.ts`, supplies the fallbacks. No other code reads the raw fields to calculate. A generic options framework was rejected: four typed fields are easier to check.
+
+---
+
+## Design Decision: Settlement Date Decides Rate and Year
+
+### The Problem
+
+The trade day used to decide both the NBP rate and the tax year. A switch moved only the rate to an estimated T+2 date. That mix matches no legal position.
+
+### The Decision
+
+New sessions use the settlement date for both. `trade` stays available in every session. `settlement-rate-only` is only the migrated value of the old switch.
+
+### Why
+
+- Revenue arises when ownership passes to the buyer ([art. 17 ust. 1ab pkt 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)), and art. 11a ties the rate to the same day. KIS accepted the settlement date for foreign shares in 2026 ([716620](https://eureka.mf.gov.pl/informacje/podglad/716620)). In 2024 it put a sale of 29 December 2023 settled on 3 January 2024 in 2024 ([588488](https://eureka.mf.gov.pl/informacje/podglad/588488)).
+- The 2024 ruling concerned the Warsaw exchange. For a foreign custodian, the day ownership passes is a question of fact. That is why `trade` is not hidden, but its text says that we found no ruling that accepts it as a rule.
+- Existing sessions stay on `trade`. Switching them silently could drop or double-count year-end sales in filed returns.
+
+### Consequences
+
+- **Dates are estimated** from the trade currency when the statement has none (`src/core/tax/settlement.ts`): cycles by date and holidays as pure functions. A market database was rejected: the issuer's country does not identify the venue, and the data would go stale. Estimates are marked, and one near a year end raises a notice.
+- **FIFO keeps the execution order.** Only rate and year use the tax date.
+- **Year-end sales need care.** Last year's sales that settled this year are counted without a question only when last year's session shows that they were left out there. Otherwise the app asks, because counting twice overpays and dropping hides income.
+
+---
+
+## Design Decision: Two Caps for the Foreign Dividend Tax Credit
+
+**Problem:** [Art. 30a ust. 9](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30a) limits the credit to 19%. The tax authority also applies the treaty rate ([KIS 709525](https://eureka.mf.gov.pl/informacje/podglad/709525), September 2026). The Supreme Administrative Court did not ([II FSK 1171/22](https://www.inforlex.pl/dok/tresc,NSA.2023.001.100009430,Wyrok-NSA-z-dnia-28-lutego-2023-r-sygn-II-FSK-1171-22.html), read at Inforlex), and [KIS 666421](https://eureka.mf.gov.pl/informacje/podglad/666421) was reissued in that sense after II FSK 1302/22.
+
+**Decision:** the option `dividendCreditCap` offers both. `treaty` is the default for all sessions because it is the least contestable. `domestic19` states the dispute risk and the add-back after a refund abroad (art. 45 ust. 3a). Payments in lieu keep the treaty cap: neither judgment concerns them. The warning about tax above the treaty rate stays in both modes, because that tax can be reclaimed abroad.
+
+---
+
+## Design Decision: Borrow Fees of Short Sales
+
+**Problem:** [art. 24 ust. 14](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24) deducts the expenses of making the sold shares available. Ust. 13 limits this regime to short sales on a regulated market, and outside it [KIS 496960](https://eureka.mf.gov.pl/informacje/podglad/496960) treats the list of costs as closed. Whether a US exchange qualifies is not settled.
+
+**Decision:** the option `shortBorrowFees`. New sessions deduct: the app already dates shorts by ust. 13, and ust. 14 defines the income of the same regime. Existing sessions do not, because this is an interpretation and not an error fix.
+
+A fee is matched by the borrowing period, from the settlement of the opening sale to the settlement of the cover, and not by a number of days after the cover. A fee that matches nothing is left out and reported.
+
+---
+
+## Design Decision: Mergers Are Classified by the User
+
+**Problem:** the app used to treat every merger as neutral and its cash as a partial sale, citing art. 24 ust. 8. That provision applies only when ust. 8da is met, and each of its cases needs at least one Polish company. For US/US mergers the basis was wrong.
+
+**Decision:** each merger row carries `neutral` or `taxable`, with no default. Until the user chooses, the form is a draft if this year's result depends on the merger. When neither ISIN is Polish the form suggests `taxable`, but the user confirms it.
+
+- `taxable` follows [art. 24 ust. 5 pkt 6 and 7a and art. 22 ust. 1ga](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24): the excess over cost is income from participation in profits, taxed in section G. It is not a sale, so it creates no loss and losses cannot reduce it.
+- This is our reading of the statute. We found no ruling on a merger of two US companies. There is deliberately no "neutral by economic continuity" option, because we found no authority for it.
+- Each old lot becomes its own new lot. Merging them into one lost the separate costs that FIFO needs.
+- Merger types without a sample statement are not parsed. They are reported, and the user enters them.
+
+---
+
+## Design Decision: Notices Instead of One Counter per Problem
+
+**Problem:** every reason for a draft form used to be its own count, passed by hand through five files.
+
+**Decision:** the core reports findings as `CalculationNotice { code, severity, count, symbols, details }`, stored with the result. `draft` blocks copying, `info` does not.
+
+- A draft notice is raised only when it can change **this year's** result, and its text names the action that clears it. A block without a way out would teach users to ignore it.
+- Codes are stored, texts are translated on display.
+- The earlier counts (missing rates and costs, carry-ins, accounts, shorts) stay as they are; rewriting them had no benefit for users.
+
+---
+
+## Design Decision: Commit Check Before Storing a Result
+
+**Problem:** a calculation waits for NBP rates. A trade edited meanwhile was missing from the result, which was still stored as current.
+
+**Decision:** inputs are read in one transaction and turned into a fingerprint (rows and calculation options as text). The transaction that writes the result reads them again and compares. On a difference the calculation runs once more. On a second one, or when the session was deleted, nothing is written and `InputsChangedError` is shown as a translated message.
+
+- Inside both transactions only database calls are awaited. IndexedDB ends a transaction that waits for anything else, so the comparison is synchronous: no hashing, no network.
+- Timestamps, status, import warnings and notice flags are not part of the fingerprint.
+- A revision counter was rejected because every writer would have to maintain it. Relying on the stale hooks was rejected because they run late and asynchronously.
+
+---
+
+## Design Decision: Refuse Identical Files, Do Not Compare Rows
+
+**Problem:** importing the same file twice doubled the income.
+
+**Decision:** the SHA-256 of each imported file is stored with the session, and an identical file is refused. Rows are not compared: two equal fills on one day are normal, so removing "duplicates" could delete real trades. Overlapping statements therefore still duplicate rows, which the docs state. Hash, rows, file record and warnings are written in one transaction; the hash is computed before it starts.
+
+---
+
+## Design Decision: Component Organization## Design Decision: Component Organization (Data, Dashboard, Form)
 
 ### Core Workflow Routes
 
@@ -736,6 +836,7 @@ Dashboard re-renders as you edit trades (real-time reaction).
 | **Transparency**         | Show parse warnings, rate lookup status, rounding applied |
 | **Resilience**           | Cache rates, collect all errors before failing            |
 | **Simplicity**           | One session per year, one tax rate (19%)                  |
+| **Open about doubt**     | Options with sources, drafts for open questions           |
 | **Flexibility**          | Parser definitions, pure core logic                       |
 | **Standards compliance** | FIFO method, PIT-38 fields, NBP rates, Polish tax rules   |
 
@@ -746,7 +847,9 @@ Dashboard re-renders as you edit trades (real-time reaction).
 - Derived tables (results, summaries) and the NBP rate cache are not exported. They are recomputed, so a backup stays small and cannot carry results that disagree with the inputs.
 - Import replaces **all** local data (input and derived tables) in one transaction, after the user confirms. Calculated sessions keep `calculatedAt` and get `dataUpdatedAt` bumped, so they show as stale and the user recalculates.
 - The file carries `formatVersion` and the Dexie `schemaVersion`. A newer schema, an older one without a migration, an unknown format or an oversized file (100 MB) is rejected with a localized error; backups start at schema v16. Every database version bump must add a `BACKUP_MIGRATIONS` step so older backups stay importable.
-- Dates are stored as `{"$date": ISO}` and every row is validated before import (invalid dates or numbers are rejected), because the file is untrusted input.
+- Format 2 stores dates as local wall-clock time, `{"$local": "2026-12-31T23:30:00.000"}`, because the app keeps a broker's calendar date as local midnight. Format 1 stored instants (`{"$date": ISO}`), so a restore in another time zone could move a sale to another day or tax year. Such files are still read, with a warning (`legacyTimeZone`).
+- Every row is validated before import (invalid dates, numbers or unknown option values are rejected), because the file is untrusted input.
+- Rows whose session no longer exists are skipped on export, and dropped and counted on import, so leftovers cannot make a backup unusable.
 
 **Why:** with no backend, clearing browser data would otherwise lose everything; a file the user owns keeps the privacy model intact.
 

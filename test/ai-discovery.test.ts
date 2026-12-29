@@ -17,6 +17,7 @@ const LEGAL_CITATIONS = [
   'art. 45 ust. 1 i ust. 1a pkt 1',
   'art. 30a ust. 1 pkt 4',
   'art. 30a ust. 9',
+  'art. 17 ust. 1ab pkt 1',
   'art. 11a ust. 1–2',
   'art. 24 ust. 10',
   'art. 9 ust. 3',

@@ -24,14 +24,16 @@ kloPIT automates the most tedious parts of filing **PIT-38** (capital gains & di
 1. **Import** — parse your broker's statement (Interactive Brokers CSV, IBI Capital PDF and Charles Schwab CSV (equity awards) ship today; more brokers on the roadmap)
 2. **Convert** — fetch NBP exchange rates and convert foreign-currency amounts to PLN automatically; rates are cached locally in IndexedDB
 3. **Calculate** — apply the legally-required FIFO method (one queue per broker account, with account transfers) to determine cost basis and compute capital gains
-4. **Report** — fill your PIT-38 fields (Sections C, D, G) and PIT/ZG attachment values automatically; handle prior-year loss carry-forwards and optional 1.5% OPP charity donations
+4. **Report** — fill your PIT-38 fields (Sections C, D, G) and PIT/ZG attachment values automatically; handle prior-year losses (50% per year or one-off) and optional 1.5% OPP charity donations
 
 ## Key Features
 
 - **Privacy by design** — all processing and storage happen in IndexedDB in your browser; nothing is uploaded anywhere
 - **FIFO cost basis** — per account, mandated by Polish tax law ([art. 24 ust. 10 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/))
-- **NBP rate lookup** — automatic mid-rate fetch (Table A) for the last business day before each transaction, with an optional estimated T+2 settlement-date mode for trade rates and local caching
-- **Dividend withholding credit** — correctly offsets foreign withholding tax (e.g. US 15%) against the 19% Polish rate
+- **NBP rate lookup** — automatic mid-rate fetch (Table A) for the last business day before each transaction, cached locally
+- **Settlement date** — decides the rate and the tax year of a sale ([art. 17 ust. 1ab pkt 1 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-17)); taken from the statement or estimated, and the trade date can be chosen instead
+- **Dividend withholding credit** — offsets foreign withholding tax (e.g. US 15%) against the 19% Polish rate, up to the treaty rate or, if you choose, up to 19%
+- **Choices with sources** — where the law leaves room (date basis, credit cap, borrow fees, mergers), you decide per tax year, and the form stays a draft while a question that matters is open
 - **PIT/ZG attachment** — shows per-country values, required only where foreign tax on capital gains is credited (informational otherwise)
 - **Multi-session** — manage multiple tax years independently; edit or delete individual rows after import
 - **No backend** — all calculation runs locally; only NBP rates are fetched, and they are cached in IndexedDB after the first fetch (there is no service worker, so the app itself needs a connection to load)
@@ -39,7 +41,7 @@ kloPIT automates the most tedious parts of filing **PIT-38** (capital gains & di
 - **RSU / ESPP awareness** — employee-incentive buy lots carry a per-instrument tax regime (qualifying or taxed at acquisition) that feeds the cost basis
 - **Content-Security-Policy** — prerendered pages ship a CSP `<meta>` tag (SvelteKit `kit.csp`); outbound requests are limited to the app itself and `api.nbp.pl`
 - **Localised UI** — English, Polish, Ukrainian (Paraglide JS compile-time i18n)
-- **Full transparency** — Every PIT-38 number on the tax-form page maps to concrete transactions shown on the [Dashboard](https://klopit.co.pl/dashboard): per-trade proceeds / cost / gain / 19% tax, per-dividend effective withholding / treaty-capped deduction / PL tax-to-pay, and per-year loss-carry-forward breakdown under `poz. 30`.
+- **Full transparency** — Every PIT-38 number on the tax-form page maps to concrete transactions shown on the [Dashboard](https://klopit.co.pl/dashboard): per-trade proceeds / cost / gain / 19% tax, per-dividend effective withholding / capped deduction / PL tax-to-pay, and per-year loss-carry-forward breakdown under `poz. 30`.
 - **W-8BEN & US dividend awareness** — Warns per-dividend when foreign withholding exceeds the Poland–US treaty rate (15%). See the [W-8BEN doc](https://klopit.co.pl/docs/ibkr/w8ben) for how to file or renew the form in IBKR.
 - **Plugin parser architecture, more brokers coming** — Interactive Brokers (CSV), IBI Capital (PDF), Charles Schwab (CSV, equity awards), and manual entry ship today. The parser API lives in `src/core/parsers/types.ts` (`ParserDefinition`) — more brokers are on the roadmap, and community PRs are welcome.
 
@@ -80,6 +82,7 @@ pnpm install
 pnpm dev   # dev server at http://localhost:5173
 pnpm test  # lint + unit tests
 pnpm build # production build → build/
+mise run check # everything CI checks
 ```
 
 ## Documentation
@@ -88,7 +91,7 @@ pnpm build # production build → build/
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
 | [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)           | End-to-end walkthrough of the import → convert → calculate → report flow, including exact algorithms (FIFO, NBP rates, rounding rules) |
 | [docs/PROJECT-STRUCTURE.md](docs/PROJECT-STRUCTURE.md) | Directory map and feature-to-file reference                                                                                            |
-| [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)   | Rationale behind key architectural choices (browser-only storage, FIFO, explicit broker selection, rate caching)                       |
+| [docs/DESIGN-DECISIONS.md](docs/DESIGN-DECISIONS.md)   | Rationale behind key architectural choices (browser-only storage, FIFO, explicit broker selection, rate caching, calculation options)  |
 | [docs/ROADMAP.md](docs/ROADMAP.md)                     | Planned features by priority tier                                                                                                      |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md)                 | Release history                                                                                                                        |
 
