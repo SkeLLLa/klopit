@@ -103,3 +103,61 @@ void describe('SchwabParser', () => {
     assert.equal(result.warnings.length, 0);
   });
 });
+
+void describe('SchwabParser: rows that cannot be used', () => {
+  const HEADER =
+    '"Date","Action","Symbol","Description","Quantity","FeesAndCommissions","Amount","SalePrice","GrossProceeds"';
+
+  function parseLines(lines: string[]) {
+    const parser = schwabDefinition.createParser();
+    for (const line of [HEADER, ...lines]) parser.feed({ line });
+    return parser.finish();
+  }
+
+  void it('skips a sale with an unreadable price and names the columns', () => {
+    const result = parseLines([
+      '"11/17/2025","Sale","XYZ","Share Sale","10","$0.10","","$50.00","$500.00"',
+      '"11/18/2025","Sale","XYZ","Share Sale","10","$0.10","","n/a",""',
+    ]);
+    assert.equal(result.trades.length, 1);
+    assert.equal(result.warnings.length, 1);
+    assert.equal(result.warnings[0].code, 'row-unreadable');
+    assert.deepEqual(result.warnings[0].params, {
+      symbol: 'XYZ',
+      fields: 'SalePrice, GrossProceeds',
+    });
+    assert.equal(result.skippedRows.length, 1);
+    assert.equal(result.skippedRows[0].kind, 'parse-failure');
+    assert.equal(result.skippedRows[0].line, 3);
+    assert.match(result.skippedRows[0].rawLine, /11\/18\/2025/);
+  });
+
+  void it('does not read a decimal comma or a bad fee as another amount', () => {
+    const result = parseLines([
+      '"11/17/2025","Sale","XYZ","Share Sale","1,5","$0.10","","$50.00","$75.00"',
+      '"11/17/2025","Sale","XYZ","Share Sale","10","$1,5","","$50.00","$500.00"',
+    ]);
+    assert.equal(result.trades.length, 0);
+    assert.deepEqual(
+      result.warnings.map((w) => w.params?.['fields']),
+      ['Quantity', 'FeesAndCommissions'],
+    );
+  });
+
+  void it('rejects 31 February', () => {
+    const result = parseLines([
+      '"02/31/2026","Sale","XYZ","Share Sale","10","","","$50.00","$500.00"',
+    ]);
+    assert.equal(result.trades.length, 0);
+    assert.equal(result.warnings[0]?.params?.['fields'], 'Date');
+  });
+
+  void it('counts rows with an action it does not know', () => {
+    const result = parseLines([
+      '"11/17/2025","Dividend","XYZ","Credit","","","$5.00","",""',
+    ]);
+    assert.equal(result.skippedRows.length, 1);
+    assert.equal(result.skippedRows[0].kind, 'known-unsupported');
+    assert.equal(result.skippedRows[0].description, 'Dividend');
+  });
+});

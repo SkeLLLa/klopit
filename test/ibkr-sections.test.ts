@@ -55,7 +55,7 @@ void describe('InteractiveBrokersParser skipped-row handling', () => {
     const result = parseFixture('sections-mixed.csv');
 
     assert.equal(result.trades.length, 1);
-    assert.equal(result.skippedRows.length, 4);
+    assert.equal(result.skippedRows.length, 5);
 
     const optionsRow = result.skippedRows.find(
       (row) => row.section === 'Options',
@@ -81,14 +81,12 @@ void describe('InteractiveBrokersParser skipped-row handling', () => {
     assert.equal(parseFailure?.section, 'Trades');
   });
 
-  void it('does not report design-intent filtering as skipped rows', () => {
+  void it('reports trades in other instruments than stocks', () => {
     const result = parseFixture('sections-mixed.csv');
-    assert.equal(
-      result.skippedRows.filter(
-        (row) => row.section === 'Trades' && row.rawLine.includes('CFD'),
-      ).length,
-      0,
-    );
+    const cfd = result.skippedRows.find((row) => row.assetCategory === 'CFD');
+    assert.equal(cfd?.section, 'Trades');
+    assert.equal(cfd.kind, 'known-unsupported');
+    assert.equal(cfd.symbol, 'SPY');
   });
 
   void it('does not report Total/summary rows in known-unsupported or unknown sections', () => {

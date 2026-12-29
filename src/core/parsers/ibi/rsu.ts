@@ -8,6 +8,7 @@ import {
   type ParseWarning,
   type Trade,
 } from '../../types.js';
+import type { WarningCode } from '../shared/warning-codes.js';
 import { resolveIbiTicker } from './companies.js';
 import {
   buildStatement,
@@ -97,6 +98,8 @@ export function parseIbiRsuText(args: { text: string }): ParsedStatement {
       line: 0,
       section: 'IBI Statement',
       message: `Missing required fields: ${missing.join(', ')}`,
+      code: 'fields-missing' satisfies WarningCode,
+      params: { fields: missing.join(', ') },
     });
     return buildStatement({ trades, warnings, year: 0 });
   }

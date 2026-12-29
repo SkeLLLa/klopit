@@ -12,6 +12,7 @@ import type {
 } from '../../types.js';
 import type { StatementParser } from '../types.js';
 import { parseCsvLine } from './csv-utils.js';
+import type { CodedWarning } from './warning-codes.js';
 
 /**
  * Abstract base class for CSV-based broker parsers. Handles CSV splitting, row
@@ -135,12 +136,16 @@ export abstract class CsvStatementParser implements StatementParser {
         this.addWarning({
           section: 'Carry-in positions',
           message: `Carry-in positions parsed before the statement period; assumed held at the end of ${String(this.year - 1)}.`,
+          code: 'carry-in-year-assumed',
+          params: { year: this.year - 1 },
         });
       } else {
         this.carryInPositions = this.carryInPositions.filter((p) => p.year > 0);
         this.addWarning({
           section: 'Carry-in positions',
           message: `Statement year unknown; skipped ${String(yearless.length)} carry-in position(s). Add them manually on the Data page.`,
+          code: 'carry-in-year-unknown',
+          params: { count: yearless.length },
         });
       }
     }
@@ -163,12 +168,10 @@ export abstract class CsvStatementParser implements StatementParser {
   }
 
   /** Add a non-fatal warning */
-  protected addWarning(args: { section: string; message: string }): void {
-    this.warnings.push({
-      line: this.lineNumber,
-      section: args.section,
-      message: args.message,
-    });
+  protected addWarning(
+    args: { section: string; message: string } & CodedWarning,
+  ): void {
+    this.warnings.push({ line: this.lineNumber, ...args });
   }
 
   /** Add a skipped row for post-import inspection. */

@@ -126,6 +126,36 @@ void describe('IBKR account stamping', () => {
     assert.equal(result.trades[0]?.account, undefined);
   });
 
+  void it('sets the account of fees, but does not guess among several', () => {
+    const fees = [
+      'Borrow Fee Details,Header,Currency,Value Date,Symbol,Quantity,Price,Value,Fee Rate (%),Borrow Fee,Code',
+      'Borrow Fee Details,Data,USD,2026-06-26,TSLA,-1,300,-300,0.5,-0.07,Po',
+    ];
+    const one = parseText(
+      ['Account Information,Data,Account,U1111111', ...fees].join('\n'),
+    );
+    assert.equal(one.transactionFees[0]?.account, 'ibkr:U1111111');
+
+    const two = parseText(
+      [
+        'Account Information,Data,Account,U1111111',
+        'Account Information,Data,Account,U2222222',
+        ...fees,
+      ].join('\n'),
+    );
+    assert.equal(two.transactionFees[0]?.account, undefined);
+
+    const column = parseText(
+      [
+        'Account Information,Data,Account,U1111111',
+        'Account Information,Data,Account,U2222222',
+        'Borrow Fee Details,Header,Currency,Account,Value Date,Symbol,Borrow Fee',
+        'Borrow Fee Details,Data,USD,U2222222,2026-06-26,TSLA,-0.07',
+      ].join('\n'),
+    );
+    assert.equal(column.transactionFees[0]?.account, 'ibkr:U2222222');
+  });
+
   void it('reports stock transfers with a specific warning', () => {
     const result = parseText(
       [

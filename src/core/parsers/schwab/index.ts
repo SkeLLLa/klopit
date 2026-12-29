@@ -4,11 +4,18 @@ import {
   type ParseWarning,
   type RawDividend,
   type RawWithholdingTax,
+  type SkippedRow,
   type Trade,
   type TradeIncentive,
   type TradeSource,
 } from '../../types.js';
-import { cleanField, parseCsvLine } from '../shared/csv-utils.js';
+import {
+  calendarDate,
+  cleanField,
+  parseCsvLine,
+  parseDecimal,
+} from '../shared/csv-utils.js';
+import type { CodedWarning } from '../shared/warning-codes.js';
 import type { CsvParserDefinition, StatementParser } from '../types.js';
 
 function parseUsDate(value: string): Date | undefined {
@@ -19,25 +26,36 @@ function parseUsDate(value: string): Date | undefined {
   if (!match) return undefined;
 
   const [, month, day, year] = match;
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
-  return Number.isNaN(date.getTime()) ? undefined : date;
+  return calendarDate({
+    year: Number(year),
+    month: Number(month),
+    day: Number(day),
+  });
 }
 
+const MONEY_RE = /^(\()?([+-])?\$?([\d.,]+)\)?$/;
+
+/** "$1,250.00", "-$1,250.00" or "($1,250.00)". */
 function parseMoney(value: string): number | undefined {
-  const trimmed = cleanField({ value });
-  if (trimmed === '') return undefined;
+  const match = MONEY_RE.exec(cleanField({ value }));
+  if (!match) return undefined;
+  const absolute = parseDecimal({ value: match[3] });
+  if (absolute === undefined) return undefined;
+  return match[1] || match[2] === '-' ? -absolute : absolute;
+}
 
-  const isNegative =
-    trimmed.startsWith('-') ||
-    (trimmed.startsWith('(') && trimmed.endsWith(')'));
-  const normalized = trimmed.replace(/[$,()]/g, '').replace(/^\+/, '');
-  const absolute = normalized.startsWith('-')
-    ? normalized.slice(1)
-    : normalized;
-  const parsed = Number(absolute);
-  if (Number.isNaN(parsed)) return undefined;
+/** An empty fee means none; an unreadable one is not taken for 0. */
+function parseFee(row: Map<string, string>): number | undefined {
+  const value = row.get('FeesAndCommissions') ?? '';
+  if (value === '') return 0;
+  const fee = parseMoney(value);
+  return fee === undefined ? undefined : Math.abs(fee);
+}
 
-  return isNegative ? -parsed : parsed;
+interface SchwabRow {
+  row: Map<string, string>;
+  line: number;
+  rawLine: string;
 }
 
 function formatDate(date: Date): string {
@@ -55,9 +73,11 @@ class SchwabParser implements StatementParser {
   private readonly dividends: RawDividend[] = [];
   private readonly withholdingTaxes: RawWithholdingTax[] = [];
   private readonly warnings: ParseWarning[] = [];
+  private readonly skippedRows: SkippedRow[] = [];
   private readonly symbolToIsin = new Map<string, string>();
   private header: string[] | null = null;
   private pendingFields: string[] | null = null;
+  private pendingRawLines: string[] = [];
   private pendingStartLine = 0;
   private lineNumber = 0;
   private year = 0;
@@ -81,6 +101,8 @@ class SchwabParser implements StatementParser {
           section: 'Schwab',
           line: this.lineNumber,
           message: 'Found continuation row without a preceding primary row',
+          code: 'continuation-row',
+          params: { line: this.lineNumber },
         });
         return;
       }
@@ -88,6 +110,7 @@ class SchwabParser implements StatementParser {
       this.pendingFields = this.pendingFields.map((field, index) =>
         cleanField({ value: field }) !== '' ? field : (fields[index] ?? ''),
       );
+      this.pendingRawLines.push(args.line);
       return;
     }
 
@@ -96,6 +119,7 @@ class SchwabParser implements StatementParser {
     }
 
     this.pendingFields = fields;
+    this.pendingRawLines = [args.line];
     this.pendingStartLine = this.lineNumber;
   }
 
@@ -123,7 +147,7 @@ class SchwabParser implements StatementParser {
       creditInterests: [],
       symbolToIsin: this.symbolToIsin,
       warnings: this.warnings,
-      skippedRows: [],
+      skippedRows: this.skippedRows,
     };
   }
 
@@ -136,6 +160,7 @@ class SchwabParser implements StatementParser {
   private flushPendingRow(): void {
     const fields = this.pendingFields;
     const line = this.pendingStartLine;
+    const rawLine = this.pendingRawLines.join('\n');
 
     this.pendingFields = null;
     this.pendingStartLine = 0;
@@ -150,13 +175,13 @@ class SchwabParser implements StatementParser {
     const action = row.get('Action') ?? '';
     switch (action) {
       case 'Deposit':
-        this.parseDeposit({ row, line });
+        this.parseDeposit({ row, line, rawLine });
         break;
       case 'Lapse':
-        this.parseLapse({ row, line });
+        this.parseLapse({ row, line, rawLine });
         break;
       case 'Sale':
-        this.parseSale({ row, line });
+        this.parseSale({ row, line, rawLine });
         break;
       case 'Wire Transfer':
       case 'Stock Plan Activity':
@@ -164,15 +189,17 @@ class SchwabParser implements StatementParser {
       case '':
         break;
       default:
-        this.addWarning({
-          section: 'Schwab',
+        this.skipRow({
+          kind: 'known-unsupported',
+          row,
           line,
-          message: `Unsupported Schwab action: ${action}`,
+          rawLine,
+          description: action,
         });
     }
   }
 
-  private parseDeposit(args: { row: Map<string, string>; line: number }): void {
+  private parseDeposit(args: SchwabRow): void {
     const quantity = parseMoney(args.row.get('Quantity') ?? '');
     const price = firstDefined(
       parseMoney(args.row.get('PurchasePrice') ?? ''),
@@ -187,11 +214,25 @@ class SchwabParser implements StatementParser {
       parseUsDate(args.row.get('Date') ?? '');
     const symbol = args.row.get('Symbol') ?? '';
 
-    if (!symbol || !datetime || quantity === undefined || price === undefined) {
-      this.addWarning({
-        section: 'Schwab',
-        line: args.line,
-        message: `Could not parse Schwab deposit row for ${symbol || 'unknown symbol'}`,
+    const commission = parseFee(args.row);
+
+    if (
+      !symbol ||
+      !datetime ||
+      quantity === undefined ||
+      price === undefined ||
+      commission === undefined
+    ) {
+      this.reportUnreadableRow({
+        ...args,
+        rowLabel: 'deposit',
+        cells: {
+          Symbol: symbol || undefined,
+          PurchaseDate: datetime,
+          Quantity: quantity,
+          PurchasePrice: price,
+          FeesAndCommissions: commission,
+        },
       });
       return;
     }
@@ -201,16 +242,14 @@ class SchwabParser implements StatementParser {
       datetime,
       quantity,
       price,
-      commission: Math.abs(
-        parseMoney(args.row.get('FeesAndCommissions') ?? '') ?? 0,
-      ),
+      commission,
       type: 'buy',
       source: 'espp',
       incentive: fmvPerShare === undefined ? {} : { fmvPerShare },
     });
   }
 
-  private parseLapse(args: { row: Map<string, string>; line: number }): void {
+  private parseLapse(args: SchwabRow): void {
     const quantity = firstDefined(
       parseMoney(args.row.get('NetSharesDeposited') ?? ''),
       parseMoney(args.row.get('Quantity') ?? ''),
@@ -226,17 +265,25 @@ class SchwabParser implements StatementParser {
       parseUsDate(args.row.get('VestDate') ?? '') ??
       parseUsDate(args.row.get('Date') ?? '');
     const symbol = args.row.get('Symbol') ?? '';
+    const commission = parseFee(args.row);
 
     if (
       !symbol ||
       !datetime ||
       quantity === undefined ||
-      fmvPerShare === undefined
+      fmvPerShare === undefined ||
+      commission === undefined
     ) {
-      this.addWarning({
-        section: 'Schwab',
-        line: args.line,
-        message: `Could not parse Schwab lapse row for ${symbol || 'unknown symbol'}`,
+      this.reportUnreadableRow({
+        ...args,
+        rowLabel: 'lapse',
+        cells: {
+          Symbol: symbol || undefined,
+          VestDate: datetime,
+          Quantity: quantity,
+          FairMarketValuePrice: fmvPerShare,
+          FeesAndCommissions: commission,
+        },
       });
       return;
     }
@@ -246,6 +293,12 @@ class SchwabParser implements StatementParser {
         section: 'Schwab',
         line: args.line,
         kind: 'sell-to-cover',
+        code: 'sell-to-cover',
+        params: {
+          symbol,
+          date: formatDate(datetime),
+          shares: sharesWithheld,
+        },
         sellToCover: { symbol, date: datetime, shares: sharesWithheld },
         message: `Sell-to-cover detected for ${symbol} vest on ${formatDate(datetime)}: ${String(sharesWithheld)} shares were sold or withheld for taxes and are not imported; only the ${String(quantity)} net shares are. Check the income taxed at vest in your PIT-11.`,
       });
@@ -258,23 +311,19 @@ class SchwabParser implements StatementParser {
       datetime,
       quantity,
       price: 0,
-      commission: Math.abs(
-        parseMoney(args.row.get('FeesAndCommissions') ?? '') ?? 0,
-      ),
+      commission,
       type: 'buy',
       source: 'rsu',
       incentive: { fmvPerShare },
     });
   }
 
-  private parseSale(args: { row: Map<string, string>; line: number }): void {
+  private parseSale(args: SchwabRow): void {
     const quantity = firstDefined(
       parseMoney(args.row.get('Quantity') ?? ''),
       parseMoney(args.row.get('Shares') ?? ''),
     );
-    const commission = Math.abs(
-      parseMoney(args.row.get('FeesAndCommissions') ?? '') ?? 0,
-    );
+    const commission = parseFee(args.row);
     const salePrice = parseMoney(args.row.get('SalePrice') ?? '');
     const amount = parseMoney(args.row.get('Amount') ?? '');
     const proceeds = firstDefined(
@@ -282,7 +331,9 @@ class SchwabParser implements StatementParser {
       salePrice !== undefined && quantity !== undefined
         ? salePrice * quantity
         : undefined,
-      amount !== undefined ? Math.abs(amount) + commission : undefined,
+      amount !== undefined && commission !== undefined
+        ? Math.abs(amount) + commission
+        : undefined,
     );
     const price =
       salePrice ??
@@ -297,12 +348,20 @@ class SchwabParser implements StatementParser {
       !datetime ||
       quantity === undefined ||
       price === undefined ||
-      proceeds === undefined
+      proceeds === undefined ||
+      commission === undefined
     ) {
-      this.addWarning({
-        section: 'Schwab',
-        line: args.line,
-        message: `Could not parse Schwab sale row for ${symbol || 'unknown symbol'}`,
+      this.reportUnreadableRow({
+        ...args,
+        rowLabel: 'sale',
+        cells: {
+          Symbol: symbol || undefined,
+          Date: datetime,
+          Quantity: quantity,
+          SalePrice: price,
+          GrossProceeds: proceeds,
+          FeesAndCommissions: commission,
+        },
       });
       return;
     }
@@ -347,20 +406,51 @@ class SchwabParser implements StatementParser {
     if (tradeYear > this.year) this.year = tradeYear;
   }
 
-  private addWarning(args: {
-    section: string;
-    line: number;
-    message: string;
-    kind?: ParseWarning['kind'] | undefined;
-    sellToCover?: ParseWarning['sellToCover'] | undefined;
-  }): void {
-    this.warnings.push({
-      line: args.line,
-      section: args.section,
-      message: args.message,
-      ...(args.kind ? { kind: args.kind } : {}),
-      ...(args.sellToCover ? { sellToCover: args.sellToCover } : {}),
+  /**
+   * Skips a row that lacks required values and names their columns. `cells`
+   * maps column names to parsed values; the undefined ones are the problem.
+   */
+  private reportUnreadableRow(
+    args: SchwabRow & { rowLabel: string; cells: Record<string, unknown> },
+  ): void {
+    const { row, line, rawLine, rowLabel, cells } = args;
+    const symbol = row.get('Symbol') ?? '';
+    const names = Object.keys(cells)
+      .filter((name) => cells[name] === undefined)
+      .join(', ');
+    this.addWarning({
+      section: 'Schwab',
+      line,
+      message: `Could not parse Schwab ${rowLabel} row for ${symbol || 'unknown symbol'}: missing or unreadable ${names}`,
+      code: 'row-unreadable',
+      params: { symbol: symbol || '—', fields: names },
     });
+    this.skipRow({
+      kind: 'parse-failure',
+      row,
+      line,
+      rawLine,
+      description: row.get('Description'),
+    });
+  }
+
+  private skipRow(
+    args: SchwabRow & Pick<SkippedRow, 'kind' | 'description'>,
+  ): void {
+    const { row } = args;
+    this.skippedRows.push({
+      section: 'Schwab',
+      kind: args.kind,
+      line: args.line,
+      symbol: row.get('Symbol') || undefined,
+      datetime: row.get('Date') || undefined,
+      description: args.description || undefined,
+      rawLine: args.rawLine,
+    });
+  }
+
+  private addWarning(args: Omit<ParseWarning, 'code'> & CodedWarning): void {
+    this.warnings.push(args);
   }
 }
 

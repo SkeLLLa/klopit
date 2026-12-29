@@ -6,7 +6,7 @@ import type {
 } from '../../core/types.js';
 
 import { m } from '#lib/paraglide/messages.js';
-import { importFile } from '#lib/services/import.js';
+import { ImportError, importFile } from '#lib/services/import.js';
 
 export interface ImportFileResult {
   fileName: string;
@@ -54,11 +54,8 @@ export async function importFiles(args: {
       results.push({
         fileName: file.name,
         success: false,
-        message: m.data_import_error({
-          fileName: file.name,
-          error: err instanceof Error ? err.message : String(err),
-        }),
-        warnings: [],
+        message: importErrorText({ err, fileName: file.name }),
+        warnings: err instanceof ImportError ? err.warnings : [],
         skippedRows: [],
         incentiveSymbolsMissingRegime: [],
         sellToCover: [],
@@ -67,4 +64,22 @@ export async function importFiles(args: {
   }
 
   return results;
+}
+
+function importErrorText(args: { err: unknown; fileName: string }): string {
+  const { err, fileName } = args;
+  if (err instanceof ImportError) {
+    switch (err.code) {
+      case 'duplicate-file':
+        return m.importcheck_duplicate_file({ fileName });
+      case 'no-rows':
+        return m.importcheck_no_rows({ fileName });
+      case 'session-missing':
+        return m.importcheck_session_missing({ fileName });
+    }
+  }
+  return m.data_import_error({
+    fileName,
+    error: err instanceof Error ? err.message : String(err),
+  });
 }

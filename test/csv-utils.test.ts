@@ -93,6 +93,28 @@ void describe('parseDecimal', () => {
   void it('handles whitespace around number', () => {
     assert.equal(parseDecimal({ value: ' 42.5 ' }), 42.5);
   });
+
+  void it('accepts commas only between groups of three digits', () => {
+    const cases: [string, number | undefined][] = [
+      ['1,234.50', 1234.5],
+      ['-12,345,678', -12345678],
+      ['1,5', undefined],
+      ['1234,56', undefined],
+      ['1,23.50', undefined],
+      ['0,123', undefined],
+      ['1,2345', undefined],
+    ];
+    for (const [value, expected] of cases) {
+      assert.equal(parseDecimal({ value }), expected, value);
+    }
+  });
+
+  void it('rejects placeholders and values that are not finite', () => {
+    for (const value of ['--', '-', '.', 'Infinity', '1e999', '0x10']) {
+      assert.equal(parseDecimal({ value }), undefined, value);
+    }
+    assert.equal(parseDecimal({ value: '1.2E-4' }), 0.00012);
+  });
 });
 
 void describe('parseDateTime', () => {
@@ -129,6 +151,26 @@ void describe('parseDateTime', () => {
 
   void it('returns undefined for empty string', () => {
     assert.equal(parseDateTime({ value: '' }), undefined);
+  });
+
+  void it('rejects days and times that do not exist', () => {
+    for (const value of [
+      '2026-02-31',
+      '2026-12-32',
+      '2026-13-01',
+      '2026-12-31, 24:00:00',
+      '2026-12-31 23:60:00',
+    ]) {
+      assert.equal(parseDateTime({ value }), undefined, value);
+    }
+    assert.ok(parseDateTime({ value: '2028-02-29' }));
+  });
+
+  void it('accepts a time the local time zone skips in spring', () => {
+    // 02:30 on this day does not exist in Warsaw, but it is a valid exchange
+    // time elsewhere; the row must not be lost in any time zone.
+    const result = parseDateTime({ value: '2026-03-29, 02:30:00' });
+    assert.equal(result?.getDate(), 29);
   });
 });
 

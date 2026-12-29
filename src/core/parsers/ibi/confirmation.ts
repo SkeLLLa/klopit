@@ -3,6 +3,7 @@ import {
   type ParseWarning,
   type Trade,
 } from '../../types.js';
+import type { WarningCode } from '../shared/warning-codes.js';
 import {
   buildStatement,
   formatDateLabel,
@@ -144,6 +145,8 @@ export function parseIbiConfirmationText(args: {
       line: 0,
       section: 'IBI Confirmation of Sale',
       message: `Missing required fields: ${missing.join(', ')}`,
+      code: 'fields-missing' satisfies WarningCode,
+      params: { fields: missing.join(', ') },
     });
     return buildStatement({ trades, warnings, year: 0 });
   }

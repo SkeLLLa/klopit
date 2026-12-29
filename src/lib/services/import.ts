@@ -17,7 +17,7 @@ import {
   type WithholdingTaxRecord,
 } from '../db.js';
 import { isCarryInCostMissing } from './carry-in.js';
-import { deriveImportWarnings } from './import-warnings.js';
+import { statementImportWarnings } from './import-warnings.js';
 import { symbolsMissingIncentiveRegime } from './incentive.js';
 import { addImportedFile, appendImportWarnings } from './session.js';
 
@@ -34,7 +34,29 @@ export interface ImportFileArgs {
   file: File;
 }
 
-/** Import a broker CSV file into a session */
+export type ImportErrorCode = 'duplicate-file' | 'no-rows' | 'session-missing';
+
+/**
+ * The file was refused and nothing was stored. Callers show their own
+ * translated text for `code`.
+ */
+export class ImportError extends Error {
+  readonly code: ImportErrorCode;
+  /** What the parser had to say about the file. */
+  readonly warnings: ImportWarning[];
+
+  constructor(args: { code: ImportErrorCode; warnings: ImportWarning[] }) {
+    super(`Import refused: ${args.code}`);
+    this.name = 'ImportError';
+    this.code = args.code;
+    this.warnings = args.warnings;
+  }
+}
+
+/**
+ * Import a broker file into a session. Its rows, file record, broker country
+ * and warnings are stored together or not at all.
+ */
 export async function importFile(args: ImportFileArgs): Promise<{
   broker: string;
   year: number;
@@ -49,11 +71,18 @@ export async function importFile(args: ImportFileArgs): Promise<{
   sellToCover: SellToCoverDetail[];
 }> {
   const definition = getParserDefinition({ brokerId: args.brokerId });
-  const result: ParsedStatement = await runParser({
-    definition,
-    file: args.file,
-  });
-  const warnings = deriveImportWarnings({ skippedRows: result.skippedRows });
+  const buffer = await args.file.arrayBuffer();
+  // Before the parser, which may take over the buffer, and before the
+  // transaction, which would end while waiting for the digest.
+  const sha256 = await hexSha256(buffer);
+  const result = await runParser({ definition, buffer });
+  const warnings = statementImportWarnings({ statement: result });
+
+  // The IBI and Schwab parsers set no year for a file they get nothing out of.
+  // An IBKR statement of a year without activity has one and is fine.
+  if (result.year === 0 && !hasRows(result)) {
+    throw new ImportError({ code: 'no-rows', warnings });
+  }
 
   // Parsers without per-account data (IBI, Schwab) get one default account.
   const defaultAccount = `${result.broker}:default`;
@@ -118,6 +147,7 @@ export async function importFile(args: ImportFileArgs): Promise<{
   await db.transaction(
     'rw',
     [
+      db.sessions,
       db.trades,
       db.dividends,
       db.creditInterests,
@@ -127,6 +157,16 @@ export async function importFile(args: ImportFileArgs): Promise<{
       db.carryInPositions,
     ],
     async () => {
+      // Checked here and not earlier: the session can be deleted, or the same
+      // file imported in another tab, while this one is parsed.
+      const session = await db.sessions.get(args.sessionId);
+      if (!session) {
+        throw new ImportError({ code: 'session-missing', warnings: [] });
+      }
+      if (session.files.some((file) => file.sha256 === sha256)) {
+        throw new ImportError({ code: 'duplicate-file', warnings: [] });
+      }
+
       await db.trades.bulkAdd(trades);
       await db.dividends.bulkAdd(dividends);
       await db.creditInterests.bulkAdd(creditInterests);
@@ -134,28 +174,27 @@ export async function importFile(args: ImportFileArgs): Promise<{
       await db.transactionFees.bulkAdd(transactionFees);
       await db.corporateActions.bulkAdd(corporateActions);
       await db.carryInPositions.bulkAdd(carryInPositions);
+
+      await addImportedFile({
+        sessionId: args.sessionId,
+        file: {
+          name: args.fileName,
+          broker: definition.brokerId,
+          size: args.fileSize,
+          importedAt: new Date(),
+          sha256,
+        },
+      });
+      await appendImportWarnings({ sessionId: args.sessionId, warnings });
+      await db.sessions.update(args.sessionId, {
+        // A file with skipped rows only bumps this too: the form reports them.
+        dataUpdatedAt: new Date(),
+        ...(result.brokerCountry
+          ? { brokerCountry: result.brokerCountry }
+          : {}),
+      });
     },
   );
-
-  // Record file metadata in session
-  await addImportedFile({
-    sessionId: args.sessionId,
-    file: {
-      name: args.fileName,
-      broker: definition.brokerId,
-      size: args.fileSize,
-      importedAt: new Date(),
-    },
-  });
-
-  if (result.brokerCountry) {
-    await db.sessions.update(args.sessionId, {
-      brokerCountry: result.brokerCountry,
-      updatedAt: new Date(),
-    });
-  }
-
-  await appendImportWarnings({ sessionId: args.sessionId, warnings });
 
   return {
     broker: definition.brokerName,
@@ -172,18 +211,36 @@ export async function importFile(args: ImportFileArgs): Promise<{
   };
 }
 
+function hasRows(statement: ParsedStatement): boolean {
+  return [
+    statement.trades,
+    statement.dividends,
+    statement.withholdingTaxes,
+    statement.corporateActions,
+    statement.carryInPositions,
+    statement.transactionFees,
+    statement.creditInterests,
+  ].some((rows) => rows.length > 0);
+}
+
+async function hexSha256(buffer: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', buffer);
+  return [...new Uint8Array(digest)]
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
 async function runParser(args: {
   definition: ReturnType<typeof getParserDefinition>;
-  file: File;
+  buffer: ArrayBuffer;
 }): Promise<ParsedStatement> {
   if (args.definition.kind === 'csv') {
-    const text = await args.file.text();
+    const text = new TextDecoder().decode(args.buffer);
     const parser = args.definition.createParser();
     for (const line of text.split('\n')) {
       parser.feed({ line });
     }
     return parser.finish();
   }
-  const buffer = await args.file.arrayBuffer();
-  return args.definition.parse({ buffer });
+  return args.definition.parse({ buffer: args.buffer });
 }
