@@ -344,6 +344,17 @@ void describe('fetchIssuerByIsin', () => {
         () => answer(tsmcWith({ headquartersAddress: { country: 'tw' } })),
       ],
       ['no jurisdiction', () => answer(tsmcWith({ jurisdiction: null }))],
+      ...[
+        `TW\u202E${'x'.repeat(5000)}`,
+        'TW\u202E',
+        'TW\n',
+        'TW-TPEX',
+        'Taiwan',
+        'tw',
+      ].map((jurisdiction): [string, () => Response] => [
+        `a bad jurisdiction: ${JSON.stringify(jurisdiction.slice(0, 10))}`,
+        () => answer(tsmcWith({ jurisdiction })),
+      ]),
     ];
     for (const [title, response] of responses) {
       void it(`response: ${title}`, async () => {
