@@ -488,7 +488,7 @@
   "home_cta": "Import a broker statement or add trades by hand — kloPIT handles FIFO, NBP rates and PIT-38 fields for you.",
   "home_cta_heading": "Ready to calculate your PIT-38?",
   "home_cta_primary": "Add your data",
-  "home_description": "kloPIT is a free open-source PIT-38 tax calculator that runs entirely in your browser — no signup, no server. It computes Polish capital gains tax from foreign-broker statements (Interactive Brokers, IBI Capital, Charles Schwab) using FIFO cost basis and NBP Table A average rates from the last business day before the settlement date of each trade. All data stays on your device.",
+  "home_description": "kloPIT is a free open-source PIT-38 tax calculator that runs entirely in your browser — no signup, no server. It computes Polish capital gains tax from foreign-broker statements (Interactive Brokers, IBI Capital, Charles Schwab) using FIFO cost basis and NBP Table A average rates from the last business day before the settlement date of each trade. Your statements, amounts and results stay on your device.",
   "home_faq_teaser_q1": "Do I need to file PIT-38 if I had a loss?",
   "home_faq_teaser_q2": "Which NBP exchange rate should I use?",
   "home_faq_teaser_q3": "What is PIT/ZG and when do I attach it?",
