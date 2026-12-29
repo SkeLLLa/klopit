@@ -567,6 +567,83 @@ async function seedSale(args: {
 const seedMarchSale = () =>
   seedSale({ year: 2026, datetime: new Date(2026, 2, 12) });
 
+/** TWD is only in the weekly table B; USD is in table A. */
+function useBothTables(): void {
+  mock.method(
+    globalThis,
+    'fetch',
+    fakeNbp({
+      today: '2026-10-14',
+      rates: { '2025-03-18': 3.9, '2025-03-19': 3.8 },
+      ratesOf: { TWD: {} },
+      ratesB: {
+        TWD: {
+          '2023-05-10': 0.135,
+          '2025-03-12': 0.1168,
+          '2025-03-19': 0.1164,
+        },
+      },
+    }),
+  );
+}
+
+async function calculateDividend(currency: string): Promise<string> {
+  const { id } = await createSession({ year: 2025 });
+  await db.dividends.add({
+    sessionId: id,
+    symbol: 'XYZ',
+    currency,
+    date: new Date(2025, 2, 20),
+    amount: 1000,
+    withholdingTax: 0,
+  });
+  await calculateSessionTaxes({ sessionId: id });
+  return id;
+}
+
+void describe('tax service: NBP table B currencies (art. 11a updof)', () => {
+  afterEach(resetAll);
+
+  void it('converts at the last weekly table and says so', async () => {
+    useBothTables();
+    const id = await calculateDividend('TWD');
+
+    const [row] = await db.dividendResults
+      .where('sessionId')
+      .equals(id)
+      .toArray();
+    assert.ok(Math.abs(row.amountPln - 116.4) < 1e-9);
+    const summary = await db.taxSummaries.get(id);
+    assert.equal(summary?.missingRateCount, 0);
+    const notices = (await noticesOf(id)).filter(
+      (notice) => notice.code === 'nbp-table-b',
+    );
+    assert.deepEqual(notices, [
+      { code: 'nbp-table-b', severity: 'info', count: 1, symbols: ['TWD'] },
+    ]);
+  });
+
+  void it('raises no notice for table A currencies', async () => {
+    useBothTables();
+    const id = await calculateDividend('USD');
+    assert.equal((await db.taxSummaries.get(id))?.missingRateCount, 0);
+    assert.equal(await findNotice(id, 'nbp-table-b'), undefined);
+  });
+
+  void it('names a currency used only by a carry-in cost', async () => {
+    useBothTables();
+    const id = await seedCarryInSession({
+      carryIn: {
+        costBasis: 1000,
+        currency: 'TWD',
+        acquisitionDate: new Date(2023, 4, 15),
+      },
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    assert.deepEqual((await findNotice(id, 'nbp-table-b'))?.symbols, ['TWD']);
+  });
+});
+
 void describe('tax service: inputs that change during a calculation', () => {
   const TODAY = '2026-10-14';
 

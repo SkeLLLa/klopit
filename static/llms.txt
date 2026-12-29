@@ -107,7 +107,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - Import CSV from Charles Schwab (ESPP deposits, RSU vests, sales). Schwab dividends are not imported (add dividends and their withholding by hand).
 - Manual entry for trades, dividends (with the tax withheld abroad) and carry-in positions for any other broker.
 - Capital gains via FIFO per ISIN and per broker account (art. 24 ust. 10 ustawy o PIT), with lot-level isolation for IBI ESPP and RSU lots.
-- NBP Table A average exchange rates from the last business day before the tax date of each trade and the payment date of each dividend.
+- NBP average exchange rates from the last business day before the tax date of each trade and the payment date of each dividend: table A, or the last weekly table B for currencies outside it (for example TWD).
 - Foreign dividend withholding credit, capped separately for each dividend.
 - Credit interest paid by the broker on uninvested cash, taxed at 19%.
 - Short sales, counted when the short is covered.

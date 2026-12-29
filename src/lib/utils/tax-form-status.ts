@@ -286,6 +286,11 @@ const INFO_NOTICES: Record<InfoNoticeCode, NoticeContent> = {
     fix: '/data',
     docs: DOCS.ibkr,
   },
+  'nbp-table-b': {
+    title: m.calc_notice_table_b_title,
+    text: m.calc_notice_table_b_text,
+    docs: DOCS.tradeDates,
+  },
   'other-costs-after-year': {
     title: m.calc_notice_other_costs_title,
     text: m.calc_notice_other_costs_late_text,
