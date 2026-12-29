@@ -1,0 +1,10 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,Period,"October 1, 2010 - October 27, 2010"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Account,U0000000
+Trades,Header,DataDiscriminator,Asset Category,Currency,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,GEC,"2010-10-22, 10:00:00",-114,25.51477,25.51477,2908.68,0,-2908.68,0,0,O
+Trades,Data,Order,Stocks,USD,BAC PRU,"2010-10-26, 10:00:00",12,22.124806,22.124806,-265.5,0,265.5,0,0,O
+Trades,Data,Order,Stocks,USD,GEC,"2010-10-27, 09:38:44",309,25.546,25.56,-7893.71,-1.08,2908.68,-3.96,4.33,P;C;O
+Trades,Data,Order,Stocks,USD,BAC PRU,"2010-10-27, 11:20:46",-683,22,22.29,15026,-3.19,-265.5,-1.55,-198.07,C;O

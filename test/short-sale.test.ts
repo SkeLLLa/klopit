@@ -25,6 +25,12 @@ const taxPeriod2026: TaxPeriod = {
   to: new Date(2026, 11, 31),
 };
 
+const taxPeriod2010: TaxPeriod = {
+  year: 2010,
+  from: new Date(2010, 0, 1),
+  to: new Date(2010, 11, 31),
+};
+
 function parseFixture(filename: string): ParsedStatement {
   const text = readFileSync(join(fixturesDir, filename), 'utf-8');
   const parser = ibkrDefinition.createParser();
@@ -96,6 +102,47 @@ function makeLongTrade(overrides: Partial<EnrichedTrade>): EnrichedTrade {
     ...overrides,
   };
 }
+
+const warningsForCoverIn = (year: number) =>
+  runCapitalGains({
+    trades: [
+      makeLongTrade({
+        datetime: new Date(year, 5, 1),
+        positionEffect: 'close',
+      }),
+    ],
+  }).warnings.map((w) => w.kind);
+
+const summaryWithMerger = (year: number) =>
+  calculateTaxes({
+    trades: [
+      makeLongTrade({
+        datetime: new Date(2025, 5, 1),
+        type: 'sell',
+        proceeds: 1000,
+        positionEffect: 'open',
+        account: 'ibkr:U1',
+      }),
+    ],
+    dividends: [],
+    withholdingTaxes: [],
+    corporateActions: [
+      {
+        type: 'merger',
+        symbol: 'AAPL',
+        datetime: new Date(year, 1, 10),
+        numerator: 1,
+        denominator: 1,
+        cashPerShare: 90,
+        cashCurrency: 'USD',
+        account: 'ibkr:U1',
+        cashExchangeRate: 4,
+        cashRateUnavailable: false,
+      },
+    ],
+    carryInPositions: [],
+    taxPeriod: taxPeriod2026,
+  }).summary;
 
 void describe('IBKR short sales', () => {
   void it('matches covers FIFO and reproduces the statement realized P/L', () => {
@@ -416,5 +463,107 @@ void describe('IBKR short sales', () => {
     approx(results[0].costPln, 0);
     assert.equal(results[1].rateUnavailable, true);
     assert.equal(results[1].costRateUnavailable, false);
+  });
+
+  // The two flip rows and their closed lots come from IBKR's published sample:
+  // https://www.interactivebrokers.eu/images/common/Statements/sample_html_hedge_fund_master.htm
+  // The opening rows are rebuilt from the closed lots' basis.
+  void it('splits C;O trades into a close and an opposite open', () => {
+    const statement = parseFixture('short-flip.csv');
+    assert.deepEqual(
+      statement.trades.map((t) => t.positionEffect),
+      ['open', 'open', 'close-open', 'close-open'],
+    );
+    const { results, warnings } = runCapitalGains({
+      trades: enrich({ statement, rate: 1 }),
+      taxPeriod: taxPeriod2010,
+    });
+
+    const cover = results.find((r) => r.short);
+    assert.ok(cover);
+    assert.equal(cover.quantity, 114);
+    approx(cover.gainLossPln, -3.96, 0.01);
+    approx(cover.coverCommissionPln ?? 0, (1.08 * 114) / 309);
+    const long = results.find((r) => r.type === 'buy' && r.symbol === 'GEC');
+    assert.equal(long?.quantity, 195);
+
+    const sell = results.find((r) => r.type === 'sell' && !r.short);
+    assert.ok(sell);
+    assert.equal(sell.quantity, 12);
+    assert.equal(sell.costBasisMissing, undefined);
+    approx(sell.gainLossPln, -1.55, 0.01);
+
+    assert.deepEqual(
+      warnings.map((w) => [w.kind, 'quantity' in w ? w.quantity : undefined]),
+      [['short-position-open', 671]],
+    );
+  });
+
+  void it('keeps C;O trades flagged when the closed side is not imported', () => {
+    const statement = parseFixture('short-flip.csv');
+    const { results, warnings } = runCapitalGains({
+      trades: enrich({
+        statement: {
+          ...statement,
+          trades: statement.trades.filter(
+            (t) => t.positionEffect === 'close-open',
+          ),
+        },
+        rate: 1,
+      }),
+      taxPeriod: taxPeriod2010,
+    });
+    assert.deepEqual(warnings.map((w) => w.kind).toSorted(), [
+      'short-cover-unmatched',
+      'shortfall-add-carry-in',
+    ]);
+    const sell = results.find((r) => r.type === 'sell');
+    assert.equal(sell?.costBasisMissing, true);
+  });
+
+  void it('accepts a C;O sell that closes a carry-in position', () => {
+    const warnings: CarryInWarning[] = [];
+    const results = calculateCapitalGains({
+      trades: [
+        makeLongTrade({
+          type: 'sell',
+          quantity: 15,
+          proceeds: 1500,
+          positionEffect: 'close-open',
+        }),
+      ],
+      corporateActions: [],
+      carryInPositions: [
+        {
+          symbol: 'AAPL',
+          quantity: 10,
+          year: 2025,
+          costPln: 3000,
+          costMissing: false,
+          rateUnavailable: false,
+        },
+      ],
+      taxPeriod: taxPeriod2026,
+      onWarning: (warning) => warnings.push(warning),
+    });
+    assert.equal(results.length, 1);
+    approx(results[0].gainLossPln, 1000);
+    assert.deepEqual(
+      warnings.map((w) => w.kind),
+      ['short-position-open'],
+    );
+  });
+
+  void it('reports unmatched covers up to the tax year end only', () => {
+    assert.deepEqual(warningsForCoverIn(2025), ['short-cover-unmatched']);
+    assert.deepEqual(warningsForCoverIn(2026), ['short-cover-unmatched']);
+    assert.deepEqual(warningsForCoverIn(2027), []);
+  });
+
+  void it('reports a short open during a merger and marks the form incomplete', () => {
+    assert.equal(summaryWithMerger(2026).mergedShortCount, 1);
+    assert.equal(isTaxFormIncomplete(summaryWithMerger(2026)), true);
+    assert.equal(summaryWithMerger(2025).mergedShortCount, 0);
+    assert.equal(summaryWithMerger(2027).mergedShortCount, 0);
   });
 });

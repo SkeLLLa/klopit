@@ -178,6 +178,18 @@ export type CarryInWarning =
       account: string;
       quantity: number;
       openedAt: Date;
+    }
+  | {
+      /**
+       * A short position was open when its instrument merged in the tax year.
+       * Its result is not calculated and the form is a draft.
+       */
+      kind: 'short-position-merger';
+      instrument: string;
+      isin?: string | undefined;
+      account: string;
+      quantity: number;
+      date: Date;
     };
 
 /** A transfer asked for more shares than its source account held. */
@@ -225,6 +237,11 @@ interface OpenShortPosition {
   account?: string | undefined;
   quantity: number;
   openedAt: Date;
+}
+
+interface MergedShort {
+  position: OpenShortPosition;
+  date: Date;
 }
 
 function getOrCreateShortLots(
@@ -506,6 +523,16 @@ export function calculateCapitalGains(
       before: trade.datetime,
     });
   }
+  for (const { position, date } of pass.mergedShorts) {
+    args.onWarning?.({
+      kind: 'short-position-merger',
+      instrument: position.symbol,
+      isin: position.isin,
+      account: position.account ?? '',
+      quantity: position.quantity,
+      date,
+    });
+  }
   for (const position of pass.openShorts) {
     args.onWarning?.({
       kind: 'short-position-open',
@@ -598,6 +625,7 @@ function runPass(
   transferShortfalls: TransferShortfall[];
   unmatchedShortCovers: UnmatchedShortCover[];
   openShorts: OpenShortPosition[];
+  mergedShorts: MergedShort[];
   timeline: TimelineEvent[];
   isinMapFor: IsinMapFor;
   sellOrigins: Map<TradeResult, EnrichedTrade>;
@@ -610,6 +638,7 @@ function runPass(
   const results: TradeResult[] = [];
   const sellOrigins = new Map<TradeResult, EnrichedTrade>();
   const unmatchedShortCovers: UnmatchedShortCover[] = [];
+  const mergedShorts: MergedShort[] = [];
 
   // Build unified timeline (carry-ins are added below, after reconciliation)
   const timeline: TimelineEvent[] = [
@@ -716,6 +745,7 @@ function runPass(
         taintedQueues,
         lotQueues,
         shortQueues,
+        mergedShorts,
         results,
         taxPeriod,
         symbolCountryMap,
@@ -743,7 +773,11 @@ function runPass(
 
   return {
     results,
-    unmatchedShortCovers,
+    // Covers after the tax year cannot change its result.
+    unmatchedShortCovers: unmatchedShortCovers.filter(
+      ({ trade }) => trade.datetime.getTime() <= periodEndTime,
+    ),
+    mergedShorts,
     openShorts: openShortPositions(openShortsAtPeriodEnd),
     shortfalls,
     transferShortfalls,
@@ -860,12 +894,15 @@ function simulateHoldings(
         s.quantity -= used;
         sold -= used;
       }
-      const qty = (net.get(key) ?? 0) + sign * event.trade.quantity;
+      const held = net.get(key) ?? 0;
+      const qty = held + sign * event.trade.quantity;
       net.set(key, qty);
       // An opening short sale (IBKR Code O) legitimately makes the position
       // negative; a closing sell without enough shares still is a shortfall.
       const opensShort =
-        event.trade.type === 'sell' && event.trade.positionEffect === 'open';
+        event.trade.type === 'sell' &&
+        (event.trade.positionEffect === 'open' ||
+          (event.trade.positionEffect === 'close-open' && held > 1e-9));
       if (qty < -1e-9 && !shortfalls.has(key) && !opensShort) {
         shortfalls.set(key, { datetime: event.datetime, quantity: -qty });
       }
@@ -1340,6 +1377,7 @@ function processAction(args: {
   taintedQueues: Set<string>;
   lotQueues: Map<string, FifoLot[]>;
   shortQueues: Map<string, ShortLot[]>;
+  mergedShorts: MergedShort[];
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
@@ -1358,6 +1396,7 @@ function applyActionToQueue(args: {
   taintedQueues: Set<string>;
   lotQueues: Map<string, FifoLot[]>;
   shortQueues: Map<string, ShortLot[]>;
+  mergedShorts: MergedShort[];
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
@@ -1391,8 +1430,16 @@ function applyActionToQueue(args: {
     return;
   }
 
-  // Mergers are applied to long lots only; open short positions in a merger
-  // target are not remodelled.
+  // Mergers are applied to long lots only. A short position in the merged
+  // instrument is dropped and reported, since its result is not calculated.
+  if (shorts && shorts.length > 0) {
+    args.shortQueues.delete(key);
+    if (isInPeriod({ datetime: action.datetime, taxPeriod: args.taxPeriod })) {
+      for (const position of openShortPositions(new Map([[key, shorts]]))) {
+        args.mergedShorts.push({ position, date: action.datetime });
+      }
+    }
+  }
   if (!lots || lots.length === 0) return;
 
   // action.type === 'merger'
@@ -1548,6 +1595,7 @@ function processTrade(args: {
           proceedsPln: coverProceedsPln,
           costPln,
           sellCommissionPln: openingCommissionPln,
+          coverCommissionPln,
           gainLossPln,
           taxPln: Math.max(gainLossPln, 0) * TAX_RATE,
           rateUnavailable: trade.rateUnavailable || proceedsRateUnavailable,
@@ -1562,7 +1610,12 @@ function processTrade(args: {
     }
 
     if (remainingQty > qtyEpsilon) {
-      if (trade.positionEffect === 'close') {
+      // The rest of a `close-open` buy is a real long position, unless there was
+      // no short to close at all.
+      if (
+        trade.positionEffect === 'close' ||
+        (trade.positionEffect === 'close-open' && coveredQty <= qtyEpsilon)
+      ) {
         // Buy marked as closing a short without an opening short sale in the
         // imported history: the opening proceeds are unknown. Flag the form
         // as a draft; the remainder is still kept as a long lot for later
@@ -1646,10 +1699,14 @@ function processTrade(args: {
     }
   }
 
+  // A `close-open` sell must have closed some long shares; if none are known,
+  // the split is unknown and the sell stays a shortfall.
+  const opensShort =
+    trade.positionEffect === 'open' ||
+    (trade.positionEffect === 'close-open' &&
+      trade.quantity - remainingQty > qtyEpsilon);
   const shortOpenQty =
-    remainingQty > qtyEpsilon && trade.positionEffect === 'open'
-      ? remainingQty
-      : 0;
+    remainingQty > qtyEpsilon && opensShort ? remainingQty : 0;
 
   if (shortOpenQty > 0) {
     // Opening short sale: proceeds are deferred to the cover date (art. 24

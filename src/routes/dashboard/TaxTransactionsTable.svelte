@@ -233,6 +233,9 @@
                 >{formatPlnValue(trade.costPln)}{#if trade.sellCommissionPln}<div
                   class="text-xs text-slate-500 dark:text-slate-400"
                   >{m.dash_tax_sell_commission_included({ amount: formatPlnValue(trade.sellCommissionPln) })}</div
+                >{/if}{#if trade.coverCommissionPln}<div
+                  class="text-xs text-slate-500 dark:text-slate-400"
+                  >{m.dash_tax_cover_commission_included({ amount: formatPlnValue(trade.coverCommissionPln) })}</div
                 >{/if}</td
               >
               <td

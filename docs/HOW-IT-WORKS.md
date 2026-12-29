@@ -277,7 +277,7 @@ If the queue is empty before all shares are consumed, the calculator does not st
 
 #### Short sales (IBKR)
 
-IBKR's Trades `Code` column distinguishes opening (`O`) from closing (`C`, e.g. `C;P`) trades. An opening sell (negative quantity, code `O`) opens a **short lot** instead of being a shortfall; a closing buy (positive quantity, code `C`) covers open short lots FIFO. Per [art. 24 ust. 13–14 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/), income from a short sale is determined on the day the borrowed securities are returned or bought back:
+IBKR's Trades `Code` column distinguishes opening (`O`) from closing (`C`, e.g. `C;P`) trades. An opening sell (negative quantity, code `O`) opens a **short lot** instead of being a shortfall; a closing buy (positive quantity, code `C`) covers open short lots FIFO. A row with both flags (`C;O`, `P;C;O`) closes the position and opens the opposite one with the remaining shares; proceeds and commission are split pro rata. Per [art. 24 ust. 13–14 ustawy o PIT](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-24/), income from a short sale is determined on the day the borrowed securities are returned or bought back:
 
 ```
 proceedsPln = opening sell proceeds × opening sell's NBP rate   (art. 11a ust. 1)
@@ -287,7 +287,7 @@ costPln     = cover price × cover's NBP rate
 gainLossPln = proceedsPln − costPln
 ```
 
-The result is recorded on the **cover date** (the tax year in which the borrowed shares are returned), as a `sell` result with `short: true` and `openedAt` pointing at the opening sale. Covers consume short lots FIFO, matching IBKR's Realized P/L column. A stock split while short adjusts the open short lots with the same ratio as long lots. An open short at the end of the tax year records no result and raises a `short-position-open` warning. A closing buy with no opening short sale in the session is kept as a long lot, raises `short-cover-unmatched`, and makes the form a draft; import the earlier statement containing the opening sale into the same session (trades outside the tax year still feed the FIFO state). Mergers of open short positions are not remodelled. `Borrow Fee Details` rows are imported as transaction fees (description `Borrow Fee`), but are not deducted from capital gains.
+The result is recorded on the **cover date** (the tax year in which the borrowed shares are returned), as a `sell` result with `short: true` and `openedAt` pointing at the opening sale. Covers consume short lots FIFO, matching IBKR's Realized P/L column. A stock split while short adjusts the open short lots with the same ratio as long lots. An open short at the end of the tax year records no result and raises a `short-position-open` warning. A closing buy with no opening short sale in the session is kept as a long lot, raises `short-cover-unmatched`, and makes the form a draft; import the earlier statement containing the opening sale into the same session (trades outside the tax year still feed the FIFO state). Covers after the tax year are not reported. A merger while a short is open is not calculated: it raises `short-position-merger` and makes the form a draft. `Borrow Fee Details` rows are imported as transaction fees (description `Borrow Fee`), but are not deducted from capital gains.
 
 **Only sells within the tax period** are recorded as results. Buys and sells outside the period still affect the FIFO queue state (they are "processed through" to maintain correct lot ordering).
 

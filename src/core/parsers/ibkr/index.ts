@@ -1,6 +1,11 @@
 import { isinToCountry } from '../../tax/country.js';
 import { BrokerId } from '../../types.js';
-import type { ParsedStatement, PaymentKind, RawDividend } from '../../types.js';
+import type {
+  Trade,
+  ParsedStatement,
+  PaymentKind,
+  RawDividend,
+} from '../../types.js';
 import { CsvStatementParser } from '../shared/csv-parser.js';
 import {
   cleanField,
@@ -40,10 +45,13 @@ function isSummaryRow(fields: string[]): boolean {
 /**
  * IBKR Trades `Code` flags relevant to position direction: `O` = Opening Trade,
  * `C` = Closing Trade (e.g. `C;P` = closing trade, partial execution). An
- * opening sell starts a short position; a closing buy covers one.
+ * opening sell starts a short position; a closing buy covers one. Both flags on
+ * one row (`C;O`, `P;C;O`) mean the trade closed the position and opened the
+ * opposite one.
  */
-function parsePositionEffect(code: string): 'open' | 'close' | undefined {
+function parsePositionEffect(code: string): Trade['positionEffect'] {
   const flags = new Set(code.split(';').map((part) => part.trim()));
+  if (flags.has('C') && flags.has('O')) return 'close-open';
   if (flags.has('C')) return 'close';
   if (flags.has('O')) return 'open';
   return undefined;
