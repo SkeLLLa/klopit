@@ -14,6 +14,7 @@
     CreditInterestResultRecord,
   } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { escapeHtml } from '#lib/utils/escape-html.js';
   import { formatDate } from '#lib/utils/format-date.js';
   import { formatPln } from '#lib/utils/format-pln.js';
 
@@ -112,8 +113,8 @@
     const gainsSign = d.gains >= 0 ? '+' : '';
     return `<div class="text-sm">
       <strong>${formatDate(d.date)}</strong><br/>
-      <span style="color: #3b82f6">${m.dash_total_invested()}: ${formatPln(d.invested)}</span><br/>
-      <span style="color: ${gainsColor}">${m.dash_capital_gains()}: ${gainsSign}${formatPln(d.gains)}</span>
+      <span style="color: #3b82f6">${escapeHtml(m.dash_total_invested())}: ${formatPln(d.invested)}</span><br/>
+      <span style="color: ${gainsColor}">${escapeHtml(m.dash_capital_gains())}: ${gainsSign}${formatPln(d.gains)}</span>
     </div>`;
   }
 </script>

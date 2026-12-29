@@ -1,13 +1,18 @@
 <script lang="ts">
   import { AlertTriangle } from '@lucide/svelte';
 
-  import type { ApplyLossCarryForwardResult } from '../../core/tax/loss-carry-forward.js';
+  import {
+    LOSS_PER_YEAR_CAP,
+    type ApplyLossCarryForwardResult,
+    type LossDeductionEntry,
+  } from '../../core/tax/loss-carry-forward.js';
   import type { Pit38Fields } from '../../core/types.js';
   import FormField from './FormField.svelte';
   import SectionHeader from './SectionHeader.svelte';
 
   import { m } from '#lib/paraglide/messages.js';
   import { formatPlnValue } from '#lib/utils/format-pln.js';
+  import { DOCS } from '#lib/utils/tax-form-status.js';
 
   let {
     pit38,
@@ -18,6 +23,20 @@
   } = $props();
 
   const perYear = $derived(lossDeduction?.perYear ?? []);
+  const residual = (entry: LossDeductionEntry) =>
+    Math.max(entry.totalLossPln - entry.previouslyDeductedPln, 0);
+  /** Most that the 50% method would allow (art. 9 ust. 3 pkt 1 updof). */
+  const halfCap = (entry: LossDeductionEntry) =>
+    Math.min(entry.totalLossPln * LOSS_PER_YEAR_CAP, residual(entry));
+  // The one-off limit is PLN 5m per loss year, so above PLN 10m half is more.
+  const lowerOneOff = $derived(
+    perYear.filter(
+      (entry) =>
+        entry.method === 'one-off' &&
+        entry.capPln > 0 &&
+        entry.capPln < halfCap(entry),
+    ),
+  );
   const expiredWarnings = $derived(
     (lossDeduction?.warnings ?? []).filter((w) => w.code === 'expired'),
   );
@@ -30,6 +49,8 @@
     title={m.tax_section_d()}
     seeTransactionsHref="/dashboard#trades"
     seeTransactionsLabel={m.taxform_see_trades()}
+    docs={DOCS.pit38}
+    sourceKeys={['art9', 'mfLosses']}
   />
   <div class="space-y-0.5">
     <FormField label={m.tax_d_prior_loss()} poz={30} value={pit38[30]} />
@@ -50,6 +71,7 @@
                 <th class="px-2 py-1 font-medium">
                   {m.tax_d_loss_breakdown_year()}
                 </th>
+                <th class="px-2 py-1 font-medium">{m.lossmethod_label()}</th>
                 <th class="px-2 py-1 text-right font-medium">
                   {m.tax_d_loss_breakdown_cap()}
                 </th>
@@ -71,6 +93,11 @@
                   >
                     {entry.year}
                   </td>
+                  <td class="px-2 py-1 text-slate-600 dark:text-slate-400">
+                    {entry.method === 'one-off'
+                      ? m.lossmethod_one_off()
+                      : m.lossmethod_half()}
+                  </td>
                   <td
                     class="px-2 py-1 text-right tabular-nums text-slate-600 dark:text-slate-400"
                   >
@@ -85,12 +112,7 @@
                     class="px-2 py-1 text-right tabular-nums text-slate-600 dark:text-slate-400"
                   >
                     {formatPlnValue(
-                      Math.max(
-                        entry.totalLossPln -
-                          entry.previouslyDeductedPln -
-                          entry.deductedPln,
-                        0,
-                      ),
+                      Math.max(residual(entry) - entry.deductedPln, 0),
                     )}
                   </td>
                 </tr>
@@ -98,6 +120,15 @@
             </tbody>
           </table>
         </div>
+        {#each lowerOneOff as entry (entry.year)}
+          <p class="mt-1.5 text-xs text-amber-800 dark:text-amber-200">
+            {m.calc_loss_one_off_lower({
+              year: entry.year,
+              oneOff: formatPlnValue(entry.capPln),
+              half: formatPlnValue(halfCap(entry)),
+            })}
+          </p>
+        {/each}
       </div>
     {/if}
 

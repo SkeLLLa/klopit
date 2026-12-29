@@ -2,13 +2,22 @@
   import { Info } from '@lucide/svelte';
 
   import type { PitZgFields } from '../../core/types.js';
-  import FormField from './FormField.svelte';
+  import FormField, { getFormYear } from './FormField.svelte';
   import SectionHeader from './SectionHeader.svelte';
 
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { pitZgPosition } from '#lib/utils/pit38-edition.js';
+  import { DOCS } from '#lib/utils/tax-form-status.js';
 
   let { pitZg }: { pitZg: PitZgFields } = $props();
+
+  const formYear = getFormYear();
+  const printed = (position: 6 | 7 | 29 | 30) =>
+    pitZgPosition({ position, year: formYear() });
+  const sources = pickLegalSources({ keys: ['art30b', 'mfBrochure2026'] });
 
   const hasCapitalGains = $derived(pitZg.proceedsPln !== undefined);
   const hasDividends = $derived(pitZg.dividendIncomePln !== undefined);
@@ -19,6 +28,15 @@
   <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
     {m.tax_pitzg_title({ country: titleCountry })}
   </h2>
+  <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <a
+      href={localizeHref(DOCS.pitZg.path)}
+      class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+    >
+      {DOCS.pitZg.label()}
+    </a>
+    <GroundingLinks {sources} />
+  </div>
 
   {#if !pitZg.required}
     {#if hasCapitalGains || !hasDividends}
@@ -42,12 +60,12 @@
     <div class="space-y-0.5">
       <FormField
         label={m.tax_pitzg_country_name()}
-        poz={6}
+        printedPoz={printed(6)}
         value={pitZg.countryNamePl}
       />
       <FormField
         label={m.tax_pitzg_country_code()}
-        poz={7}
+        printedPoz={printed(7)}
         value={pitZg.country}
       />
     </div>
@@ -70,23 +88,17 @@
           >
             <Info size={14} />
           </span>
-          <a
-            href={localizeHref('/docs/pit-zg')}
-            class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
-          >
-            {m.tax_pitzg_learn_more()}
-          </a>
         </div>
       </div>
       <div class="space-y-0.5">
         <FormField
           label={m.tax_pitzg_income_item_29()}
-          poz={29}
+          printedPoz={printed(29)}
           value={pitZg.gainPln ?? 0}
         />
         <FormField
           label={m.tax_pitzg_tax_item_30()}
-          poz={30}
+          printedPoz={printed(30)}
           value={pitZg.tradeForeignTaxPln ?? 0}
           help={m.tax_pitzg_tax_item_30_help()}
         />

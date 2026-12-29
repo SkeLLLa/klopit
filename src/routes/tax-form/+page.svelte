@@ -7,6 +7,9 @@
     Info,
   } from '@lucide/svelte';
 
+  import CalculationNotes from '#lib/components/CalculationNotes.svelte';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
@@ -14,8 +17,13 @@
   import { createLogger } from '#lib/state/logger.svelte.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pit38Edition } from '#lib/utils/pit38-edition.js';
   import {
     copyBlockReason,
+    describeCalculationError,
+    DOCS,
+    exceedsSolidarityLevyThreshold,
+    hasIncompleteCounts,
     isTaxFormIncomplete,
   } from '#lib/utils/tax-form-status.js';
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
@@ -24,7 +32,7 @@
   import { oppTaxDueBase } from '../../core/tax/opp.js';
   import { requiredPitZg } from '../../core/tax/pit-zg.js';
   import DocumentSidebar from './DocumentSidebar.svelte';
-  import { setCopyBlock } from './FormField.svelte';
+  import { setCopyBlock, setFormYear } from './FormField.svelte';
   import OppDonation from './OppDonation.svelte';
   import PitZgView from './PitZgView.svelte';
   import SectionA from './SectionA.svelte';
@@ -50,8 +58,9 @@
   const sessionId = $derived(bootstrap.activeSessionId);
 
   // Read tax summary from Dexie
-  const taxSummaryQuery = useLiveQuery(async () =>
-    sessionId ? db.taxSummaries.get(sessionId) : undefined,
+  const taxSummaryQuery = useLiveQuery(
+    async () => (sessionId ? db.taxSummaries.get(sessionId) : undefined),
+    { deps: () => sessionId },
   );
   const taxSummary = $derived(taxSummaryQuery.current);
   const pit38 = $derived(taxSummary?.pit38);
@@ -76,14 +85,24 @@
   // Shorts open when their instrument merged; their result is not calculated.
   const mergedShortCount = $derived(taxSummary?.mergedShortCount ?? 0);
   const incomplete = $derived(isTaxFormIncomplete(taxSummary));
-  const stale = $derived(
-    isSessionStale({
-      calculatedAt: session?.calculatedAt,
-      dataUpdatedAt: session?.dataUpdatedAt,
-    }),
-  );
+  const hasCounts = $derived(hasIncompleteCounts(taxSummary));
+  const resultState = $derived({
+    calculatedAt: session?.calculatedAt,
+    dataUpdatedAt: session?.dataUpdatedAt,
+    summary: taxSummary,
+  });
+  const stale = $derived(isSessionStale(resultState));
   // Stale or incomplete results must not be filed: disable copying PIT-38 values.
   setCopyBlock(() => copyBlockReason({ stale, incomplete }));
+
+  const formYear = $derived(session?.year ?? new Date().getFullYear());
+  setFormYear(() => formYear);
+  const edition = $derived(pit38Edition({ year: formYear }));
+  const levyApplies = $derived(
+    pit38 !== undefined &&
+      exceedsSolidarityLevyThreshold({ pit38, year: formYear }),
+  );
+  const levySources = pickLegalSources({ keys: ['art30h', 'kis702679'] });
 
   type ActiveDocument = 'pit38' | { pitZg: string };
   let activeDocument: ActiveDocument = $state('pit38');
@@ -104,23 +123,26 @@
     return undefined;
   });
 
-  // Check if session has any data to calculate
-  const tradeCount = useLiveQuery(() =>
-    sessionId
-      ? db.trades.where('sessionId').equals(sessionId).count()
-      : Promise.resolve(0),
+  // Every table that can produce income on its own: a refund of withholding tax
+  // is added back (art. 45 ust. 3a updof) and a merger can pay cash.
+  const incomeRowCount = useLiveQuery(
+    async () => {
+      if (!sessionId) return 0;
+      const counts = await Promise.all(
+        [
+          db.trades,
+          db.dividends,
+          db.creditInterests,
+          db.withholdingTaxes,
+          db.corporateActions,
+        ].map((table) => table.where('sessionId').equals(sessionId).count()),
+      );
+      return counts.reduce((sum, count) => sum + count, 0);
+    },
+    { deps: () => sessionId },
   );
-  const dividendCount = useLiveQuery(() =>
-    sessionId
-      ? db.dividends.where('sessionId').equals(sessionId).count()
-      : Promise.resolve(0),
-  );
-  const countsLoaded = $derived(
-    tradeCount.current !== undefined && dividendCount.current !== undefined,
-  );
-  const hasData = $derived(
-    (tradeCount.current ?? 0) > 0 || (dividendCount.current ?? 0) > 0,
-  );
+  const countsLoaded = $derived(incomeRowCount.current !== undefined);
+  const hasData = $derived((incomeRowCount.current ?? 0) > 0);
 
   // Track sessionId we've already failed for, so a thrown error doesn't
   // re-arm the auto-calc effect into an infinite loop.
@@ -152,7 +174,7 @@
       await calculateSessionTaxes({ sessionId });
     } catch (e) {
       log.error('runCalculation failed', e);
-      error = e instanceof Error ? e.message : String(e);
+      error = describeCalculationError(e);
       failedSessionId = sessionId;
     } finally {
       calculating = false;
@@ -217,7 +239,7 @@
   <div class="flex flex-col items-center justify-center py-24 text-center">
     <AlertCircle size={40} class="mb-3 text-red-500" />
     <p class="text-sm text-red-600 dark:text-red-400">
-      {m.tax_error_calculation({ error })}
+      {error}
     </p>
     <button
       onclick={() => void runCalculation()}
@@ -233,6 +255,13 @@
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold text-slate-900 dark:text-slate-100">
         PIT-38 ({session.year})
+        {#if edition !== undefined}
+          <span
+            class="block text-xs font-normal text-slate-500 dark:text-slate-400"
+          >
+            {m.calc_edition({ edition })}
+          </span>
+        {/if}
       </h2>
       <button
         type="button"
@@ -251,6 +280,15 @@
       </button>
     </div>
 
+    {#if edition === undefined}
+      <p
+        class="flex items-start gap-2 rounded border border-amber-400 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200"
+      >
+        <AlertTriangle size={16} class="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>{m.calc_edition_worksheet({ year: session.year })}</span>
+      </p>
+    {/if}
+
     <!-- Stale banner -->
     {#if stale}
       <div
@@ -267,7 +305,7 @@
     {/if}
 
     <!-- Incomplete results banner (non-dismissable) -->
-    {#if incomplete}
+    {#if hasCounts}
       <div
         role="alert"
         class="flex items-start justify-between gap-3 rounded border border-red-400 bg-red-50 px-4 py-3 dark:border-red-500/60 dark:bg-red-500/10"
@@ -379,9 +417,39 @@
       </div>
     {/if}
 
+    {#if taxSummary}
+      <CalculationNotes
+        {session}
+        summary={taxSummary}
+        onrecalculate={runCalculation}
+      />
+    {/if}
+
+    {#if levyApplies}
+      <section
+        aria-labelledby="levy-title"
+        class="space-y-1.5 rounded border border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-100"
+      >
+        <h3 id="levy-title" class="flex items-center gap-2 font-semibold">
+          <AlertTriangle size={16} class="shrink-0" aria-hidden="true" />
+          {m.calc_levy_title()}
+        </h3>
+        <p>{m.calc_levy_body()}</p>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          <a
+            href={localizeHref(DOCS.pit38.path)}
+            class="underline underline-offset-2"
+          >
+            {DOCS.pit38.label()}
+          </a>
+          <GroundingLinks sources={levySources} />
+        </div>
+      </section>
+    {/if}
+
     <!-- Transparency banner -->
     <div
-      class="flex items-center justify-between gap-3 rounded border border-blue-200 bg-blue-50 px-4 py-2 text-sm dark:border-blue-500/40 dark:bg-blue-500/10"
+      class="flex flex-wrap items-center justify-between gap-3 rounded border border-blue-200 bg-blue-50 px-4 py-2 text-sm dark:border-blue-500/40 dark:bg-blue-500/10"
     >
       <div class="flex items-center gap-2 text-blue-800 dark:text-blue-200">
         <Info size={16} class="shrink-0" />
@@ -405,7 +473,7 @@
     {/if}
 
     <!-- Sidebar + Content layout -->
-    <div class="flex gap-6">
+    <div class="flex flex-col gap-6 lg:flex-row">
       <DocumentSidebar
         countries={pitZgCountries}
         informationalCountries={pitZgInformationalCountries}

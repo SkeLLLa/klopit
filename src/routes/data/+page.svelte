@@ -22,11 +22,10 @@
     isCarryInCostMissing,
     isCarryInIgnored,
   } from '#lib/services/carry-in.js';
-  import { describeImportWarning } from '#lib/services/import-warnings.js';
   import {
-    deriveImportWarnings,
+    describeImportWarning,
     mergeImportWarnings,
-  } from '#lib/services/import.js';
+  } from '#lib/services/import-warnings.js';
   import {
     needsSchwabFmvNotice,
     symbolsMissingIncentiveRegime,
@@ -187,13 +186,8 @@
   );
   // Merge on read to tolerate pre-fix persisted data that may contain duplicate
   // (section, kind) entries from multiple file imports. Merge is idempotent.
-  const persistedImportWarnings = $derived(
-    mergeImportWarnings({ warnings: activeSession?.importWarnings ?? [] }),
-  );
   const importWarnings = $derived(
-    inMemorySkippedRows.length > 0
-      ? deriveImportWarnings({ skippedRows: inMemorySkippedRows })
-      : persistedImportWarnings,
+    mergeImportWarnings({ warnings: activeSession?.importWarnings ?? [] }),
   );
   const skippedCount = $derived(
     activeSessionId

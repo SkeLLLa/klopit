@@ -3,13 +3,22 @@
   import { onDestroy } from 'svelte';
 
   import { oppAmountPln } from '../../core/tax/opp.js';
-  import { copyBlockMessage, useCopyBlock } from './FormField.svelte';
+  import {
+    copyBlockMessage,
+    getFormYear,
+    useCopyBlock,
+  } from './FormField.svelte';
 
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { taxSupportFunds } from '#lib/constants/support-funds.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { updateSession } from '#lib/services/session.js';
   import { debounce } from '#lib/utils/debounce.js';
   import { formatPlnValue } from '#lib/utils/format-pln.js';
+  import { pit38Position } from '#lib/utils/pit38-edition.js';
+  import { DOCS } from '#lib/utils/tax-form-status.js';
 
   let {
     sessionId,
@@ -24,6 +33,16 @@
     details?: string | undefined;
     consent?: boolean | undefined;
   } = $props();
+
+  const sources = pickLegalSources({ keys: ['art45c'] });
+  const formYear = getFormYear();
+  /** "(poz. 66)" as printed on the form of the year, or nothing. */
+  function pozLabel(position: 66 | 67 | 68 | 69): string {
+    const printed = pit38Position({ position, year: formYear() });
+    return printed === undefined ? '' : `(${m.tax_poz()} ${String(printed)})`;
+  }
+  // The share was 1% up to the return for 2021 (PIT-38(15), part J).
+  const rateKnown = $derived(formYear() >= 2022);
 
   let krsValue = $state('');
   let detailsValue = $state('');
@@ -135,8 +154,17 @@
       {m.tax_opp_title()}
     </h3>
   </div>
+  <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+    <a
+      href={localizeHref(DOCS.pit38.path)}
+      class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+    >
+      {DOCS.pit38.label()}
+    </a>
+    <GroundingLinks {sources} />
+  </div>
 
-  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
     <!-- Fund selector dropdown -->
     <div class="flex flex-col gap-1 sm:col-span-2">
       <label
@@ -167,7 +195,7 @@
           class="text-xs font-medium text-slate-600 dark:text-slate-400"
         >
           {m.tax_opp_krs_label()}
-          <span class="text-slate-400">(poz. 66)</span>
+          <span class="text-slate-400">{pozLabel(66)}</span>
         </label>
         <input
           id="opp-krs"
@@ -186,7 +214,7 @@
           class="text-xs font-medium text-slate-600 dark:text-slate-400"
         >
           {m.tax_opp_krs_label()}
-          <span class="text-slate-400">(poz. 66)</span>
+          <span class="text-slate-400">{pozLabel(66)}</span>
         </label>
         <button
           id="opp-krs-readonly"
@@ -215,7 +243,7 @@
         class="text-xs font-medium text-slate-600 dark:text-slate-400"
       >
         {m.tax_opp_details_label()}
-        <span class="text-slate-400">(poz. 68)</span>
+        <span class="text-slate-400">{pozLabel(68)}</span>
       </label>
       <button
         id="opp-details"
@@ -238,14 +266,14 @@
     </div>
   </div>
 
-  <div class="mt-3 grid gap-3 sm:grid-cols-4">
+  <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-4">
     <div class="flex flex-col gap-1">
       <label
         for="opp-amount"
         class="text-xs font-medium text-slate-600 dark:text-slate-400"
       >
         {m.tax_opp_amount()}
-        <span class="text-slate-400">(poz. 67)</span>
+        <span class="text-slate-400">{pozLabel(67)}</span>
       </label>
       <button
         id="opp-amount"
@@ -254,7 +282,7 @@
           'amount',
           'text-right font-semibold text-pink-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-pink-300',
         )}
-        disabled={amountBlockReason !== null}
+        disabled={!rateKnown || amountBlockReason !== null}
         title={
           amountBlockReason
             ? copyBlockMessage(amountBlockReason)
@@ -271,14 +299,19 @@
         }
         onclick={() => void copyValue(oppAmountRaw, 'amount')}
       >
-        {formatPlnValue(oppAmount)} zl
+        {rateKnown ? `${formatPlnValue(oppAmount)} zl` : '-'}
       </button>
+      {#if !rateKnown}
+        <p class="text-xs text-slate-600 dark:text-slate-400">
+          {m.calc_opp_rate_before_2022()}
+        </p>
+      {/if}
     </div>
 
     <div class="flex flex-col gap-1 sm:col-span-3">
       <span class="text-xs font-medium text-slate-600 dark:text-slate-400">
         {m.tax_opp_consent_label()}
-        <span class="text-slate-400">(poz. 69)</span>
+        <span class="text-slate-400">{pozLabel(69)}</span>
       </span>
       <label
         class="flex min-h-[34px] items-center gap-2 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-300"
