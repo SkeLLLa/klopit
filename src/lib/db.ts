@@ -25,7 +25,7 @@ import type {
   TradeResult,
   TransactionFee,
 } from '../core/types.js';
-import { installStaleHooks } from './db-hooks.js';
+import { closeOnUpgrade, installStaleHooks } from './db-hooks.js';
 import {
   buildSessionSymbolIsinMap,
   migrateCarryInPositionV14,
@@ -563,3 +563,4 @@ export class KlopitDB extends Dexie {
 export const db = new KlopitDB();
 
 installStaleHooks(db);
+closeOnUpgrade({ db });

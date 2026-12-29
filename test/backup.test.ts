@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { beforeEach, describe, it } from 'node:test';
 
+import { installStaleHooks } from '../src/lib/db-hooks.js';
 import { DERIVED_TABLES, INPUT_TABLES } from '../src/lib/db-tables.js';
 import { KlopitDB } from '../src/lib/db.js';
 import {
@@ -55,6 +56,9 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       shortBorrowFees: 'deduct',
       boundarySales: 'previous-year',
       refundCreditClaimedPln: 12.5,
+      importWarnings: [
+        { section: 'Trades', kind: 'unknown', rowCount: 1, message: 'x' },
+      ],
     },
     {
       id: 's2',
@@ -76,6 +80,8 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       price: 2,
       proceeds: 2,
       commission: 0,
+      currency: 'USD',
+      commissionCurrency: 'USD',
       broker: 'ibkr',
       account: 'U123',
     },
@@ -88,6 +94,8 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       price: 2,
       proceeds: 2,
       commission: 0,
+      currency: 'USD',
+      commissionCurrency: 'USD',
       broker: 'schwab',
       account: '__unassigned__',
     },
@@ -98,6 +106,7 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       symbol: 'AAPL',
       date: d('2025-05-01T00:00:00Z'),
       withholdingTax: 1,
+      currency: 'USD',
       amount: 5,
       account: 'U123',
     },
@@ -107,6 +116,7 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       sessionId,
       symbol: 'AAPL',
       date: d('2025-05-01T00:00:00Z'),
+      currency: 'USD',
       amount: -1,
       purpose: 'dividend',
     },
@@ -126,10 +136,20 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       sessionId,
       symbol: 'AAPL',
       datetime: d('2025-03-04T00:00:00Z'),
+      currency: 'USD',
       amount: 1,
+      description: 'ADR fee',
     },
   ],
-  creditInterests: [{ sessionId, date: d('2025-06-01T00:00:00Z'), amount: 2 }],
+  creditInterests: [
+    {
+      sessionId,
+      date: d('2025-06-01T00:00:00Z'),
+      amount: 2,
+      currency: 'USD',
+      description: 'June',
+    },
+  ],
   corporateActions: [
     {
       sessionId,
@@ -138,6 +158,8 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       datetime: d('2025-07-01T09:00:00Z'),
       account: 'U123',
       toAccount: 'U456',
+      numerator: 1,
+      denominator: 1,
       manual: true,
     },
     {
@@ -146,6 +168,8 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       symbol: 'OLD',
       datetime: d('2025-08-01T09:00:00Z'),
       mergerTreatment: 'taxable',
+      numerator: 1,
+      denominator: 2,
     },
   ],
   priorLosses: [
@@ -381,7 +405,7 @@ void describe('backup export / import', () => {
       name: 'a.csv',
       broker: 'ibkr',
       size: 1,
-      importedAt: { $local: '2025-01-02T00:00:00.000' },
+      importedAt: { $date: '2025-01-02T00:00:00.000Z' },
     };
     for (const files of [
       undefined,
@@ -433,7 +457,7 @@ void describe('backup export / import', () => {
           },
         });
       const label = `${table}.${field}`;
-      for (const bad of ['nope', 'toString', null, 1]) {
+      for (const bad of ['nope', 'toString', 1]) {
         // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
         assert.equal(await importCode(change(bad)), 'invalid', label);
       }
@@ -602,6 +626,145 @@ void describe('backup export / import', () => {
     );
   });
 
+  void it('exports only what can be imported: null optional numbers are dropped, required ones refused', async () => {
+    await seed(database);
+    await database.table('sessions').update('s1', {
+      refundCreditClaimedPln: null,
+      tradeDateBasis: null,
+    });
+    await database.trades.update(1, { foreignTax: NaN });
+    const text = await exportBackup({ appVersion: 'x', database });
+    await importBackup({ backup: parseBackup(text, database.verno), database });
+    const session = await database.sessions.get('s1');
+    assert.ok(session);
+    assert.equal('refundCreditClaimedPln' in session, false);
+    assert.equal('tradeDateBasis' in session, false);
+    assert.equal('foreignTax' in (await database.trades.toArray())[0], false);
+
+    await database.priorLosses.toCollection().modify({ totalLossPln: NaN });
+    await assert.rejects(
+      exportBackup({ appVersion: 'x', database }),
+      (e: unknown) => e instanceof BackupError && e.code === 'invalid',
+    );
+  });
+
+  void it('rejects row ids that would exhaust the key generator', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    const withId = (id: unknown): string =>
+      JSON.stringify({
+        ...good,
+        tables: {
+          ...good.tables,
+          trades: [{ ...asObject(good.tables['trades'][0]), id }],
+        },
+      });
+    for (const id of [
+      Number.MAX_SAFE_INTEGER,
+      2 ** 31,
+      0,
+      -1,
+      1.5,
+      '7',
+      null,
+    ]) {
+      assert.equal(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        await importCode(withId(id)),
+        'invalid',
+        String(id),
+      );
+    }
+    assert.equal(await importCode(withId(undefined)), 'accepted');
+    assert.equal(await importCode(withId(2 ** 31 - 1)), 'accepted');
+    await database.table('trades').add({ sessionId, symbol: 'NEXT' });
+  });
+
+  void it('rejects a file without any session instead of erasing the data', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    good.tables['sessions'] = [];
+    assert.equal(await importCode(JSON.stringify(good)), 'invalid');
+    assert.equal(await database.trades.count(), 2);
+
+    // An export of an empty database is still a valid backup.
+    await clearAll(database);
+    const empty = await exportBackup({ appVersion: 'x', database });
+    assert.equal(await importCode(empty), 'accepted');
+  });
+
+  void it('rejects values of the wrong type', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    const change = (table: string, fields: object): string =>
+      JSON.stringify({
+        ...good,
+        tables: {
+          ...good.tables,
+          [table]: good.tables[table].map((row) => ({
+            ...asObject(row),
+            ...fields,
+          })),
+        },
+      });
+    const bad: [string, object][] = [
+      ['sessions', { importWarnings: [null] }],
+      ['sessions', { importWarnings: 'x' }],
+      ['sessions', { importWarnings: [{ section: 'Trades' }] }],
+      ['sessions', { reduceAdrFeesFromDividends: 'false' }],
+      ['trades', { symbol: 5 }],
+      ['trades', { symbol: undefined }],
+      ['trades', { currency: undefined }],
+      ['otherCosts', { amount: -5 }],
+      ['corporateActions', { numerator: 'x' }],
+      ['corporateActions', { denominator: undefined }],
+      ['priorLosses', { oneOffUsed: 'false' }],
+      ['symbolCountryOverrides', { country: 1 }],
+    ];
+    for (const [table, fields] of bad) {
+      assert.equal(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        await importCode(change(table, fields)),
+        'invalid',
+        `${table} ${JSON.stringify(fields)}`,
+      );
+    }
+    // The Data page stores 0 for a cleared split field.
+    assert.equal(
+      await importCode(change('corporateActions', { denominator: 0 })),
+      'accepted',
+    );
+  });
+
+  void it('keeps a restored session stale when it was calculated "in the future"', async () => {
+    installStaleHooks(database);
+    await seed(database);
+    await database.sessions.update('s1', {
+      calculatedAt: new Date(Date.now() + 6 * 3_600_000),
+    });
+    const text = await exportBackup({ appVersion: 'x', database });
+    await importBackup({ backup: parseBackup(text, database.verno), database });
+    // The hooks bump `dataUpdatedAt` after the import has committed.
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+    const session = await database.sessions.get('s1');
+    assert.ok(session?.calculatedAt);
+    assert.ok(session.calculatedAt.getTime() < Date.now());
+    assert.ok(
+      isSessionStale({
+        calculatedAt: session.calculatedAt,
+        dataUpdatedAt: session.dataUpdatedAt,
+      }),
+    );
+  });
+
   void it('rejects files over the size limit before reading them', async () => {
     const big = {
       size: BACKUP_MAX_BYTES + 1,
@@ -716,6 +879,7 @@ void describe('backup withholding dividend links (plan 14)', () => {
         sessionId: 's2',
         symbol: 'AAPL',
         date: { $date: '2025-05-01T00:00:00.000Z' },
+        currency: 'USD',
         amount: 5,
         withholdingTax: 0,
         id: 50,
@@ -769,13 +933,15 @@ function runInZone(tz: string, script: string, input = ''): string {
 const EXPORT_SCRIPT = `
   await database.sessions.add({
     id: 's1', year: 2026, createdAt: new Date(), updatedAt: new Date(),
-    files: [], status: 'draft',
+    files: [], status: 'calculated',
+    calculatedAt: new Date('2026-06-01T23:00:00.000Z'),
   });
   await database.trades.add({
     sessionId: 's1', symbol: 'AAPL', type: 'sell', currency: 'USD',
     datetime: new Date(2026, 11, 31, 23, 30),
     settlementDate: new Date(2027, 0, 4),
     quantity: 1, price: 1, proceeds: 1, commission: 0,
+    commissionCurrency: 'USD',
   });
   process.stdout.write(await exportBackup({ appVersion: 'x', database }));
 `;
@@ -786,11 +952,13 @@ const IMPORT_SCRIPT = `
     backup: parseBackup(text, database.verno), database,
   });
   const [trade] = await database.trades.toArray();
+  const [session] = await database.sessions.toArray();
   const local = (d) => [
     d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(),
   ];
   process.stdout.write(JSON.stringify({
     ...result,
+    calculatedAt: session.calculatedAt,
     datetime: local(trade.datetime),
     settlementDate: local(trade.settlementDate),
   }));
@@ -806,6 +974,8 @@ void describe('backup across time zones', () => {
         orphanRowCount: 0,
         datetime: [2026, 12, 31, 23, 30],
         settlementDate: [2027, 1, 4, 0, 0],
+        // A point in time, not a calendar date: unchanged.
+        calculatedAt: '2026-06-01T23:00:00.000Z',
       },
     );
   });
@@ -825,6 +995,7 @@ void describe('backup across time zones', () => {
       orphanRowCount: 0,
       datetime: [2026, 12, 31, 23, 30],
       settlementDate: [2027, 1, 4, 0, 0],
+      calculatedAt: '2026-06-01T23:00:00.000Z',
     });
     // The loss of the date that the warning is about.
     assert.deepEqual(inZone('Europe/Warsaw'), {
@@ -832,6 +1003,7 @@ void describe('backup across time zones', () => {
       orphanRowCount: 0,
       datetime: [2027, 1, 1, 5, 30],
       settlementDate: [2027, 1, 4, 6, 0],
+      calculatedAt: '2026-06-01T23:00:00.000Z',
     });
   });
 });

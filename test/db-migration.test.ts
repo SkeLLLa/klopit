@@ -219,6 +219,23 @@ void describe('v18 migration: sessionV18Changes', () => {
       sessionV18Changes({ session: { status: 'calculated' }, now }),
       { ...kept, tradeDateBasis: 'trade', dataUpdatedAt: now },
     );
+    // Calculated while the clock was ahead: kept as is, it would hide the mark
+    // and outlast a recalculation.
+    assert.deepEqual(
+      sessionV18Changes({
+        session: {
+          status: 'calculated',
+          calculatedAt: new Date(now.getTime() + 86_400_000),
+        },
+        now,
+      }),
+      {
+        ...kept,
+        tradeDateBasis: 'trade',
+        dataUpdatedAt: now,
+        calculatedAt: new Date(now.getTime() - 1),
+      },
+    );
     assert.equal(
       'dataUpdatedAt' in
         sessionV18Changes({ session: { status: 'draft' }, now }),

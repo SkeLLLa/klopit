@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 
 import { Dexie } from 'dexie';
 
+import { closeOnUpgrade } from '../src/lib/db-hooks.js';
 import { KlopitDB } from '../src/lib/db.js';
 
 /**
@@ -538,5 +539,64 @@ void describe('KlopitDB v18 upgrade (calculation options, otherCosts)', () => {
       'calculated session should be flagged stale',
     );
     klopit.close();
+  });
+});
+
+const openTab = async (name: string) => {
+  const tab = new KlopitDB(name);
+  let notices = 0;
+  closeOnUpgrade({
+    db: tab,
+    notify: () => {
+      notices += 1;
+    },
+  });
+  await tab.open();
+  return { tab, notices: () => notices };
+};
+const session = (id: string) => ({
+  id,
+  year: 2026,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  files: [],
+  status: 'draft' as const,
+});
+
+void describe('closeOnUpgrade (an old tab while a newer version upgrades)', () => {
+  void it('closes for good, tells the user once and keeps saved data', async () => {
+    const dbName = `klopit_upgrade_${String(Date.now())}_${Math.random().toString(36).slice(2)}`;
+    const { tab, notices } = await openTab(dbName);
+    await tab.sessions.add(session('saved'));
+
+    const running = tab.transaction('rw', tab.sessions, async () => {
+      await tab.sessions.add(session('running-1'));
+      await tab.sessions.add(session('running-2'));
+    });
+    const newer = new Dexie(dbName);
+    newer.version(tab.verno + 1).stores({ sessions: 'id, year' });
+    await newer.open();
+    await running;
+
+    assert.equal(notices(), 1);
+    // Dexie's default handler would reopen the upgraded database here.
+    await assert.rejects(tab.sessions.add(session('late')), {
+      name: 'DatabaseClosedError',
+    });
+    assert.deepEqual(await newer.table('sessions').toCollection().keys(), [
+      'running-1',
+      'running-2',
+      'saved',
+    ]);
+    newer.close();
+  });
+
+  void it('leaves a deleted database to the default handler', async () => {
+    const dbName = `klopit_upgrade_${String(Date.now())}_${Math.random().toString(36).slice(2)}`;
+    const { tab, notices } = await openTab(dbName);
+    await Dexie.delete(dbName);
+    assert.equal(notices(), 0);
+    assert.equal(await tab.sessions.count(), 0);
+    tab.close();
   });
 });

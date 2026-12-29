@@ -10,7 +10,7 @@ import type {
   TradeDateBasis,
   WithholdingPurpose,
 } from '../../core/types.js';
-import { sessionV18Changes } from '../db-migrations.js';
+import { sessionV18Changes, staleSessionChanges } from '../db-migrations.js';
 import { DERIVED_TABLES, INPUT_TABLES } from '../db-tables.js';
 import { db, type KlopitDB, type SessionRecord } from '../db.js';
 
@@ -19,7 +19,8 @@ export const BACKUP_FORMAT = 'klopit-backup';
 /**
  * Format 2 writes dates as local wall-clock time, because the app stores a
  * broker's calendar date as local midnight: an instant restored in another time
- * zone could move income to another day or tax year. Format 1 wrote instants.
+ * zone could move income to another day or tax year. Real points in time (see
+ * `INSTANT_FIELDS`) stay instants. Format 1 wrote only instants.
  */
 export const BACKUP_FORMAT_VERSION = 2;
 const LEGACY_FORMAT_VERSION = 1;
@@ -107,11 +108,23 @@ const TABLE_SINCE: Partial<Record<(typeof INPUT_TABLES)[number], number>> = {
   otherCosts: 18,
 };
 
-/** Format 1: an instant. */
+/**
+ * Timestamps of the app itself. As wall-clock time, `calculatedAt` could land
+ * in the future in another time zone and hide that the session is stale.
+ */
+const INSTANT_FIELDS: ReadonlySet<string> = new Set([
+  'createdAt',
+  'updatedAt',
+  'dataUpdatedAt',
+  'calculatedAt',
+  'importedAt',
+]);
+
+/** An instant: every date of format 1, `INSTANT_FIELDS` in format 2. */
 const DATE_TAG = '$date';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
-/** Format 2: local wall-clock time, without a zone. */
+/** Local wall-clock time, without a zone (format 2). */
 const LOCAL_TAG = '$local';
 const LOCAL_DATE =
   /^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/;
@@ -150,14 +163,16 @@ function parseLocal(text: string): Date | undefined {
   return Number.isNaN(date.getTime()) ? undefined : date;
 }
 
-/** Dates are stored as `{"$local": "<local date and time>"}`. */
+/** Dates are stored as `{"$local": "<local time>"}` or `{"$date": "<ISO>"}`. */
 function encodeDates(this: Record<string, unknown>, key: string, v: unknown) {
   const raw = this[key];
   if (raw instanceof Date) {
     if (Number.isNaN(raw.getTime())) {
       throw new BackupError('invalid', `Field "${key}" holds an invalid date.`);
     }
-    return { [LOCAL_TAG]: formatLocal(raw) };
+    return INSTANT_FIELDS.has(key)
+      ? { [DATE_TAG]: raw.toISOString() }
+      : { [LOCAL_TAG]: formatLocal(raw) };
   }
   return v;
 }
@@ -211,7 +226,9 @@ function dropOrphans(tables: BackupTables): {
 
 /**
  * Serialize every input table (derived tables are recomputed on import). Rows
- * left behind by a deleted session are skipped.
+ * left behind by a deleted session are skipped. Throws a `BackupError` when the
+ * result could not be imported again, so the user learns it now and not when
+ * the backup is needed.
  */
 export async function exportBackup(args: {
   appVersion: string;
@@ -238,7 +255,9 @@ export async function exportBackup(args: {
     app: { version: args.appVersion },
     tables: dropOrphans(tables).tables,
   };
-  return JSON.stringify(file, encodeDates);
+  const text = JSON.stringify(file, encodeDates);
+  parseBackup(text, database.verno);
+  return text;
 }
 
 /**
@@ -247,13 +266,20 @@ export async function exportBackup(args: {
  */
 type EnumValues<T extends string = string> = Record<T, true>;
 
+interface FieldList {
+  req?: string[] | undefined;
+  opt?: string[] | undefined;
+}
+
 /**
- * Required (`req`) and optional (`opt`) Date / number fields and fields with a
- * fixed set of values, per table.
+ * Required (`req`) and optional (`opt`) fields by type, and fields with a fixed
+ * set of values, per table.
  */
 interface RowSpec {
-  dates?: { req?: string[] | undefined; opt?: string[] | undefined };
-  numbers?: { req?: string[] | undefined; opt?: string[] | undefined };
+  dates?: FieldList;
+  numbers?: FieldList;
+  strings?: FieldList;
+  booleans?: FieldList;
   enums?: {
     req?: Record<string, EnumValues> | undefined;
     opt?: Record<string, EnumValues> | undefined;
@@ -267,6 +293,19 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
       opt: ['residencyStartDate', 'dataUpdatedAt', 'calculatedAt'],
     },
     numbers: { req: ['year'], opt: ['refundCreditClaimedPln'] },
+    strings: { opt: ['oppKrs', 'oppDetails', 'brokerCountry'] },
+    booleans: {
+      opt: [
+        'oppConsent',
+        'includeAllInPitZg',
+        'showDividendsInPitZg',
+        'reduceAdrFeesFromDividends',
+        'useSettlementDateForTradeRates',
+        'schwabFmvNoticeDismissed',
+        'perAccountFifoNoticePending',
+        'rulesNoticePending',
+      ],
+    },
     enums: {
       req: {
         status: {
@@ -301,16 +340,26 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
       req: ['quantity', 'price', 'proceeds', 'commission'],
       opt: ['foreignTax'],
     },
+    strings: {
+      req: ['symbol', 'currency', 'commissionCurrency'],
+      opt: ['isin', 'account', 'lotId', 'plan'],
+    },
     enums: {
       req: {
         type: { buy: true, sell: true } satisfies EnumValues<Trade['type']>,
       },
     },
   },
-  dividends: { dates: { req: ['date'] }, numbers: { req: ['amount'] } },
+  dividends: {
+    dates: { req: ['date'] },
+    numbers: { req: ['amount'] },
+    strings: { req: ['symbol', 'currency'], opt: ['isin', 'adrCountry'] },
+    booleans: { opt: ['isAdr'] },
+  },
   withholdingTaxes: {
     dates: { req: ['date'] },
     numbers: { req: ['amount'], opt: ['dividendId'] },
+    strings: { req: ['symbol', 'currency'], opt: ['isin', 'taxCountry'] },
     enums: {
       opt: {
         purpose: {
@@ -323,14 +372,47 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
   carryInPositions: {
     dates: { opt: ['acquisitionDate'] },
     numbers: { req: ['quantity', 'year'], opt: ['costBasis', 'costBasisPln'] },
+    strings: { req: ['symbol'], opt: ['isin', 'currency', 'account'] },
   },
   transactionFees: {
     dates: { req: ['datetime'] },
     numbers: { req: ['amount'] },
+    strings: {
+      req: ['symbol', 'currency', 'description'],
+      opt: ['isin', 'account'],
+    },
   },
-  creditInterests: { dates: { req: ['date'] }, numbers: { req: ['amount'] } },
+  creditInterests: {
+    dates: { req: ['date'] },
+    numbers: { req: ['amount'] },
+    strings: { req: ['currency', 'description'] },
+  },
   corporateActions: {
     dates: { req: ['datetime'] },
+    // A ratio of 0 is let through: the Data page stores it for a cleared field,
+    // and one such row must not make the user's whole backup unusable.
+    numbers: {
+      req: ['numerator', 'denominator'],
+      opt: [
+        'quantity',
+        'conversionRatio',
+        'cashPerShare',
+        'cashTotalProceeds',
+        'newSharesValue',
+      ],
+    },
+    strings: {
+      req: ['symbol'],
+      opt: [
+        'isin',
+        'account',
+        'fromAccount',
+        'toAccount',
+        'targetSymbol',
+        'targetIsin',
+        'cashCurrency',
+      ],
+    },
     enums: {
       req: {
         type: {
@@ -349,6 +431,7 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
   },
   priorLosses: {
     numbers: { req: ['year', 'totalLossPln', 'alreadyDeductedPln'] },
+    booleans: { opt: ['oneOffUsed'] },
     enums: {
       opt: {
         method: {
@@ -358,10 +441,11 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
       },
     },
   },
-  symbolCountryOverrides: {},
+  symbolCountryOverrides: { strings: { req: ['symbol', 'country'] } },
   otherCosts: {
     dates: { req: ['date'] },
     numbers: { req: ['amount'] },
+    strings: { req: ['currency'], opt: ['note'] },
     enums: {
       req: {
         kind: {
@@ -382,13 +466,22 @@ const isFiniteNumber = (v: unknown): boolean =>
   typeof v === 'number' && Number.isFinite(v);
 const isDate = (v: unknown): boolean =>
   v instanceof Date && !Number.isNaN(v.getTime());
+const isString = (v: unknown): boolean => typeof v === 'string';
+const isBoolean = (v: unknown): boolean => typeof v === 'boolean';
+
+/**
+ * Optional field that is absent. JSON turns NaN (a cleared number input) into
+ * `null`; it is removed, because the app only expects `undefined`.
+ */
+function isAbsent(row: Record<string, unknown>, field: string): boolean {
+  if (row[field] === null) delete row[field];
+  return row[field] === undefined;
+}
 
 function checkFields(
   table: string,
   row: Record<string, unknown>,
-  fields:
-    | { req?: string[] | undefined; opt?: string[] | undefined }
-    | undefined,
+  fields: FieldList | undefined,
   ok: (v: unknown) => boolean,
   kind: string,
 ): void {
@@ -401,7 +494,7 @@ function checkFields(
     }
   }
   for (const field of fields?.opt ?? []) {
-    if (row[field] !== undefined && !ok(row[field])) {
+    if (!isAbsent(row, field) && !ok(row[field])) {
       throw new BackupError(
         'invalid',
         `Table "${table}": field "${field}" must be a valid ${kind}.`,
@@ -420,8 +513,8 @@ function checkEnums(
     required: boolean,
   ) => {
     for (const [field, values] of Object.entries(fields ?? {})) {
+      if (!required && isAbsent(row, field)) continue;
       const v = row[field];
-      if (v === undefined && !required) continue;
       if (typeof v !== 'string' || !Object.hasOwn(values, v)) {
         throw new BackupError(
           'invalid',
@@ -445,6 +538,25 @@ function isImportedFile(v: unknown): boolean {
   );
 }
 
+function isImportWarning(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    typeof v['section'] === 'string' &&
+    typeof v['kind'] === 'string' &&
+    typeof v['message'] === 'string' &&
+    isFiniteNumber(v['rowCount'])
+  );
+}
+
+/**
+ * Row keys are generated by IndexedDB. A huge one would use up the table's key
+ * generator, which not even clearing the table resets, and block every later
+ * insert.
+ */
+const MAX_ROW_ID = 2 ** 31;
+const isRowId = (v: unknown): boolean =>
+  typeof v === 'number' && Number.isInteger(v) && v > 0 && v < MAX_ROW_ID;
+
 function validateRows(tables: BackupTables): void {
   const sessionIds = new Set<string>();
   for (const name of INPUT_TABLES) {
@@ -465,7 +577,25 @@ function validateRows(tables: BackupTables): void {
       const spec = ROW_SPECS[name];
       checkFields(name, row, spec.dates, isDate, 'date');
       checkFields(name, row, spec.numbers, isFiniteNumber, 'number');
+      checkFields(name, row, spec.strings, isString, 'text');
+      checkFields(name, row, spec.booleans, isBoolean, 'true / false value');
       checkEnums(name, row, spec.enums);
+      if (
+        name !== 'sessions' &&
+        row['id'] !== undefined &&
+        !isRowId(row['id'])
+      ) {
+        throw new BackupError(
+          'invalid',
+          `Table "${name}": field "id" is not a valid row number.`,
+        );
+      }
+      if (name === 'otherCosts' && Number(row['amount']) < 0) {
+        throw new BackupError(
+          'invalid',
+          'Table "otherCosts": field "amount" must be >= 0.',
+        );
+      }
       if (name === 'trades') {
         const foreignTax = row['foreignTax'];
         if (typeof foreignTax === 'number' && foreignTax < 0) {
@@ -504,6 +634,15 @@ function validateRows(tables: BackupTables): void {
             'Table "sessions": field "files" must be a list of imported files.',
           );
         }
+        if (!isAbsent(row, 'importWarnings')) {
+          const warnings = row['importWarnings'];
+          if (!Array.isArray(warnings) || !warnings.every(isImportWarning)) {
+            throw new BackupError(
+              'invalid',
+              'Table "sessions": field "importWarnings" must be a list of warnings.',
+            );
+          }
+        }
       }
     }
   }
@@ -539,7 +678,9 @@ function dropDanglingDividendLinks(tables: BackupTables): void {
  * Parse and validate backup text without touching the database. Backups from
  * older (supported) schemas are migrated to `schemaVersion`. Rows whose session
  * is not in the file are dropped and counted: older exports contained rows left
- * behind by deleted sessions, and one must not block the whole restore.
+ * behind by deleted sessions, and one must not block the whole restore. A file
+ * with rows but none of their sessions is rejected: importing it would only
+ * erase the current data.
  */
 export function parseBackup(text: string, schemaVersion: number): BackupFile {
   let data: unknown;
@@ -607,6 +748,9 @@ export function parseBackup(text: string, schemaVersion: number): BackupFile {
   }
   const { tables: owned, orphanRowCount } = dropOrphans(tables);
   tables = owned;
+  if (orphanRowCount > 0 && tables['sessions'].length === 0) {
+    throw new BackupError('invalid', 'The backup has rows but no sessions.');
+  }
   validateRows(tables);
   const exportedAt = data['exportedAt'];
   const app = data['app'];
@@ -638,15 +782,13 @@ export async function readBackupFile(
   return parseBackup(await file.text(), schemaVersion);
 }
 
-/** Bumps `dataUpdatedAt` of a calculated session past `calculatedAt`. */
-function markStale(row: unknown, now: number): unknown {
-  if (row === null || typeof row !== 'object' || !('status' in row)) return row;
-  if (row.status !== 'calculated') return row;
-  const calculatedAt =
-    'calculatedAt' in row && row.calculatedAt instanceof Date
-      ? row.calculatedAt.getTime()
-      : 0;
-  return { ...row, dataUpdatedAt: new Date(Math.max(now, calculatedAt) + 1) };
+/** Marks a calculated session stale; the stale hooks may bump it again later. */
+function markStale(row: unknown, now: Date): unknown {
+  if (!isRecord(row) || row['status'] !== 'calculated') return row;
+  return {
+    ...row,
+    ...staleSessionChanges({ calculatedAt: row['calculatedAt'], now }),
+  };
 }
 
 /**
@@ -662,7 +804,7 @@ export async function importBackup(args: {
   const database = args.database ?? db;
   const file = args.backup;
   const names = [...INPUT_TABLES, ...DERIVED_TABLES];
-  const now = Date.now();
+  const now = new Date();
   await database.transaction(
     'rw',
     names.map((name) => database.table(name)),
