@@ -214,7 +214,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     faqPairs: [
       {
         q: 'Does kloPIT use the trade date or the settlement date?',
-        a: 'New sessions use the settlement date for both the NBP rate and the tax year. Older sessions keep the trade date until you change it on the Settings page.',
+        a: 'New sessions use the settlement date for both the NBP rate and the tax year. Older sessions keep the trade date until you change it on the Settings page. If the former T+2 switch was on, only the year follows the trade date, and the rate follows an estimated T+2 date.',
       },
       {
         q: 'Can a share sale from 30 or 31 December belong to the next tax year?',
@@ -371,7 +371,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     faqPairs: [
       {
         q: 'Czy kloPIT używa daty transakcji czy daty rozrachunku?',
-        a: 'Nowe sesje używają daty rozrachunku zarówno do kursu NBP, jak i do roku podatkowego. Starsze sesje zachowują datę transakcji, dopóki nie zmienisz jej na stronie Ustawienia.',
+        a: 'Nowe sesje używają daty rozrachunku zarówno do kursu NBP, jak i do roku podatkowego. Starsze sesje zachowują datę transakcji, dopóki nie zmienisz jej na stronie Ustawienia. Jeśli dawny przełącznik T+2 był włączony, według daty transakcji ustalany jest tylko rok, a kurs według szacowanej daty T+2.',
       },
       {
         q: 'Czy sprzedaż akcji z 30 lub 31 grudnia może należeć do następnego roku podatkowego?',
@@ -523,7 +523,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     faqPairs: [
       {
         q: 'kloPIT використовує дату угоди чи дату розрахунку?',
-        a: 'Нові сесії використовують дату розрахунку і для курсу NBP, і для податкового року. Старіші сесії зберігають дату угоди, доки ви не зміните її на сторінці Налаштування.',
+        a: 'Нові сесії використовують дату розрахунку і для курсу NBP, і для податкового року. Старіші сесії зберігають дату угоди, доки ви не зміните її на сторінці Налаштування. Якщо колишній перемикач T+2 було ввімкнено, за датою угоди визначається лише рік, а курс за орієнтовною датою T+2.',
       },
       {
         q: 'Чи може продаж акцій 30 або 31 грудня належати до наступного податкового року?',

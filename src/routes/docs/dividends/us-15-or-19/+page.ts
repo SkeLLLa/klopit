@@ -135,7 +135,7 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       ['Polish tax to pay, 19% limit', '0.00 PLN', '78.34 - 78.34'],
     ],
     exampleConclusion:
-      'With the treaty limit, PIT-38 still shows a Polish top-up although 19% was withheld abroad. With the 19% limit there is nothing left to pay, at the price of a possible dispute. Before entry in the form, the annual totals are rounded to full PLN.',
+      'With the treaty limit, PIT-38 still shows a Polish top-up although 19% was withheld abroad. With the 19% limit there is nothing left to pay, at the price of a possible dispute. In section G, poz. 47 (78.34) and poz. 48 (61.85 with the treaty limit) are entered in złoty and grosze. Only the difference in poz. 49 is rounded to full PLN, here to 16.',
     faqTitle: 'Frequently asked questions',
     faqPairs: [
       {
@@ -259,7 +259,7 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       ['Polski podatek do dopłaty, limit 19%', '0,00 PLN', '78,34 - 78,34'],
     ],
     exampleConclusion:
-      'Przy limicie z umowy PIT-38 nadal pokazuje dopłatę, choć za granicą pobrano 19%. Przy limicie 19% nie ma dopłaty, ale możliwy jest spór. Przed wpisaniem do formularza sumy roczne są zaokrąglane do pełnych złotych.',
+      'Przy limicie z umowy PIT-38 nadal pokazuje dopłatę, choć za granicą pobrano 19%. Przy limicie 19% nie ma dopłaty, ale możliwy jest spór. W sekcji G poz. 47 (78,34) i poz. 48 (61,85 przy limicie z umowy) wpisuje się w złotych i groszach. Do pełnych złotych zaokrągla się tylko różnicę w poz. 49, tutaj do 16.',
     faqTitle: 'Najczęstsze pytania',
     faqPairs: [
       {
@@ -384,7 +384,7 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       ['Польський податок до доплати, ліміт 19%', '0,00 PLN', '78,34 - 78,34'],
     ],
     exampleConclusion:
-      'За ліміту угоди PIT-38 усе одно показує доплату, хоча за кордоном утримано 19%. За ліміту 19% доплати немає, але можливий спір. Перед внесенням до форми річні суми округлюються до повних злотих.',
+      'За ліміту угоди PIT-38 усе одно показує доплату, хоча за кордоном утримано 19%. За ліміту 19% доплати немає, але можливий спір. У секції G поз. 47 (78,34) і поз. 48 (61,85 за ліміту угоди) вказуються у злотих і грошах. До повних злотих округлюється лише різниця в поз. 49, тут до 16.',
     faqTitle: 'Поширені запитання',
     faqPairs: [
       {

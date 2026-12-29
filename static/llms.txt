@@ -101,7 +101,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - Mergers: the user chooses neutral or taxable treatment. Spin-offs, securities lending, options, futures and crypto-assets are not calculated.
 - PIT-38 Section C (proceeds and costs), Section D (tax base and 19% tax), Section G (tax on foreign dividends and interest, and the payment summary with the total tax due in poz. 51). Section H (monthly flat-rate tax) and sections E and F (crypto-assets) are not calculated.
 - Field numbers of the PIT-38 edition for the tax year, from 2021 on.
-- PIT/ZG per-country breakdown using ISIN country mapping.
+- PIT/ZG per-country breakdown using ISIN country mapping, required only where foreign tax on gains is credited.
 - Loss carryforward over 5 years: up to 50% of the loss per year, or a one-off deduction of up to 5 000 000 zł, chosen per loss.
 - Other costs entered by hand: margin interest, account and market-data fees.
 - Carry-in positions across tax years.

@@ -168,7 +168,10 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
         'polski podatek 19%, limit odliczenia UPO, nadwyżka WHT',
       ],
       ['PIT-38', 'sekcje C, D, G oraz podsumowanie płatności'],
-      ['PIT/ZG', 'załącznik per kraj dla dochodu zagranicznego'],
+      [
+        'PIT/ZG',
+        'wymagany tylko dla państw, w których odlicza się podatek zagraniczny od zysków',
+      ],
       [
         'Straty z lat ubiegłych',
         'odliczanie przez 5 lat: 50% rocznie albo jednorazowo do 5 mln zł',
@@ -198,7 +201,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       },
       {
         q: 'Jakie funkcje podatkowe obsługuje kloPIT?',
-        a: 'kloPIT liczy FIFO, przelicza kursy NBP, obsługuje dywidendy zagraniczne z limitem UPO, sekcje PIT-38 C/D/G, PIT/ZG per kraj oraz straty z lat ubiegłych.',
+        a: 'kloPIT liczy FIFO, przelicza kursy NBP, obsługuje dywidendy zagraniczne z limitem UPO, sekcje PIT-38 C/D/G, PIT/ZG tam, gdzie odlicza się podatek zagraniczny od zysków, oraz straty z lat ubiegłych.',
       },
     ],
   },
@@ -252,7 +255,10 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
         'польський податок 19%, ліміт зарахування за угодою, надлишок WHT',
       ],
       ['PIT-38', 'секції C, D, G та підсумок платежу'],
-      ['PIT/ZG', 'додаток окремо для кожної країни іноземного доходу'],
+      [
+        'PIT/ZG',
+        'обов’язковий лише для країн, де зараховується іноземний податок на приріст',
+      ],
       [
         'Збитки минулих років',
         'перенесення протягом 5 років: 50% на рік або одноразово до 5 млн PLN',
@@ -282,7 +288,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       },
       {
         q: 'Які податкові функції підтримує kloPIT?',
-        a: 'kloPIT розраховує FIFO, перераховує курси NBP, обробляє іноземні дивіденди з лімітом зарахування за податковою угодою, секції PIT-38 C/D/G, PIT/ZG за країнами та збитки минулих років.',
+        a: 'kloPIT розраховує FIFO, перераховує курси NBP, обробляє іноземні дивіденди з лімітом зарахування за податковою угодою, секції PIT-38 C/D/G, PIT/ZG там, де зараховується іноземний податок на приріст, та збитки минулих років.',
       },
     ],
   },

@@ -289,12 +289,6 @@
           >
             {m.docs_legal_merger_title()}
           </a>
-          <a
-            href={localizeHref('/docs/pit-38')}
-            class="underline underline-offset-2"
-          >
-            {m.nav_docs_pit38()}
-          </a>
           <GroundingLinks {sources} />
         </div>
       </div>

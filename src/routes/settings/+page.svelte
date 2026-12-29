@@ -438,7 +438,7 @@
             onselect: () =>
               persistSessionSetting({ shortBorrowFees: 'exclude' }),
           })}
-          {@render references(DOCS.pit38, borrowSources)}
+          {@render references(DOCS.shortSales, borrowSources)}
         </fieldset>
       </section>
 

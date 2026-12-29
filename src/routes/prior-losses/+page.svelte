@@ -41,7 +41,7 @@
       <p>{m.lossmethod_explain_one_off()}</p>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <a
-          href={localizeHref('/docs/pit-38')}
+          href={`${localizeHref('/docs/pit-38')}#straty`}
           class="underline underline-offset-2"
         >
           {m.nav_docs_pit38()}
