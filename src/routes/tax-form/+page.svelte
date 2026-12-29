@@ -493,6 +493,7 @@
             <SectionG
               {pit38}
               dividendAddBackPln={taxSummary?.totalDividendAddBackPln ?? 0}
+              mergerIncomePln={taxSummary?.totalMergerIncomePln ?? 0}
             />
             <SectionH {pit38} />
             <OppDonation

@@ -9,7 +9,12 @@
   let {
     pit38,
     dividendAddBackPln = 0,
-  }: { pit38: Pit38Fields; dividendAddBackPln?: number } = $props();
+    mergerIncomePln = 0,
+  }: {
+    pit38: Pit38Fields;
+    dividendAddBackPln?: number;
+    mergerIncomePln?: number;
+  } = $props();
 </script>
 
 <div
@@ -25,6 +30,13 @@
   <div class="space-y-0.5">
     <FormField label={m.tax_g_flat_rate_tax()} poz={46} value={pit38[46]} />
     <FormField label={m.tax_g_dividend_tax()} poz={47} value={pit38[47]} />
+    {#if mergerIncomePln > 0}
+      <FormField
+        label={m.tax_g_merger_income_label()}
+        value={mergerIncomePln}
+        help={m.tax_g_merger_income_help()}
+      />
+    {/if}
     <FormField
       label={m.tax_g_foreign_withholding()}
       poz={48}

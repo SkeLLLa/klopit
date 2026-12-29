@@ -248,6 +248,27 @@ export function mergeImportWarnings(args: {
     );
 }
 
+/**
+ * The stored warnings that `shownRows` do not list one by one: notes, and rows
+ * skipped before the last page reload.
+ */
+export function warningsBeyondRows(args: {
+  warnings: readonly ImportWarning[];
+  shownRows: SkippedRow[];
+}): ImportWarning[] {
+  const stored = mergeImportWarnings(args);
+  const shown = deriveImportWarnings({ skippedRows: args.shownRows });
+  return [
+    ...mergeImportWarnings({
+      warnings: [
+        ...stored.filter((warning) => !isNote(warning)),
+        ...shown.map((w) => ({ ...w, rowCount: -w.rowCount })),
+      ],
+    }).filter((warning) => warning.rowCount > 0),
+    ...stored.filter(isNote),
+  ];
+}
+
 function isNote(warning: ImportWarning): boolean {
   return warning.rowCount === 0;
 }

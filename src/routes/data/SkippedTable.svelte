@@ -8,7 +8,7 @@
   import {
     describeImportWarning,
     importWarningDocsPath,
-    mergeImportWarnings,
+    warningsBeyondRows,
   } from '#lib/services/import-warnings.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
@@ -24,25 +24,26 @@
 
   const sessionQuery = useLiveQuery(() => db.sessions.get(sessionId));
   const inMemoryRows = $derived(skippedRowsStore.getSkippedRows({ sessionId }));
-  const persistedWarnings = $derived(
-    mergeImportWarnings({
+  const otherWarnings = $derived(
+    warningsBeyondRows({
       warnings: sessionQuery.current?.importWarnings ?? [],
+      shownRows: inMemoryRows,
     }),
   );
 
-  const rows: SkippedTableRow[] = $derived(
-    inMemoryRows.length > 0
-      ? inMemoryRows
-      : persistedWarnings.map((warning) => ({
-          section: warning.section,
-          kind: warning.kind,
-          line: 0,
-          rowCount: warning.rowCount,
-          docsPath: importWarningDocsPath({ warning }),
-          description: describeImportWarning({ warning }),
-          rawLine: '',
-        })),
-  );
+  // Rows of this page visit one by one, everything else as stored.
+  const rows: SkippedTableRow[] = $derived([
+    ...inMemoryRows,
+    ...otherWarnings.map((warning) => ({
+      section: warning.section,
+      kind: warning.kind,
+      line: 0,
+      rowCount: warning.rowCount,
+      docsPath: importWarningDocsPath({ warning }),
+      description: describeImportWarning({ warning }),
+      rawLine: '',
+    })),
+  ]);
 
   const hasInMemoryRows = $derived(inMemoryRows.length > 0);
   let selectedRow: SkippedTableRow | null = $state(null);
@@ -54,7 +55,7 @@
 
 {#if rows.length > 0}
   <div class="space-y-3">
-    {#if !hasInMemoryRows}
+    {#if otherWarnings.some((warning) => warning.rowCount > 0)}
       <div
         class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
       >
@@ -138,13 +139,15 @@
               </td>
               {#if hasInMemoryRows}
                 <td class="px-3 py-2 text-right">
-                  <button
-                    type="button"
-                    onclick={() => (selectedRow = row)}
-                    class="whitespace-nowrap rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30"
-                  >
-                    {m.importcheck_show_row()}
-                  </button>
+                  {#if row.rowCount === undefined}
+                    <button
+                      type="button"
+                      onclick={() => (selectedRow = row)}
+                      class="whitespace-nowrap rounded px-2 py-1 text-xs font-medium text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/30"
+                    >
+                      {m.importcheck_show_row()}
+                    </button>
+                  {/if}
                 </td>
               {/if}
             </tr>

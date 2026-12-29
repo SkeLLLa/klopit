@@ -400,6 +400,11 @@ function computeEvent(input: ComputeArgs): DividendResult {
     ? taxableAmountOriginal * exchangeRate
     : Math.max(grossPln - adrFeeOriginal * exchangeRate, 0);
   const adrFeePln = adrFeeOriginal * exchangeRate;
+  const mergerRows = divRows.filter((leg) => leg.row.isMergerIncome);
+  const mergerIncomePln = Math.min(
+    mergerRows.reduce((sum, leg) => sum + leg.row.amount * leg.rate, 0),
+    amountPln,
+  );
 
   // Withholding sign convention: negative = tax withheld, positive =
   // refund/reversal. Net per event, floored at 0 (art. 30a ust. 9 updof
@@ -489,6 +494,7 @@ function computeEvent(input: ComputeArgs): DividendResult {
     adrFeeOriginal,
     adrFeePln,
     amountPln,
+    ...(mergerRows.length > 0 ? { mergerIncomePln } : {}),
     withholdingTaxPln,
     exchangeRate,
     rateUnavailable,

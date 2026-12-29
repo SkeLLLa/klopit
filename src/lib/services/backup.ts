@@ -56,9 +56,13 @@ export type BackupErrorCode =
   | 'schemaNewer'
   | 'schemaOlder'
   | 'tooLarge'
-  | 'invalid';
+  | 'invalid'
+  | 'exportInvalid';
 
-/** Import failure with a stable code so the UI can show a localized message. */
+/**
+ * Export or import failure with a stable code so the UI can show a localized
+ * message.
+ */
 export class BackupError extends Error {
   constructor(
     readonly code: BackupErrorCode,
@@ -255,9 +259,16 @@ export async function exportBackup(args: {
     app: { version: args.appVersion },
     tables: dropOrphans(tables).tables,
   };
-  const text = JSON.stringify(file, encodeDates);
-  parseBackup(text, database.verno);
-  return text;
+  try {
+    const text = JSON.stringify(file, encodeDates);
+    parseBackup(text, database.verno);
+    return text;
+  } catch (e) {
+    // The stored data is at fault here, not a backup file.
+    throw e instanceof BackupError && e.code === 'invalid'
+      ? new BackupError('exportInvalid', e.message)
+      : e;
+  }
 }
 
 /**
@@ -389,7 +400,7 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
   },
   corporateActions: {
     dates: { req: ['datetime'] },
-    // A ratio of 0 is let through: the Data page stores it for a cleared field,
+    // A ratio of 0 is let through: older versions stored it for a cleared field,
     // and one such row must not make the user's whole backup unusable.
     numbers: {
       req: ['numerator', 'denominator'],

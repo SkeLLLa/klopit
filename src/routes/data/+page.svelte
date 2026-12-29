@@ -179,22 +179,13 @@
     },
     { deps: () => activeSessionId },
   );
-  const inMemorySkippedRows = $derived(
-    activeSessionId
-      ? skippedRowsStore.getSkippedRows({ sessionId: activeSessionId })
-      : [],
-  );
   // Merge on read to tolerate pre-fix persisted data that may contain duplicate
   // (section, kind) entries from multiple file imports. Merge is idempotent.
   const importWarnings = $derived(
     mergeImportWarnings({ warnings: activeSession?.importWarnings ?? [] }),
   );
   const skippedCount = $derived(
-    activeSessionId
-      ? inMemorySkippedRows.length > 0
-        ? inMemorySkippedRows.length
-        : importWarnings.reduce((sum, warning) => sum + warning.rowCount, 0)
-      : 0,
+    importWarnings.reduce((sum, warning) => sum + warning.rowCount, 0),
   );
 
   const counts = $derived({
@@ -273,11 +264,7 @@
     {#if activeSession}
       <SessionInfo files={activeSession.files} />
 
-      <ActionBar
-        sessionId={activeSession.id}
-        session={activeSession}
-        {hasData}
-      />
+      <ActionBar sessionId={activeSession.id} {hasData} />
 
       {#if queryFailed}
         <p role="alert" class="text-sm text-red-600 dark:text-red-400">

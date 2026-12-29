@@ -622,7 +622,7 @@ void describe('backup export / import', () => {
     });
     await assert.rejects(
       exportBackup({ appVersion: 'x', database }),
-      BackupError,
+      (e: unknown) => e instanceof BackupError && e.code === 'exportInvalid',
     );
   });
 
@@ -644,7 +644,10 @@ void describe('backup export / import', () => {
     await database.priorLosses.toCollection().modify({ totalLossPln: NaN });
     await assert.rejects(
       exportBackup({ appVersion: 'x', database }),
-      (e: unknown) => e instanceof BackupError && e.code === 'invalid',
+      (e: unknown) =>
+        e instanceof BackupError &&
+        e.code === 'exportInvalid' &&
+        e.message.includes('totalLossPln'),
     );
   });
 

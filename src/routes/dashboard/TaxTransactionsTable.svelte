@@ -502,7 +502,9 @@
       <h4
         class="mb-2 text-xs font-medium uppercase tracking-wider text-slate-500 dark:text-slate-400"
       >
-        {m.dash_dividend_income()}
+        {dividendResults.some((d) => d.mergerIncomePln !== undefined)
+          ? m.dash_dividend_merger_income()
+          : m.dash_dividend_income()}
       </h4>
       <div class="overflow-x-auto">
         <table class="w-full text-left text-sm">
@@ -591,6 +593,18 @@
                   class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
                 >
                   {div.symbol}
+                  {#if div.mergerIncomePln !== undefined}
+                    {@const mergerText = m.dash_merger_income_description({
+                      amount: formatPlnValue(div.mergerIncomePln),
+                    })}
+                    <span
+                      class="ml-1 cursor-help rounded bg-purple-100 px-1.5 py-0.5 text-xs font-normal not-italic text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
+                      title={mergerText}
+                      aria-label="{m.dash_merger_income_badge()}: {mergerText}"
+                    >
+                      {m.dash_merger_income_badge()}
+                    </span>
+                  {/if}
                   {#each badges as b (b.badge)}
                     <span
                       class="ml-1 cursor-help rounded bg-amber-100 px-1.5 py-0.5 text-xs font-normal not-italic text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"

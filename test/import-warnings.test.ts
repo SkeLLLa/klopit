@@ -8,6 +8,7 @@ import {
   describeImportWarning,
   importWarningDocsPath,
   statementImportWarnings,
+  warningsBeyondRows,
 } from '../src/lib/services/import-warnings.js';
 import {
   deriveImportWarnings,
@@ -42,6 +43,38 @@ void describe('deriveImportWarnings', () => {
     assert.ok(interest);
     assert.equal(interest.rowCount, 2);
     assert.equal(interest.kind, 'known-unsupported');
+  });
+});
+
+void describe('warningsBeyondRows', () => {
+  void it('returns notes and the rows of earlier page visits', () => {
+    const row = skipped({ section: 'Interest', kind: 'known-unsupported' });
+    const other = skipped({ section: 'Foobar', kind: 'unknown' });
+    const note: ImportWarning = {
+      section: 'Trades',
+      kind: 'parse-failure',
+      rowCount: 0,
+      message: 'note',
+    };
+    const warnings = [
+      ...deriveImportWarnings({ skippedRows: [row, row, other] }),
+      note,
+    ];
+    const beyond = (shownRows: SkippedRow[]) =>
+      warningsBeyondRows({ warnings, shownRows }).map((w) => [
+        w.section,
+        w.rowCount,
+      ]);
+    assert.deepEqual(beyond([]), [
+      ['Foobar', 1],
+      ['Interest', 2],
+      ['Trades', 0],
+    ]);
+    assert.deepEqual(beyond([row, other]), [
+      ['Interest', 1],
+      ['Trades', 0],
+    ]);
+    assert.deepEqual(beyond([row, row, other]), [['Trades', 0]]);
   });
 });
 

@@ -144,7 +144,9 @@
     class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
   >
     <h3 class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
-      {m.dash_dividend_income()}
+      {(taxSummary.totalMergerIncomePln ?? 0) > 0
+        ? m.dash_dividend_merger_income()
+        : m.dash_dividend_income()}
     </h3>
     <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">
       {formatPln(dividendParts.income)}

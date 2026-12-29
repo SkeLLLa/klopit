@@ -30,6 +30,7 @@ import {
   applyMerger,
   applyStockSplit,
   insertLots,
+  splitRatio,
   type FifoLot,
   type LotFinding,
 } from './corporate-actions.js';
@@ -96,6 +97,7 @@ export interface FlatRateIncome {
 const NOTICE_SEVERITY = {
   'merger-unclassified': 'draft',
   'merger-value-missing': 'draft',
+  'split-ratio-invalid': 'draft',
   'boundary-sales-undecided': 'draft',
   'carry-in-date-conflict': 'draft',
   'boundary-sales-excluded': 'info',
@@ -306,6 +308,8 @@ interface ShortLot {
   foreignTaxPerShare: number;
   foreignTaxPerSharePln: number;
   opening: EnrichedTrade;
+  /** See `FifoLot.findings`. */
+  findings?: readonly LotFinding[] | undefined;
 }
 
 /** Shares borrowed for one short lot (or the part of it one cover closes). */
@@ -1324,7 +1328,7 @@ function simulateHoldings(
         const qty = net.get(key);
         if (qty === undefined) continue;
         if (action.type === 'stock-split') {
-          if (action.denominator !== 0 && isNewSplit(key, action)) {
+          if (splitRatio(action) !== undefined && isNewSplit(key, action)) {
             net.set(key, (qty * action.numerator) / action.denominator);
             for (const s of shielded.get(key) ?? []) {
               s.quantity = (s.quantity * action.numerator) / action.denominator;
@@ -1403,7 +1407,7 @@ function splitFactor(
     if (
       event.kind === 'action' &&
       event.action.type === 'stock-split' &&
-      event.action.denominator !== 0 &&
+      splitRatio(event.action) !== undefined &&
       t > from &&
       t <= to &&
       actionTargets(event.action, accounts).some((target) => target.key === key)
@@ -1799,7 +1803,15 @@ function processAction(
   const { action } = args;
   const targets = actionTargets(action, args.accounts);
   if (action.type === 'stock-split') {
-    for (const target of targets) applySplitToQueue({ ...args, ...target });
+    const detail: CalculationNoticeDetail = {
+      symbol: action.symbol,
+      isin: action.isin,
+      ...accountField(action.account),
+      date: action.datetime,
+    };
+    for (const target of targets) {
+      applySplitToQueue({ ...args, ...target, detail });
+    }
     return;
   }
 
@@ -1881,13 +1893,27 @@ function mergerCashPerShare(args: {
     : { cashPerShare, cashMismatch: true };
 }
 
-function applySplitToQueue(args: ActionArgs & { key: string }): void {
+function applySplitToQueue(
+  args: ActionArgs & { key: string; detail: CalculationNoticeDetail },
+): void {
   const { action, lotQueues, key } = args;
   const lots = lotQueues.get(key);
   const shorts = args.shortQueues.get(key);
   if (!lots?.length && !shorts?.length) return;
   // The same split reported by two sources applies once per queue.
   if (!args.isNewSplit(key, action)) return;
+  if (splitRatio(action) === undefined) {
+    // Not applied: the lots keep their quantity, and a result that uses them is
+    // a draft until the ratio is corrected.
+    const finding: LotFinding = {
+      code: 'split-ratio-invalid',
+      detail: args.detail,
+    };
+    for (const lot of [...(lots ?? []), ...(shorts ?? [])]) {
+      lot.findings = [...(lot.findings ?? []), finding];
+    }
+    return;
+  }
   if (lots && lots.length > 0) {
     const newLots = applyStockSplit({
       lots,
@@ -2012,6 +2038,12 @@ function applyMergerToQueue(
     const rateUnavailable =
       action.cashRateUnavailable || !(action.cashExchangeRate > 0);
     if (mergerResult.cashProceeds > 0) {
+      // The cash depends on the number of shares, not on their cost.
+      for (const f of lots.flatMap((lot) => lot.findings ?? [])) {
+        if (f.code === 'split-ratio-invalid') {
+          addNotice(args.notices, f.code, f.detail);
+        }
+      }
       args.flatRateIncome.push({
         ...income,
         kind: 'merger-cash',
@@ -2122,6 +2154,7 @@ function processTrade(args: {
     let firstCurrency: string | undefined;
     let firstRate: number | undefined;
     let proceedsRateUnavailable = false;
+    const findings = new Set<LotFinding>();
     if (shorts) {
       while (remainingQty > qtyEpsilon && shorts.length > 0) {
         const lot = shorts[0];
@@ -2143,6 +2176,7 @@ function processTrade(args: {
         firstCurrency ??= lot.currency;
         firstRate ??= lot.exchangeRate;
         if (lot.rateUnavailable) proceedsRateUnavailable = true;
+        for (const finding of lot.findings ?? []) findings.add(finding);
         if (earliestOpenedAt === undefined || lot.openedAt < earliestOpenedAt) {
           earliestOpenedAt = lot.openedAt;
         }
@@ -2167,6 +2201,9 @@ function processTrade(args: {
           amountPln: coverProceedsPln,
         })
       ) {
+        for (const { code, detail } of findings) {
+          addNotice(disposal.notices, code, detail);
+        }
         const result: TradeResult = {
           symbol: trade.symbol,
           datetime: trade.datetime,

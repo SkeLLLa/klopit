@@ -2,6 +2,7 @@ import { typeid } from 'typeid-js';
 
 import type { CalculationOptions, ImportWarning } from '../../core/types.js';
 import { db, type ImportedFileRecord, type SessionRecord } from '../db.js';
+import { isSessionStale } from '../utils/stale.js';
 import { mergeImportWarnings } from './import-warnings.js';
 
 /**
@@ -13,6 +14,21 @@ export class InputsChangedError extends Error {
     super('The session data changed during the calculation.');
     this.name = 'InputsChangedError';
   }
+}
+
+/** {@link isSessionStale} for a stored session and its stored result. */
+export async function isStoredResultStale(args: {
+  sessionId: string;
+}): Promise<boolean> {
+  const [session, summary] = await Promise.all([
+    db.sessions.get(args.sessionId),
+    db.taxSummaries.get(args.sessionId),
+  ]);
+  return isSessionStale({
+    calculatedAt: session?.calculatedAt,
+    dataUpdatedAt: session?.dataUpdatedAt,
+    summary,
+  });
 }
 
 /**

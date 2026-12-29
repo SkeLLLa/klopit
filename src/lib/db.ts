@@ -201,6 +201,8 @@ export interface TaxSummaryRecord {
   dividendTaxOwedPln: number;
   /** See TaxSummary.totalDividendAddBackPln. Absent on older summaries. */
   totalDividendAddBackPln?: number | undefined;
+  /** See TaxSummary.totalMergerIncomePln. Absent on older summaries. */
+  totalMergerIncomePln?: number | undefined;
   totalCreditInterestPln: number;
   totalCreditInterestForeignTaxPln: number;
   capitalGainAfterLcfPln: number;

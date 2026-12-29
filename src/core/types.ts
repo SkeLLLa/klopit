@@ -61,6 +61,7 @@ export interface CalculationOptions {
 export type DraftNoticeCode =
   | 'merger-unclassified'
   | 'merger-value-missing'
+  | 'split-ratio-invalid'
   | 'boundary-sales-undecided'
   | 'basis-switch-gap'
   | 'reversal-ambiguous'
@@ -636,6 +637,12 @@ export interface DividendResult {
   adrFeeOriginal?: number | undefined;
   adrFeePln?: number | undefined;
   amountPln: number;
+  /**
+   * Part of `amountPln` that is merger income (art. 24 ust. 5 pkt 6 and 7a
+   * updof), not a dividend; the rest was paid on the same day. Absent on rows
+   * without merger income.
+   */
+  mergerIncomePln?: number | undefined;
   withholdingTaxPln: number;
   exchangeRate: number;
   rateUnavailable: boolean;
@@ -735,6 +742,8 @@ export interface TaxSummary {
    * (art. 45 ust. 3a updof). Included in `dividendTaxOwedPln`.
    */
   totalDividendAddBackPln?: number | undefined;
+  /** Merger income included in `totalDividendsPln`. */
+  totalMergerIncomePln?: number | undefined;
   totalCreditInterestPln: number;
   totalCreditInterestForeignTaxPln: number;
   /**
@@ -887,6 +896,8 @@ export interface EnrichedTrade extends Trade {
 export interface EnrichedRawDividend extends RawDividend {
   exchangeRate: number;
   rateUnavailable: boolean;
+  /** Merger income that is taxed like a dividend, not a payment of one. */
+  isMergerIncome?: boolean | undefined;
 }
 
 /** Withholding tax with pre-resolved exchange rate */
