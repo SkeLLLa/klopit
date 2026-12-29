@@ -3,18 +3,25 @@ import { Dexie, type EntityTable } from 'dexie';
 import type { CarryInWarning } from '../core/tax/capital-gains.js';
 import type { ApplyLossCarryForwardResult } from '../core/tax/loss-carry-forward.js';
 import type {
+  BoundarySales,
+  CalculationNotice,
+  CalculationOptions,
   CarryInPosition,
   CorporateAction,
   CreditInterestResult,
+  DividendCreditCap,
   DividendResult,
   ImportWarning,
+  OtherCost,
   Pit38Fields,
   PitZgFields,
   PriorYearLoss,
   RawCreditInterest,
   RawDividend,
   RawWithholdingTax,
+  ShortBorrowFees,
   Trade,
+  TradeDateBasis,
   TradeResult,
   TransactionFee,
 } from '../core/types.js';
@@ -24,6 +31,7 @@ import {
   migrateCarryInPositionV14,
   needsPerAccountFifoNotice,
   renameInteractiveBrokersToIbkr,
+  sessionV18Changes,
   stripLegacyPriorYearLoss,
   type LegacyCarryInRow,
   type LegacySessionRecord,
@@ -63,10 +71,29 @@ export interface SessionRecord {
    */
   reduceAdrFeesFromDividends?: boolean | undefined;
   /**
-   * Use estimated T+2 settlement dates for trade NBP rate lookups. Disabled by
-   * default.
+   * Legacy switch (estimated T+2 dates for trade NBP rates), replaced by
+   * `tradeDateBasis` in v18 and kept for the upgrade that reads it.
    */
   useSettlementDateForTradeRates?: boolean | undefined;
+  /**
+   * This and the next three are calculation options: read them through
+   * `resolveCalculationOptions`, which supplies the fallbacks.
+   */
+  tradeDateBasis?: TradeDateBasis | undefined;
+  dividendCreditCap?: DividendCreditCap | undefined;
+  shortBorrowFees?: ShortBorrowFees | undefined;
+  boundarySales?: BoundarySales | undefined;
+  /**
+   * Foreign tax credited in earlier years for withholding refunded in this one,
+   * PLN. Caps the add-back (art. 45 ust. 3a updof: only amounts previously
+   * deducted). Absent = not entered.
+   */
+  refundCreditClaimedPln?: number | undefined;
+  /**
+   * Set by the v18 upgrade: calculation rules changed. Cleared when the user
+   * dismisses the notice. Never set on sessions created after v18.
+   */
+  rulesNoticePending?: boolean | undefined;
   /** The "re-import Schwab statements for FMV data" notice was dismissed. */
   schwabFmvNoticeDismissed?: boolean | undefined;
   /**
@@ -82,6 +109,8 @@ export interface ImportedFileRecord {
   broker: string;
   size: number;
   importedAt: Date;
+  /** Hex SHA-256 of the file content. Absent on files imported before v18. */
+  sha256?: string | undefined;
 }
 
 export interface TradeRecord extends Trade {
@@ -126,6 +155,11 @@ export interface CorporateActionRecord extends CorporateAction {
 }
 
 export interface PriorYearLossRecord extends PriorYearLoss {
+  id?: number | undefined;
+  sessionId: string;
+}
+
+export interface OtherCostRecord extends OtherCost {
   id?: number | undefined;
   sessionId: string;
 }
@@ -195,6 +229,10 @@ export interface TaxSummaryRecord {
   lossDeduction?: ApplyLossCarryForwardResult | undefined;
   /** Carry-in reconciliation findings (overlap, inconsistent snapshot, ...). */
   carryInWarnings?: CarryInWarning[] | undefined;
+  /** Options this result was calculated with. Absent on older summaries. */
+  options?: CalculationOptions | undefined;
+  /** Findings of the calculation. Absent on older summaries. */
+  notices?: CalculationNotice[] | undefined;
 }
 
 export interface NbpRateRecord {
@@ -245,6 +283,7 @@ export class KlopitDB extends Dexie {
   taxSummaries!: EntityTable<TaxSummaryRecord, 'sessionId'>;
   nbpRates!: EntityTable<NbpRateRecord, 'id'>;
   symbolCountryOverrides!: EntityTable<SymbolCountryOverrideRecord, 'id'>;
+  otherCosts!: EntityTable<OtherCostRecord, 'id'>;
 
   constructor(name = 'klopit') {
     super(name);
@@ -502,6 +541,22 @@ export class KlopitDB extends Dexie {
           }
         });
     });
+    // v18: calculation options per session (trade date basis, dividend credit
+    // cap, borrow fees) and the `otherCosts` input table. Existing sessions get
+    // the options that match what they calculated before, a one-time notice,
+    // and are marked stale the v15 way when calculated. All other new fields
+    // are optional and unindexed, so no other row is rewritten.
+    this.version(18)
+      .stores({ otherCosts: '++id, sessionId' })
+      .upgrade(async (tx) => {
+        const now = new Date();
+        await tx
+          .table<SessionRecord>('sessions')
+          .toCollection()
+          .modify((session) => {
+            Object.assign(session, sessionV18Changes({ session, now }));
+          });
+      });
   }
 }
 

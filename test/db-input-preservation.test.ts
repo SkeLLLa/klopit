@@ -6,6 +6,7 @@ import { Dexie } from 'dexie';
 
 import { DERIVED_TABLES, INPUT_TABLES } from '../src/lib/db-tables.js';
 import { KlopitDB } from '../src/lib/db.js';
+import { importBackup, parseBackup } from '../src/lib/services/backup.js';
 import { isSessionStale } from '../src/lib/utils/stale.js';
 
 /**
@@ -15,8 +16,10 @@ import { isSessionStale } from '../src/lib/utils/stale.js';
  */
 const INPUT: readonly string[] = INPUT_TABLES;
 const DERIVED: readonly string[] = DERIVED_TABLES;
+/** Input tables that exist since v8; `otherCosts` was added in v18. */
+const INPUT_BEFORE_V18 = INPUT.filter((name) => name !== 'otherCosts');
 
-const LATEST_VERSION = 17;
+const LATEST_VERSION = 18;
 
 /** Cumulative store definitions of every shipped version, up to `upTo`. */
 function declareVersions(db: Dexie, upTo: number): void {
@@ -72,7 +75,7 @@ async function checkStep(from: number): Promise<void> {
   const legacy = openLegacyAt(from, dbName);
   await legacy.open();
 
-  // All INPUT tables exist at v8. Rows are minimal on purpose: they only
+  // All these tables exist at v8. Rows are minimal on purpose: they only
   // have to survive the step.
   const sessionId = 'preserve-session';
   const now = new Date();
@@ -95,7 +98,7 @@ async function checkStep(from: number): Promise<void> {
     priorLosses: { sessionId, year: 2022 },
     symbolCountryOverrides: { sessionId, symbol: 'AAPL' },
   };
-  assert.deepEqual(Object.keys(rows).toSorted(), [...INPUT].toSorted());
+  assert.deepEqual(Object.keys(rows).toSorted(), INPUT_BEFORE_V18.toSorted());
   await Promise.all(
     Object.entries(rows).map(([table, row]) => legacy.table(table).add(row)),
   );
@@ -108,7 +111,7 @@ async function checkStep(from: number): Promise<void> {
   await klopit.open();
   try {
     await Promise.all(
-      INPUT.map(async (table) => {
+      INPUT_BEFORE_V18.map(async (table) => {
         assert.equal(
           await klopit.table(table).count(),
           1,
@@ -133,7 +136,7 @@ void describe('KlopitDB input-table preservation', () => {
     );
   });
 
-  void it('keeps every INPUT row when upgrading from each version v8..v15 (every N-1 -> N step)', async () => {
+  void it('keeps every INPUT row when upgrading from each version v8..v17 (every N-1 -> N step)', async () => {
     for (let from = 8; from < LATEST_VERSION; from++) {
       // oxlint-disable-next-line eslint/no-await-in-loop -- steps share no state but run in order for readable failures
       await checkStep(from);
@@ -304,4 +307,243 @@ void describe('KlopitDB input-table preservation', () => {
       klopit.close();
     }
   });
+
+  void it('v18 keeps every input row and sets options that match the old results', async () => {
+    const dbName = uniqueName();
+    const legacy = openLegacyAt(17, dbName);
+    await legacy.open();
+    await seedLegacy(legacy);
+    const before = await dumpInput(legacy);
+    legacy.close();
+
+    const started = Date.now();
+    const klopit = new KlopitDB(dbName);
+    await klopit.open();
+    try {
+      const after = await dumpInput(klopit);
+      for (const table of INPUT_BEFORE_V18) {
+        if (table === 'sessions') continue;
+        assert.ok(before[table].length > 0, `${table} seeded`);
+        assert.deepStrictEqual(after[table], before[table], table);
+      }
+      assert.equal(await klopit.otherCosts.count(), 0);
+      assert.equal(await klopit.tradeResults.count(), 1);
+
+      const basis: Record<string, string> = {
+        on: 'settlement-rate-only',
+        off: 'trade',
+        absent: 'trade',
+        draft: 'settlement-rate-only',
+      };
+      assert.equal(after['sessions'].length, before['sessions'].length);
+      const upgraded = new Map(
+        (await klopit.sessions.toArray()).map((s) => [s.id, s]),
+      );
+      for (const old of before['sessions']) {
+        const id = String(old['id']);
+        const now = upgraded.get(id);
+        assert.ok(now, id);
+        const calculated = old['status'] === 'calculated';
+        const { dataUpdatedAt } = now;
+        assert.deepStrictEqual(
+          now,
+          {
+            ...old,
+            tradeDateBasis: basis[id],
+            dividendCreditCap: 'treaty',
+            shortBorrowFees: 'exclude',
+            rulesNoticePending: true,
+            ...(calculated ? { dataUpdatedAt } : {}),
+          },
+          id,
+        );
+        assert.equal(isStale(now), calculated, `${id} stale`);
+        if (calculated) {
+          assert.ok(dataUpdatedAt && dataUpdatedAt.getTime() >= started, id);
+        }
+      }
+    } finally {
+      klopit.close();
+    }
+  });
+
+  for (const from of [16, 17]) {
+    void it(`a v${String(from)} backup imports with the same values as the database upgrade`, async () => {
+      const dbName = uniqueName();
+      const legacy = openLegacyAt(from, dbName);
+      await legacy.open();
+      await seedLegacy(legacy);
+      const text = JSON.stringify(
+        {
+          format: 'klopit-backup',
+          formatVersion: 1,
+          schemaVersion: from,
+          exportedAt: '2026-10-20T00:00:00.000Z',
+          app: { version: '1.27.0' },
+          tables: await dumpInput(legacy),
+        },
+        function (this: Record<string, unknown>, key, value: unknown) {
+          const raw = this[key];
+          return raw instanceof Date ? { $date: raw.toISOString() } : value;
+        },
+      );
+      assert.equal(text.includes('otherCosts'), false);
+      legacy.close();
+
+      const upgraded = new KlopitDB(dbName);
+      const restored = new KlopitDB(uniqueName());
+      await upgraded.open();
+      await restored.open();
+      try {
+        assert.deepEqual(
+          await importBackup({
+            backup: parseBackup(text, restored.verno),
+            database: restored,
+          }),
+          { legacyTimeZone: true, orphanRowCount: 0 },
+        );
+        const expected = await dumpInput(upgraded);
+        const actual = await dumpInput(restored);
+        for (const sessions of [expected['sessions'], actual['sessions']]) {
+          for (const session of sessions) {
+            assert.equal(isStale(session), session['status'] === 'calculated');
+            // Set to the moment of the upgrade / import.
+            if (session['status'] === 'calculated') {
+              delete session['dataUpdatedAt'];
+            }
+          }
+        }
+        assert.deepStrictEqual(actual, expected);
+      } finally {
+        upgraded.close();
+        restored.close();
+      }
+    });
+  }
 });
+
+type Row = Record<string, unknown> & {
+  calculatedAt?: Date;
+  dataUpdatedAt?: Date;
+};
+
+const isStale = (s: {
+  calculatedAt?: Date | undefined;
+  dataUpdatedAt?: Date | undefined;
+}): boolean =>
+  isSessionStale({
+    calculatedAt: s.calculatedAt,
+    dataUpdatedAt: s.dataUpdatedAt,
+  });
+
+/** Every row of every input table the database has. */
+async function dumpInput(db: Dexie): Promise<Record<string, Row[]>> {
+  const names = INPUT.filter((name) => db.tables.some((t) => t.name === name));
+  return Object.fromEntries(
+    await Promise.all(
+      names.map(async (name): Promise<[string, Row[]]> => [
+        name,
+        await db.table<Row>(name).toArray(),
+      ]),
+    ),
+  );
+}
+
+/** Realistic v16 / v17 rows: the old switch on, off and absent, and a draft. */
+async function seedLegacy(db: Dexie): Promise<void> {
+  const at = new Date('2026-06-01T10:00:00.000Z');
+  const sessionId = 'on';
+  const session = (id: string, extra: object): object => ({
+    id,
+    year: 2026,
+    createdAt: at,
+    updatedAt: at,
+    files: [{ name: 'a.csv', broker: 'ibkr', size: 1, importedAt: at }],
+    status: 'calculated',
+    calculatedAt: at,
+    dataUpdatedAt: at,
+    showDividendsInPitZg: false,
+    reduceAdrFeesFromDividends: true,
+    ...extra,
+  });
+  const row = { sessionId, symbol: 'AAPL', isin: 'US0378331005' };
+  const account = 'ibkr:U1';
+  const seedRows: Record<string, object[]> = {
+    sessions: [
+      session('on', { useSettlementDateForTradeRates: true }),
+      session('off', { useSettlementDateForTradeRates: false }),
+      session('absent', {}),
+      {
+        id: 'draft',
+        year: 2026,
+        createdAt: at,
+        updatedAt: at,
+        files: [],
+        status: 'draft',
+        useSettlementDateForTradeRates: true,
+      },
+    ],
+    trades: [
+      {
+        ...row,
+        account,
+        currency: 'USD',
+        datetime: at,
+        type: 'sell',
+        positionEffect: 'open',
+        quantity: 1,
+        price: 150,
+        proceeds: 150,
+        commission: 1,
+        commissionCurrency: 'USD',
+        foreignTax: 2,
+        foreignTaxDate: at,
+      },
+    ],
+    dividends: [
+      { ...row, currency: 'USD', date: at, amount: 10, withholdingTax: 0 },
+    ],
+    withholdingTaxes: [
+      { ...row, currency: 'USD', date: at, amount: -1.5, dividendId: 1 },
+    ],
+    carryInPositions: [
+      { ...row, account, quantity: 3, year: 2025, costBasisSource: 'missing' },
+    ],
+    transactionFees: [
+      {
+        ...row,
+        currency: 'USD',
+        datetime: at,
+        amount: 0.3,
+        description: 'Borrow Fee',
+      },
+    ],
+    creditInterests: [
+      { sessionId, currency: 'USD', date: at, amount: 4, description: 'x' },
+    ],
+    corporateActions: [
+      {
+        ...row,
+        account,
+        type: 'merger',
+        datetime: at,
+        numerator: 1,
+        denominator: 1,
+        targetSymbol: 'NEW',
+        newSharesValue: 100,
+      },
+    ],
+    priorLosses: [
+      { sessionId, year: 2023, totalLossPln: 100, alreadyDeductedPln: 10 },
+    ],
+    symbolCountryOverrides: [
+      { sessionId, symbol: 'AAPL', country: 'IE', scope: 'dividends' },
+    ],
+  };
+  await Promise.all(
+    Object.entries(seedRows).map(([table, rows]) =>
+      db.table(table).bulkAdd(rows),
+    ),
+  );
+  await db.table('tradeResults').add({ ...row, datetime: at });
+}

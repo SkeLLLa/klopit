@@ -481,3 +481,62 @@ void describe('KlopitDB v17 upgrade (plan-13 stale bump)', () => {
     klopit.close();
   });
 });
+
+void describe('KlopitDB v18 upgrade (calculation options, otherCosts)', () => {
+  void it('creates a usable otherCosts table and keeps cached rates and results', async () => {
+    const dbName = `klopit_upgrade_${String(Date.now())}_${Math.random().toString(36).slice(2)}`;
+
+    const legacy = new Dexie(dbName);
+    // Start at v17 so only the v18 upgrade runs.
+    legacy.version(17).stores({
+      sessions: 'id, year',
+      taxSummaries: 'sessionId',
+      nbpRates: 'id, currency, date',
+    });
+    await legacy.open();
+    const calculatedAt = new Date('2026-10-20T08:00:00.000Z');
+    await legacy.table('sessions').add({
+      id: 's1',
+      year: 2026,
+      createdAt: calculatedAt,
+      updatedAt: calculatedAt,
+      files: [],
+      status: 'calculated',
+      calculatedAt,
+    });
+    await legacy.table('taxSummaries').put({ sessionId: 's1', year: 2026 });
+    await legacy.table('nbpRates').put({
+      id: 'USD:2026-10-13',
+      currency: 'USD',
+      date: '2026-10-13',
+      rate: 4,
+      table: '200/A/NBP/2026',
+    });
+    legacy.close();
+
+    const klopit = new KlopitDB(dbName);
+    await klopit.open();
+    await klopit.otherCosts.add({
+      sessionId: 's1',
+      kind: 'account-fee',
+      date: new Date(2026, 5, 1),
+      currency: 'USD',
+      amount: 10,
+    });
+    assert.equal(
+      await klopit.otherCosts.where('sessionId').equals('s1').count(),
+      1,
+    );
+    assert.equal(await klopit.taxSummaries.count(), 1);
+    assert.equal((await klopit.nbpRates.get('USD:2026-10-13'))?.rate, 4);
+    const session = await klopit.sessions.get('s1');
+    assert.equal(session?.status, 'calculated');
+    assert.deepEqual(session.calculatedAt, calculatedAt);
+    assert.ok(
+      session.dataUpdatedAt !== undefined &&
+        session.dataUpdatedAt.getTime() > calculatedAt.getTime(),
+      'calculated session should be flagged stale',
+    );
+    klopit.close();
+  });
+});

@@ -5,6 +5,12 @@
  * KlopitDB()` at top level (which requires `indexedDB`).
  */
 
+import type {
+  DividendCreditCap,
+  ShortBorrowFees,
+  TradeDateBasis,
+} from '../core/types.js';
+
 /**
  * Minimal session shape the v6 migration sees. Includes the legacy
  * `priorYearLoss` field that used to live directly on `SessionRecord` before it
@@ -152,4 +158,42 @@ export function needsPerAccountFifoNotice(args: {
 }): boolean {
   const brokers = new Set(args.files.map((f) => f.broker));
   return brokers.size > 1 || new Set(args.accounts).size > 1;
+}
+
+/** Session fields the v18 upgrade reads (untrusted when from a backup). */
+export interface LegacySessionV17 {
+  status?: unknown;
+  useSettlementDateForTradeRates?: unknown;
+}
+
+export interface SessionV18Changes {
+  tradeDateBasis: TradeDateBasis;
+  dividendCreditCap: DividendCreditCap;
+  shortBorrowFees: ShortBorrowFees;
+  rulesNoticePending: true;
+  dataUpdatedAt?: Date;
+}
+
+/**
+ * V18: fields to set on an existing session. The options reproduce what the
+ * session calculated before, not the defaults of new sessions. Calculated
+ * sessions are marked stale (`calculatedAt` stays) because the fixes and treaty
+ * corrections released with v18 can change results. Shared by the database
+ * upgrade and `BACKUP_MIGRATIONS`.
+ */
+export function sessionV18Changes(args: {
+  session: LegacySessionV17;
+  now: Date;
+}): SessionV18Changes {
+  const { session, now } = args;
+  return {
+    tradeDateBasis:
+      session.useSettlementDateForTradeRates === true
+        ? 'settlement-rate-only'
+        : 'trade',
+    dividendCreditCap: 'treaty',
+    shortBorrowFees: 'exclude',
+    rulesNoticePending: true,
+    ...(session.status === 'calculated' ? { dataUpdatedAt: now } : {}),
+  };
 }

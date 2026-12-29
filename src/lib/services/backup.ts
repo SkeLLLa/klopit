@@ -1,8 +1,28 @@
+import type {
+  BoundarySales,
+  CorporateAction,
+  DividendCreditCap,
+  LossDeductionMethod,
+  MergerTreatment,
+  OtherCost,
+  ShortBorrowFees,
+  Trade,
+  TradeDateBasis,
+  WithholdingPurpose,
+} from '../../core/types.js';
+import { sessionV18Changes } from '../db-migrations.js';
 import { DERIVED_TABLES, INPUT_TABLES } from '../db-tables.js';
-import { db, type KlopitDB } from '../db.js';
+import { db, type KlopitDB, type SessionRecord } from '../db.js';
 
 export const BACKUP_FORMAT = 'klopit-backup';
-export const BACKUP_FORMAT_VERSION = 1;
+
+/**
+ * Format 2 writes dates as local wall-clock time, because the app stores a
+ * broker's calendar date as local midnight: an instant restored in another time
+ * zone could move income to another day or tax year. Format 1 wrote instants.
+ */
+export const BACKUP_FORMAT_VERSION = 2;
+const LEGACY_FORMAT_VERSION = 1;
 
 export interface BackupFile {
   format: typeof BACKUP_FORMAT;
@@ -11,6 +31,21 @@ export interface BackupFile {
   exportedAt: string;
   app: { version: string };
   tables: Record<string, unknown[]>;
+  /**
+   * Set by `parseBackup`, never written: a format 1 file, whose dates are only
+   * right in the time zone where it was made.
+   */
+  legacyTimeZone?: boolean | undefined;
+  /**
+   * Set by `parseBackup`, never written: rows left out because their session is
+   * not in the file.
+   */
+  orphanRowCount?: number | undefined;
+}
+
+export interface ImportBackupResult {
+  legacyTimeZone: boolean;
+  orphanRowCount: number;
 }
 
 export type BackupErrorCode =
@@ -52,43 +87,132 @@ export const BACKUP_MIGRATIONS: Partial<
 > = {
   // v17 changes no row shape (calculation-only bump).
   17: (tables) => tables,
+  // v18 sets the calculation options and adds an empty `otherCosts`.
+  18: (tables) => {
+    const now = new Date();
+    return {
+      ...tables,
+      sessions: (tables['sessions'] ?? []).map((row) =>
+        isRecord(row)
+          ? { ...row, ...sessionV18Changes({ session: row, now }) }
+          : row,
+      ),
+      otherCosts: [],
+    };
+  },
 };
 
+/** Schema version that introduced a table; older backups do not have it. */
+const TABLE_SINCE: Partial<Record<(typeof INPUT_TABLES)[number], number>> = {
+  otherCosts: 18,
+};
+
+/** Format 1: an instant. */
 const DATE_TAG = '$date';
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
-/** Dates are stored as `{"$date": "<ISO>"}`. */
+/** Format 2: local wall-clock time, without a zone. */
+const LOCAL_TAG = '$local';
+const LOCAL_DATE =
+  /^(\d{4,6})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})\.(\d{3})$/;
+
+const pad = (n: number, length = 2): string => String(n).padStart(length, '0');
+
+function formatLocal(d: Date): string {
+  const day = `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  return `${day}T${time}.${pad(d.getMilliseconds(), 3)}`;
+}
+
+/**
+ * Reads wall-clock time in the current time zone; `undefined` when it is not a
+ * calendar date. A time skipped by a clock change here moves forward by the
+ * skipped hour, as `Date` does.
+ */
+function parseLocal(text: string): Date | undefined {
+  const match = LOCAL_DATE.exec(text);
+  if (!match) return undefined;
+  const [year, month, day, hour, minute, second, ms] = match
+    .slice(1)
+    .map(Number);
+  // Checked in UTC, which has no skipped hours, so only real rollovers fail.
+  const utc = new Date(0);
+  utc.setUTCFullYear(year, month - 1, day);
+  if (utc.getUTCMonth() !== month - 1 || utc.getUTCDate() !== day) {
+    return undefined;
+  }
+  if (hour > 23 || minute > 59 || second > 59) return undefined;
+  // Not `new Date(year, ...)`, which maps years 0-99 to 1900-1999. The day and
+  // the time are set in one step each from a valid noon.
+  const date = new Date(2000, 0, 1, 12);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(hour, minute, second, ms);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+}
+
+/** Dates are stored as `{"$local": "<local date and time>"}`. */
 function encodeDates(this: Record<string, unknown>, key: string, v: unknown) {
   const raw = this[key];
   if (raw instanceof Date) {
     if (Number.isNaN(raw.getTime())) {
       throw new BackupError('invalid', `Field "${key}" holds an invalid date.`);
     }
-    return { [DATE_TAG]: raw.toISOString() };
+    return { [LOCAL_TAG]: formatLocal(raw) };
   }
   return v;
 }
 
-/** Revives single-key `$date` objects; a malformed one is an error. */
+/** Revives single-key `$date` / `$local` objects; a malformed one is an error. */
 function reviveDates(_key: string, v: unknown): unknown {
-  if (
-    v !== null &&
-    typeof v === 'object' &&
-    !Array.isArray(v) &&
-    DATE_TAG in v &&
-    Object.keys(v).length === 1
-  ) {
-    const iso = (v as Record<string, unknown>)[DATE_TAG];
-    if (typeof iso === 'string' && ISO_DATE.test(iso)) {
-      const date = new Date(iso);
-      if (!Number.isNaN(date.getTime())) return date;
-    }
+  if (!isRecord(v) || Object.keys(v).length !== 1) return v;
+  let date: Date | undefined;
+  if (DATE_TAG in v) {
+    const iso = v[DATE_TAG];
+    if (typeof iso === 'string' && ISO_DATE.test(iso)) date = new Date(iso);
+  } else if (LOCAL_TAG in v) {
+    const local = v[LOCAL_TAG];
+    if (typeof local === 'string') date = parseLocal(local);
+  } else {
+    return v;
+  }
+  if (date === undefined || Number.isNaN(date.getTime())) {
     throw new BackupError('invalid', 'The backup contains an invalid date.');
   }
-  return v;
+  return date;
 }
 
-/** Serialize every input table (derived tables are recomputed on import). */
+/** Splits off rows whose session is not among `sessions`. */
+function dropOrphans(tables: BackupTables): {
+  tables: BackupTables;
+  orphanRowCount: number;
+} {
+  const sessionIds = new Set(
+    (tables['sessions'] ?? []).map((row) =>
+      isRecord(row) ? row['id'] : undefined,
+    ),
+  );
+  let orphanRowCount = 0;
+  const kept: BackupTables = {};
+  for (const [name, rows] of Object.entries(tables)) {
+    kept[name] =
+      name === 'sessions'
+        ? rows
+        : rows.filter((row) => {
+            // Not an object: left for the validation to reject.
+            if (!isRecord(row)) return true;
+            const owner = row['sessionId'];
+            const owned = typeof owner === 'string' && sessionIds.has(owner);
+            if (!owned) orphanRowCount += 1;
+            return owned;
+          });
+  }
+  return { tables: kept, orphanRowCount };
+}
+
+/**
+ * Serialize every input table (derived tables are recomputed on import). Rows
+ * left behind by a deleted session are skipped.
+ */
 export async function exportBackup(args: {
   appVersion: string;
   database?: KlopitDB | undefined;
@@ -112,15 +236,28 @@ export async function exportBackup(args: {
     schemaVersion: database.verno,
     exportedAt: new Date().toISOString(),
     app: { version: args.appVersion },
-    tables,
+    tables: dropOrphans(tables).tables,
   };
   return JSON.stringify(file, encodeDates);
 }
 
-/** Required (`req`) and optional (`opt`) Date / number fields per table. */
+/**
+ * Known values of a string union. Keyed by the union, so a value added to the
+ * type later cannot be forgotten here (its backups would not restore).
+ */
+type EnumValues<T extends string = string> = Record<T, true>;
+
+/**
+ * Required (`req`) and optional (`opt`) Date / number fields and fields with a
+ * fixed set of values, per table.
+ */
 interface RowSpec {
   dates?: { req?: string[] | undefined; opt?: string[] | undefined };
   numbers?: { req?: string[] | undefined; opt?: string[] | undefined };
+  enums?: {
+    req?: Record<string, EnumValues> | undefined;
+    opt?: Record<string, EnumValues> | undefined;
+  };
 }
 
 const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
@@ -129,19 +266,59 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
       req: ['createdAt', 'updatedAt'],
       opt: ['residencyStartDate', 'dataUpdatedAt', 'calculatedAt'],
     },
-    numbers: { req: ['year'] },
+    numbers: { req: ['year'], opt: ['refundCreditClaimedPln'] },
+    enums: {
+      req: {
+        status: {
+          draft: true,
+          calculated: true,
+        } satisfies EnumValues<SessionRecord['status']>,
+      },
+      opt: {
+        tradeDateBasis: {
+          'settlement': true,
+          'trade': true,
+          'settlement-rate-only': true,
+        } satisfies EnumValues<TradeDateBasis>,
+        dividendCreditCap: {
+          treaty: true,
+          domestic19: true,
+        } satisfies EnumValues<DividendCreditCap>,
+        shortBorrowFees: {
+          deduct: true,
+          exclude: true,
+        } satisfies EnumValues<ShortBorrowFees>,
+        boundarySales: {
+          'previous-year': true,
+          'this-year': true,
+        } satisfies EnumValues<BoundarySales>,
+      },
+    },
   },
   trades: {
-    dates: { req: ['datetime'], opt: ['foreignTaxDate'] },
+    dates: { req: ['datetime'], opt: ['foreignTaxDate', 'settlementDate'] },
     numbers: {
       req: ['quantity', 'price', 'proceeds', 'commission'],
       opt: ['foreignTax'],
+    },
+    enums: {
+      req: {
+        type: { buy: true, sell: true } satisfies EnumValues<Trade['type']>,
+      },
     },
   },
   dividends: { dates: { req: ['date'] }, numbers: { req: ['amount'] } },
   withholdingTaxes: {
     dates: { req: ['date'] },
     numbers: { req: ['amount'], opt: ['dividendId'] },
+    enums: {
+      opt: {
+        purpose: {
+          dividend: true,
+          sale: true,
+        } satisfies EnumValues<WithholdingPurpose>,
+      },
+    },
   },
   carryInPositions: {
     dates: { opt: ['acquisitionDate'] },
@@ -152,11 +329,49 @@ const ROW_SPECS: Record<(typeof INPUT_TABLES)[number], RowSpec> = {
     numbers: { req: ['amount'] },
   },
   creditInterests: { dates: { req: ['date'] }, numbers: { req: ['amount'] } },
-  corporateActions: { dates: { req: ['datetime'] } },
+  corporateActions: {
+    dates: { req: ['datetime'] },
+    enums: {
+      req: {
+        type: {
+          'stock-split': true,
+          'merger': true,
+          'transfer': true,
+        } satisfies EnumValues<CorporateAction['type']>,
+      },
+      opt: {
+        mergerTreatment: {
+          neutral: true,
+          taxable: true,
+        } satisfies EnumValues<MergerTreatment>,
+      },
+    },
+  },
   priorLosses: {
     numbers: { req: ['year', 'totalLossPln', 'alreadyDeductedPln'] },
+    enums: {
+      opt: {
+        method: {
+          'half': true,
+          'one-off': true,
+        } satisfies EnumValues<LossDeductionMethod>,
+      },
+    },
   },
   symbolCountryOverrides: {},
+  otherCosts: {
+    dates: { req: ['date'] },
+    numbers: { req: ['amount'] },
+    enums: {
+      req: {
+        kind: {
+          'margin-interest': true,
+          'account-fee': true,
+          'market-data': true,
+        } satisfies EnumValues<OtherCost['kind']>,
+      },
+    },
+  },
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -195,6 +410,41 @@ function checkFields(
   }
 }
 
+function checkEnums(
+  table: string,
+  row: Record<string, unknown>,
+  enums: RowSpec['enums'],
+): void {
+  const check = (
+    fields: Record<string, EnumValues> | undefined,
+    required: boolean,
+  ) => {
+    for (const [field, values] of Object.entries(fields ?? {})) {
+      const v = row[field];
+      if (v === undefined && !required) continue;
+      if (typeof v !== 'string' || !Object.hasOwn(values, v)) {
+        throw new BackupError(
+          'invalid',
+          `Table "${table}": field "${field}" has an unknown value.`,
+        );
+      }
+    }
+  };
+  check(enums?.req, true);
+  check(enums?.opt, false);
+}
+
+function isImportedFile(v: unknown): boolean {
+  return (
+    isRecord(v) &&
+    typeof v['name'] === 'string' &&
+    typeof v['broker'] === 'string' &&
+    isFiniteNumber(v['size']) &&
+    isDate(v['importedAt']) &&
+    (v['sha256'] === undefined || typeof v['sha256'] === 'string')
+  );
+}
+
 function validateRows(tables: BackupTables): void {
   const sessionIds = new Set<string>();
   for (const name of INPUT_TABLES) {
@@ -215,6 +465,7 @@ function validateRows(tables: BackupTables): void {
       const spec = ROW_SPECS[name];
       checkFields(name, row, spec.dates, isDate, 'date');
       checkFields(name, row, spec.numbers, isFiniteNumber, 'number');
+      checkEnums(name, row, spec.enums);
       if (name === 'trades') {
         const foreignTax = row['foreignTax'];
         if (typeof foreignTax === 'number' && foreignTax < 0) {
@@ -246,18 +497,13 @@ function validateRows(tables: BackupTables): void {
           );
         }
         sessionIds.add(row['id']);
-      }
-    }
-  }
-  for (const name of INPUT_TABLES) {
-    if (name === 'sessions') continue;
-    for (const row of tables[name] ?? []) {
-      const owner = isRecord(row) ? row['sessionId'] : undefined;
-      if (typeof owner !== 'string' || !sessionIds.has(owner)) {
-        throw new BackupError(
-          'invalid',
-          `Table "${name}": a row references a session that is not in the backup.`,
-        );
+        const files = row['files'];
+        if (!Array.isArray(files) || !files.every(isImportedFile)) {
+          throw new BackupError(
+            'invalid',
+            'Table "sessions": field "files" must be a list of imported files.',
+          );
+        }
       }
     }
   }
@@ -291,7 +537,9 @@ function dropDanglingDividendLinks(tables: BackupTables): void {
 
 /**
  * Parse and validate backup text without touching the database. Backups from
- * older (supported) schemas are migrated to `schemaVersion`.
+ * older (supported) schemas are migrated to `schemaVersion`. Rows whose session
+ * is not in the file are dropped and counted: older exports contained rows left
+ * behind by deleted sessions, and one must not block the whole restore.
  */
 export function parseBackup(text: string, schemaVersion: number): BackupFile {
   let data: unknown;
@@ -304,10 +552,14 @@ export function parseBackup(text: string, schemaVersion: number): BackupFile {
   if (!isRecord(data) || data['format'] !== BACKUP_FORMAT) {
     throw new BackupError('format', 'This is not a kloPIT backup file.');
   }
-  if (data['formatVersion'] !== BACKUP_FORMAT_VERSION) {
+  const formatVersion = data['formatVersion'];
+  if (
+    formatVersion !== BACKUP_FORMAT_VERSION &&
+    formatVersion !== LEGACY_FORMAT_VERSION
+  ) {
     throw new BackupError(
       'formatVersion',
-      `Unsupported backup format version: ${String(data['formatVersion'])}.`,
+      `Unsupported backup format version: ${String(formatVersion)}.`,
     );
   }
   const fileVersion = data['schemaVersion'];
@@ -332,6 +584,8 @@ export function parseBackup(text: string, schemaVersion: number): BackupFile {
   }
   let tables: BackupTables = {};
   for (const name of INPUT_TABLES) {
+    // Added by its migration below.
+    if (fileVersion < (TABLE_SINCE[name] ?? 0)) continue;
     const rows = raw[name];
     if (!Array.isArray(rows)) {
       throw new BackupError(
@@ -351,12 +605,16 @@ export function parseBackup(text: string, schemaVersion: number): BackupFile {
     }
     tables = migrate(tables);
   }
+  const { tables: owned, orphanRowCount } = dropOrphans(tables);
+  tables = owned;
   validateRows(tables);
   const exportedAt = data['exportedAt'];
   const app = data['app'];
   return {
+    legacyTimeZone: formatVersion === LEGACY_FORMAT_VERSION,
+    orphanRowCount,
     format: BACKUP_FORMAT,
-    formatVersion: BACKUP_FORMAT_VERSION,
+    formatVersion,
     schemaVersion,
     exportedAt: typeof exportedAt === 'string' ? exportedAt : '',
     app: {
@@ -400,7 +658,7 @@ function markStale(row: unknown, now: number): unknown {
 export async function importBackup(args: {
   backup: BackupFile;
   database?: KlopitDB | undefined;
-}): Promise<void> {
+}): Promise<ImportBackupResult> {
   const database = args.database ?? db;
   const file = args.backup;
   const names = [...INPUT_TABLES, ...DERIVED_TABLES];
@@ -424,4 +682,8 @@ export async function importBackup(args: {
       );
     },
   );
+  return {
+    legacyTimeZone: file.legacyTimeZone ?? false,
+    orphanRowCount: file.orphanRowCount ?? 0,
+  };
 }

@@ -47,6 +47,7 @@ export function installStaleHooks(db: KlopitDB): void {
     db.corporateActions,
     db.symbolCountryOverrides,
     db.priorLosses,
+    db.otherCosts,
   ];
 
   for (const table of sourceTables) {

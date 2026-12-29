@@ -1,5 +1,6 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { beforeEach, describe, it } from 'node:test';
 
 import { DERIVED_TABLES, INPUT_TABLES } from '../src/lib/db-tables.js';
@@ -42,12 +43,18 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
           broker: 'ibkr',
           size: 12,
           importedAt: d('2025-01-02T00:00:00Z'),
+          sha256: 'ab12',
         },
       ],
       residencyStartDate: d('2025-03-01T00:00:00Z'),
       status: 'calculated',
       calculatedAt: d('2025-02-02T00:00:00Z'),
       dataUpdatedAt: d('2025-02-01T00:00:00Z'),
+      tradeDateBasis: 'settlement',
+      dividendCreditCap: 'domestic19',
+      shortBorrowFees: 'deduct',
+      boundarySales: 'previous-year',
+      refundCreditClaimedPln: 12.5,
     },
     {
       id: 's2',
@@ -62,7 +69,9 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
     {
       sessionId,
       symbol: 'AAPL',
+      type: 'buy',
       datetime: d('2025-03-03T15:30:00Z'),
+      settlementDate: d('2025-03-04T00:00:00Z'),
       quantity: 1,
       price: 2,
       proceeds: 2,
@@ -73,6 +82,7 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
     {
       sessionId,
       symbol: 'MSFT',
+      type: 'buy',
       datetime: d('2025-04-03T15:30:00Z'),
       quantity: 1,
       price: 2,
@@ -93,7 +103,13 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
     },
   ],
   withholdingTaxes: [
-    { sessionId, symbol: 'AAPL', date: d('2025-05-01T00:00:00Z'), amount: -1 },
+    {
+      sessionId,
+      symbol: 'AAPL',
+      date: d('2025-05-01T00:00:00Z'),
+      amount: -1,
+      purpose: 'dividend',
+    },
   ],
   carryInPositions: [
     {
@@ -124,12 +140,36 @@ const SEED: Record<(typeof INPUT_TABLES)[number], object[]> = {
       toAccount: 'U456',
       manual: true,
     },
+    {
+      sessionId,
+      type: 'merger',
+      symbol: 'OLD',
+      datetime: d('2025-08-01T09:00:00Z'),
+      mergerTreatment: 'taxable',
+    },
   ],
   priorLosses: [
-    { sessionId, year: 2023, totalLossPln: 100, alreadyDeductedPln: 0 },
+    {
+      sessionId,
+      year: 2023,
+      totalLossPln: 100,
+      alreadyDeductedPln: 0,
+      method: 'one-off',
+      oneOffUsed: false,
+    },
   ],
   symbolCountryOverrides: [
     { sessionId, symbol: 'AAPL', country: 'US', scope: 'gains' },
+  ],
+  otherCosts: [
+    {
+      sessionId,
+      kind: 'margin-interest',
+      date: d('2025-09-01T00:00:00Z'),
+      currency: 'USD',
+      amount: 7,
+      note: 'August',
+    },
   ],
 };
 
@@ -198,7 +238,7 @@ void describe('backup export / import', () => {
     const text = await exportBackup({ appVersion: '1.2.3', database });
     const parsed = JSON.parse(text) as BackupFile;
     assert.equal(parsed.format, 'klopit-backup');
-    assert.equal(parsed.formatVersion, 1);
+    assert.equal(parsed.formatVersion, 2);
     assert.equal(parsed.schemaVersion, database.verno);
     assert.equal(parsed.app.version, '1.2.3');
     assert.deepEqual(
@@ -253,7 +293,7 @@ void describe('backup export / import', () => {
       'format',
     );
     assert.equal(
-      await importCode(JSON.stringify({ ...good, formatVersion: 2 })),
+      await importCode(JSON.stringify({ ...good, formatVersion: 3 })),
       'formatVersion',
     );
     assert.equal(
@@ -304,11 +344,6 @@ void describe('backup export / import', () => {
       'duplicate session ids',
     );
     assert.equal(
-      await importCode(withTable('trades', [{ ...trade, sessionId: 'nope' }])),
-      'invalid',
-      'orphan child row',
-    );
-    assert.equal(
       await importCode(withTable('trades', [{ ...trade, quantity: 'x' }])),
       'invalid',
       'non-numeric quantity',
@@ -325,6 +360,132 @@ void describe('backup export / import', () => {
       'invalid',
       'untagged date',
     );
+  });
+
+  void it('rejects sessions whose imported files would crash the pages', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    const session = asObject((good.tables['sessions'] ?? [])[1]);
+    const withSession = (row: object): string =>
+      JSON.stringify({
+        ...good,
+        tables: { ...good.tables, sessions: [row] },
+      });
+    assert.equal(
+      await importCode(withSession({ ...session, id: 's1' })),
+      'accepted',
+    );
+    const file = {
+      name: 'a.csv',
+      broker: 'ibkr',
+      size: 1,
+      importedAt: { $local: '2025-01-02T00:00:00.000' },
+    };
+    for (const files of [
+      undefined,
+      'a.csv',
+      [null],
+      [{ ...file, name: undefined }],
+      [{ ...file, broker: 5 }],
+      [{ ...file, size: '1' }],
+      [{ ...file, importedAt: '2025-01-02' }],
+      [{ ...file, sha256: 5 }],
+    ]) {
+      assert.equal(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        await importCode(withSession({ ...session, id: 's1', files })),
+        'invalid',
+        JSON.stringify(files),
+      );
+    }
+  });
+
+  void it('rejects unknown status, type and option values', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    const fields: [keyof typeof SEED, string, boolean][] = [
+      ['sessions', 'status', true],
+      ['sessions', 'tradeDateBasis', false],
+      ['sessions', 'dividendCreditCap', false],
+      ['sessions', 'shortBorrowFees', false],
+      ['sessions', 'boundarySales', false],
+      ['trades', 'type', true],
+      ['withholdingTaxes', 'purpose', false],
+      ['corporateActions', 'type', true],
+      ['corporateActions', 'mergerTreatment', false],
+      ['priorLosses', 'method', false],
+      ['otherCosts', 'kind', true],
+    ];
+    for (const [table, field, required] of fields) {
+      const change = (value: unknown): string =>
+        JSON.stringify({
+          ...good,
+          tables: {
+            ...good.tables,
+            [table]: (good.tables[table] ?? []).map((row) => ({
+              ...asObject(row),
+              [field]: value,
+            })),
+          },
+        });
+      const label = `${table}.${field}`;
+      for (const bad of ['nope', 'toString', null, 1]) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        assert.equal(await importCode(change(bad)), 'invalid', label);
+      }
+      assert.equal(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        await importCode(change(undefined)),
+        required ? 'invalid' : 'accepted',
+        `${label} missing`,
+      );
+    }
+  });
+
+  void it('drops and counts rows of missing sessions instead of rejecting the file', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    const orphan = { sessionId: 'gone', symbol: 'KO', country: 'US' };
+    good.tables['symbolCountryOverrides'].push(orphan, { symbol: 'NOOWNER' });
+    // Not even a valid trade: it is dropped, so it is not validated.
+    good.tables['trades'].push({ sessionId: 'gone' });
+    const backup = parseBackup(JSON.stringify(good), database.verno);
+    assert.equal(backup.orphanRowCount, 3);
+    assert.deepEqual(await importBackup({ backup, database }), {
+      legacyTimeZone: false,
+      orphanRowCount: 3,
+    });
+    assert.equal(await database.symbolCountryOverrides.count(), 1);
+    assert.equal(await database.trades.count(), 2);
+    assert.equal(await database.sessions.count(), 2);
+  });
+
+  void it('leaves rows of deleted sessions out of the export', async () => {
+    await seed(database);
+    await database.symbolCountryOverrides.add({
+      sessionId: 'gone',
+      symbol: 'KO',
+      country: 'US',
+    });
+    const text = await exportBackup({ appVersion: 'x', database });
+    const backup = parseBackup(text, database.verno);
+    assert.equal(backup.tables['symbolCountryOverrides'].length, 1);
+    assert.equal(backup.orphanRowCount, 0);
+  });
+
+  void it('requires otherCosts from v18 on', async () => {
+    await seed(database);
+    const good = JSON.parse(
+      await exportBackup({ appVersion: 'x', database }),
+    ) as BackupFile;
+    delete good.tables['otherCosts'];
+    assert.equal(await importCode(JSON.stringify(good)), 'invalid');
   });
 
   void it('round-trips and validates trade foreign tax (sells only, >= 0)', async () => {
@@ -366,46 +527,61 @@ void describe('backup export / import', () => {
     );
   });
 
-  void it('rejects malformed $date tags and invalid dates', async () => {
+  void it('rejects malformed date tags and invalid dates', async () => {
     await seed(database);
+    await database.trades.update(1, {
+      datetime: new Date(2025, 2, 3, 15, 30, 5, 7),
+    });
     const text = await exportBackup({ appVersion: 'x', database });
-    const iso = '2025-03-03T15:30:00.000Z';
-    assert.ok(text.includes(iso));
-    assert.equal(
-      await importCode(
-        text.replace(`{"$date":"${iso}"}`, '{"$date":"garbage"}'),
-      ),
-      'invalid',
-    );
-    assert.equal(
-      await importCode(
-        text.replace(
-          `{"$date":"${iso}"}`,
-          '{"$date":"2025-13-45T99:00:00.000Z"}',
-        ),
-      ),
-      'invalid',
-    );
-    assert.equal(
-      await importCode(text.replace(`{"$date":"${iso}"}`, '{"$date":null}')),
-      'invalid',
-    );
-    assert.equal(
-      await importCode(text.replace(`{"$date":"${iso}"}`, '{"$date":5}')),
-      'invalid',
-    );
-    // Objects that merely contain a "$date" key next to others are left alone.
+    const tag = '{"$local":"2025-03-03T15:30:05.007"}';
+    assert.ok(text.includes(tag));
+    for (const bad of [
+      '{"$local":"garbage"}',
+      '{"$local":"2025-13-01T00:00:00.000"}',
+      '{"$local":"2025-02-31T00:00:00.000"}',
+      '{"$local":"2025-03-03T24:00:00.000"}',
+      '{"$local":"2025-03-03T15:60:00.000"}',
+      '{"$local":"2025-03-03T15:30:05.007Z"}',
+      '{"$local":null}',
+      '{"$date":"garbage"}',
+      '{"$date":"2025-13-45T99:00:00.000Z"}',
+      '{"$date":null}',
+      '{"$date":5}',
+    ]) {
+      assert.equal(
+        // oxlint-disable-next-line eslint/no-await-in-loop -- imports share one database
+        await importCode(text.replace(tag, bad)),
+        'invalid',
+        bad,
+      );
+    }
+    // Objects that merely contain a tag next to other keys are left alone.
     assert.equal(
       JSON.stringify(
         parseBackup(
           text.replace(
             '"files":[]',
-            '"files":[],"extra":{"$date":"x","other":1}',
+            '"files":[],"extra":{"$local":"x","other":1}',
           ),
           database.verno,
         ).tables['sessions'][1],
       ).includes('"other":1'),
       true,
+    );
+  });
+
+  void it('round-trips unusual years', async () => {
+    await seed(database);
+    const early = new Date(2025, 0, 2);
+    early.setFullYear(26);
+    const late = new Date(20255, 0, 2, 3, 4);
+    await database.trades.update(1, { datetime: early });
+    await database.trades.update(2, { datetime: late });
+    const text = await exportBackup({ appVersion: 'x', database });
+    const rows = parseBackup(text, database.verno).tables['trades'];
+    assert.deepEqual(
+      rows.map((row) => (row as { datetime: Date }).datetime.getTime()),
+      [early.getTime(), late.getTime()],
     );
   });
 
@@ -457,7 +633,7 @@ void describe('backup export / import', () => {
     try {
       const raw = {
         format: 'klopit-backup',
-        formatVersion: 1,
+        formatVersion: 2,
         schemaVersion: database.verno,
         tables: Object.fromEntries(
           INPUT_TABLES.map((n) => [n, [] as object[]]),
@@ -560,5 +736,102 @@ void describe('backup withholding dividend links (plan 14)', () => {
     );
     file.tables['withholdingTaxes'] = [wht(1, 'x')];
     assert.equal(await importCode(JSON.stringify(file)), 'invalid');
+  });
+});
+
+const moduleUrl = (path: string): string =>
+  JSON.stringify(new URL(path, import.meta.url).href);
+
+/** Runs `script` in its own process, because `TZ` is fixed per process. */
+function runInZone(tz: string, script: string, input = ''): string {
+  const prelude = `
+    await import('fake-indexeddb/auto');
+    const { readFileSync } = await import('node:fs');
+    const { KlopitDB } = await import(${moduleUrl('../src/lib/db.ts')});
+    const { exportBackup, importBackup, parseBackup } =
+      await import(${moduleUrl('../src/lib/services/backup.ts')});
+    const database = new KlopitDB('klopit_backup_zone');
+  `;
+  return execFileSync(
+    process.execPath,
+    [
+      '--no-warnings',
+      '--import',
+      '@oxc-node/core/register',
+      '--input-type=module',
+      '--eval',
+      prelude + script,
+    ],
+    { env: { ...process.env, TZ: tz }, input, encoding: 'utf8' },
+  );
+}
+
+const EXPORT_SCRIPT = `
+  await database.sessions.add({
+    id: 's1', year: 2026, createdAt: new Date(), updatedAt: new Date(),
+    files: [], status: 'draft',
+  });
+  await database.trades.add({
+    sessionId: 's1', symbol: 'AAPL', type: 'sell', currency: 'USD',
+    datetime: new Date(2026, 11, 31, 23, 30),
+    settlementDate: new Date(2027, 0, 4),
+    quantity: 1, price: 1, proceeds: 1, commission: 0,
+  });
+  process.stdout.write(await exportBackup({ appVersion: 'x', database }));
+`;
+
+const IMPORT_SCRIPT = `
+  const text = readFileSync(0, 'utf8');
+  const result = await importBackup({
+    backup: parseBackup(text, database.verno), database,
+  });
+  const [trade] = await database.trades.toArray();
+  const local = (d) => [
+    d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(),
+  ];
+  process.stdout.write(JSON.stringify({
+    ...result,
+    datetime: local(trade.datetime),
+    settlementDate: local(trade.settlementDate),
+  }));
+`;
+
+void describe('backup across time zones', () => {
+  void it('keeps the calendar date and time of a year-end sale (format 2)', () => {
+    const text = runInZone('America/New_York', EXPORT_SCRIPT);
+    assert.deepEqual(
+      JSON.parse(runInZone('Europe/Warsaw', IMPORT_SCRIPT, text)),
+      {
+        legacyTimeZone: false,
+        orphanRowCount: 0,
+        datetime: [2026, 12, 31, 23, 30],
+        settlementDate: [2027, 1, 4, 0, 0],
+      },
+    );
+  });
+
+  void it('reads format 1 as instants and says so', () => {
+    const file = JSON.parse(
+      runInZone('America/New_York', EXPORT_SCRIPT),
+    ) as BackupFile;
+    const [trade] = file.tables['trades'] as Record<string, unknown>[];
+    trade['datetime'] = { $date: '2027-01-01T04:30:00.000Z' };
+    trade['settlementDate'] = { $date: '2027-01-04T05:00:00.000Z' };
+    const text = JSON.stringify({ ...file, formatVersion: 1 });
+    const inZone = (tz: string): unknown =>
+      JSON.parse(runInZone(tz, IMPORT_SCRIPT, text));
+    assert.deepEqual(inZone('America/New_York'), {
+      legacyTimeZone: true,
+      orphanRowCount: 0,
+      datetime: [2026, 12, 31, 23, 30],
+      settlementDate: [2027, 1, 4, 0, 0],
+    });
+    // The loss of the date that the warning is about.
+    assert.deepEqual(inZone('Europe/Warsaw'), {
+      legacyTimeZone: true,
+      orphanRowCount: 0,
+      datetime: [2027, 1, 1, 5, 30],
+      settlementDate: [2027, 1, 4, 6, 0],
+    });
   });
 });

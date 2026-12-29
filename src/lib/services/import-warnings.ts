@@ -1,5 +1,12 @@
 import type { ImportWarning, SkippedRow } from '../../core/types.js';
 
+/** Text of an import warning for display. */
+export function describeImportWarning(args: {
+  warning: ImportWarning;
+}): string {
+  return args.warning.message;
+}
+
 export function deriveImportWarnings(args: {
   skippedRows: SkippedRow[];
 }): ImportWarning[] {

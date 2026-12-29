@@ -17,6 +17,7 @@ export const INPUT_TABLES = [
   'corporateActions',
   'priorLosses',
   'symbolCountryOverrides',
+  'otherCosts',
 ] as const;
 
 /** Derived data: an upgrade may invalidate these (and must mark sessions stale). */
