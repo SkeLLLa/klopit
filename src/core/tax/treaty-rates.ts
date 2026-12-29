@@ -1,10 +1,17 @@
 import { TAX_RATE } from '../types.js';
 
+/** A treaty dividend rate and the first payment year it applies to. */
+export interface TreatyDividendRate {
+  /** Decimal rate (0.15 = 15%). */
+  rate: number;
+  /** First year of payment covered by the treaty; absent = all years. */
+  fromYear?: number;
+}
+
 /**
  * Maximum creditable foreign withholding tax rate on dividends, per country of
- * the dividend-paying entity (ISO 3166-1 alpha-2). Sourced from Polish
- * double-tax treaties (UPO) in force as of 2026-04. Values are decimals (0.15 =
- * 15%).
+ * the dividend-paying entity (ISO 3166-1 alpha-2), from the Polish double-tax
+ * treaties (UPO) in force as of 2026-12.
  *
  * Countries not present in this map fall back to the domestic 19% cap from art.
  * 30a ust. 9 ustawy o PIT. A missing entry over-credits at most by (19% −
@@ -14,110 +21,122 @@ import { TAX_RATE } from '../types.js';
  * treaty — kloPIT targets individual investors who virtually never hold the
  * ≥10–25 % stakes required to unlock the reduced inter-company rate.
  *
- * Data source: PwC Worldwide Tax Summaries — Poland, Withholding taxes
- * (https://taxsummaries.pwc.com/poland/corporate/withholding-taxes).
- * Cross-reference the full official treaty list at:
- * https://www.podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania/
+ * Which treaties are in force: Ministry of Finance treaty list
+ * (https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania).
+ *
+ * Left out on purpose, so the 19% cap applies:
+ *
+ * - DZ, NG, UY, ZM: treaties signed but never in force (the MF list has no
+ *   entry-into-force date).
+ * - PK: art. 10 ust. 1-2 limit the tax only for companies holding at least one
+ *   third of the payer, so an individual has no treaty limit.
+ * - MT: the 10% in art. 10 ust. 2 lit. b limits Polish tax; lit. c caps Maltese
+ *   tax by the tax on the underlying profits, not by a percentage.
  */
-export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, number> = new Map([
-  ['AE', 0.05], // United Arab Emirates
-  ['AL', 0.1], // Albania
-  ['AM', 0.1], // Armenia
-  ['AT', 0.15], // Austria
-  ['AU', 0.15], // Australia
-  ['AZ', 0.1], // Azerbaijan
-  ['BA', 0.15], // Bosnia & Herzegovina
-  ['BD', 0.15], // Bangladesh
-  ['BE', 0.1], // Belgium
-  ['BG', 0.1], // Bulgaria
-  ['BR', 0.15], // Brazil
-  ['BY', 0.15], // Belarus
-  ['CA', 0.15], // Canada
-  ['CH', 0.15], // Switzerland
-  ['CL', 0.15], // Chile
-  ['CN', 0.1], // China
-  ['CY', 0.05], // Cyprus
-  ['CZ', 0.05], // Czech Republic
-  ['DE', 0.15], // Germany
-  ['DK', 0.15], // Denmark
-  ['DZ', 0.15], // Algeria
-  ['EE', 0.15], // Estonia
-  ['EG', 0.12], // Egypt
-  ['ES', 0.15], // Spain
-  ['ET', 0.1], // Ethiopia
-  ['FI', 0.15], // Finland
-  ['FR', 0.15], // France
-  ['GB', 0.1], // United Kingdom
-  ['GE', 0.05], // Georgia
-  ['GR', 0.19], // Greece (treaty rate equals domestic)
-  ['HR', 0.15], // Croatia
-  ['HU', 0.1], // Hungary
-  ['ID', 0.15], // Indonesia
-  ['IE', 0.15], // Ireland
-  ['IL', 0.1], // Israel
-  ['IN', 0.1], // India
-  ['IR', 0.07], // Iran
-  ['IS', 0.15], // Iceland
-  ['IT', 0.1], // Italy
-  ['JO', 0.1], // Jordan
-  ['JP', 0.1], // Japan
-  ['KG', 0.1], // Kyrgyzstan
-  ['KR', 0.1], // Korea (South)
-  ['KW', 0.05], // Kuwait
-  ['KZ', 0.15], // Kazakhstan
-  ['LB', 0.05], // Lebanon
-  ['LK', 0.1], // Sri Lanka
-  ['LT', 0.15], // Lithuania
-  ['LU', 0.15], // Luxembourg
-  ['LV', 0.15], // Latvia
-  ['MA', 0.15], // Morocco
-  ['MD', 0.15], // Moldova
-  ['ME', 0.15], // Montenegro
-  ['MK', 0.15], // North Macedonia
-  ['MN', 0.1], // Mongolia
-  ['MT', 0.1], // Malta
-  ['MX', 0.15], // Mexico
-  ['MY', 0.05], // Malaysia
-  ['NG', 0.1], // Nigeria
-  ['NL', 0.15], // Netherlands
-  ['NO', 0.15], // Norway
-  ['NZ', 0.15], // New Zealand
-  ['PH', 0.15], // Philippines
-  ['PK', 0.15], // Pakistan
-  ['PT', 0.15], // Portugal
-  ['QA', 0.05], // Qatar
-  ['RO', 0.15], // Romania
-  ['RS', 0.15], // Serbia
-  ['SA', 0.05], // Saudi Arabia
-  ['SE', 0.15], // Sweden
-  ['SG', 0.1], // Singapore
-  ['SI', 0.15], // Slovenia
-  ['SK', 0.05], // Slovak Republic
-  ['SY', 0.1], // Syria
-  ['TH', 0.19], // Thailand (DTT rate is 20 %; stored at domestic 19 % cap)
-  ['TJ', 0.15], // Tajikistan
-  ['TN', 0.1], // Tunisia
-  ['TR', 0.15], // Turkey
-  ['TW', 0.1], // Taiwan
-  ['UA', 0.15], // Ukraine
-  ['US', 0.15], // United States
-  ['UY', 0.15], // Uruguay
-  ['UZ', 0.15], // Uzbekistan
-  ['VN', 0.15], // Vietnam
-  ['ZA', 0.15], // South Africa
-  ['ZM', 0.15], // Zambia
-  ['ZW', 0.15], // Zimbabwe
-]);
+export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
+  new Map<string, TreatyDividendRate>([
+    ['AE', { rate: 0.05 }], // United Arab Emirates
+    ['AL', { rate: 0.1 }], // Albania
+    ['AM', { rate: 0.1 }], // Armenia
+    ['AT', { rate: 0.15 }], // Austria
+    ['AU', { rate: 0.15 }], // Australia
+    ['AZ', { rate: 0.1 }], // Azerbaijan
+    ['BA', { rate: 0.15 }], // Bosnia & Herzegovina
+    ['BD', { rate: 0.15 }], // Bangladesh
+    ['BE', { rate: 0.1 }], // Belgium
+    ['BG', { rate: 0.1 }], // Bulgaria
+    // Brazil: in force 6 Nov 2025, applies to dividends paid from 1 Jan 2026
+    // (Dz.U. 2025 poz. 1604)
+    ['BR', { rate: 0.15, fromYear: 2026 }],
+    ['BY', { rate: 0.15 }], // Belarus
+    ['CA', { rate: 0.15 }], // Canada
+    ['CH', { rate: 0.15 }], // Switzerland
+    ['CL', { rate: 0.15 }], // Chile
+    ['CN', { rate: 0.1 }], // China
+    ['CY', { rate: 0.05 }], // Cyprus
+    ['CZ', { rate: 0.05 }], // Czech Republic
+    ['DE', { rate: 0.15 }], // Germany
+    ['DK', { rate: 0.15 }], // Denmark
+    ['EE', { rate: 0.15 }], // Estonia
+    ['EG', { rate: 0.12 }], // Egypt
+    ['ES', { rate: 0.15 }], // Spain
+    ['ET', { rate: 0.1 }], // Ethiopia
+    ['FI', { rate: 0.15 }], // Finland
+    ['FR', { rate: 0.15 }], // France
+    ['GB', { rate: 0.1 }], // United Kingdom
+    ['GE', { rate: 0.05 }], // Georgia
+    ['GR', { rate: 0.19 }], // Greece (treaty rate equals domestic)
+    ['HR', { rate: 0.15 }], // Croatia
+    ['HU', { rate: 0.1 }], // Hungary
+    ['ID', { rate: 0.15 }], // Indonesia
+    ['IE', { rate: 0.15 }], // Ireland
+    ['IL', { rate: 0.1 }], // Israel
+    ['IN', { rate: 0.1 }], // India
+    ['IR', { rate: 0.07 }], // Iran
+    ['IS', { rate: 0.15 }], // Iceland
+    ['IT', { rate: 0.1 }], // Italy
+    ['JO', { rate: 0.1 }], // Jordan
+    ['JP', { rate: 0.1 }], // Japan
+    ['KG', { rate: 0.1 }], // Kyrgyzstan
+    ['KR', { rate: 0.1 }], // Korea (South)
+    ['KW', { rate: 0.05 }], // Kuwait
+    ['KZ', { rate: 0.15 }], // Kazakhstan
+    ['LB', { rate: 0.05 }], // Lebanon
+    ['LK', { rate: 0.1 }], // Sri Lanka
+    ['LT', { rate: 0.15 }], // Lithuania
+    ['LU', { rate: 0.15 }], // Luxembourg
+    ['LV', { rate: 0.15 }], // Latvia
+    ['MA', { rate: 0.15 }], // Morocco
+    ['MD', { rate: 0.15 }], // Moldova
+    ['ME', { rate: 0.15 }], // Montenegro
+    ['MK', { rate: 0.15 }], // North Macedonia
+    ['MN', { rate: 0.1 }], // Mongolia
+    ['MX', { rate: 0.15 }], // Mexico
+    ['MY', { rate: 0.05 }], // Malaysia
+    ['NL', { rate: 0.15 }], // Netherlands
+    ['NO', { rate: 0.15 }], // Norway
+    ['NZ', { rate: 0.15 }], // New Zealand
+    ['PH', { rate: 0.15 }], // Philippines
+    ['PT', { rate: 0.15 }], // Portugal
+    ['QA', { rate: 0.05 }], // Qatar
+    ['RO', { rate: 0.15 }], // Romania
+    ['RS', { rate: 0.15 }], // Serbia
+    // Russia: 1992 treaty art. 7, applied by KIS in 0112-KDIL2-1.4011.1113.2021.1.TR
+    // (https://eureka.mf.gov.pl/informacje/podglad/486463)
+    ['RU', { rate: 0.1 }],
+    ['SA', { rate: 0.05 }], // Saudi Arabia
+    ['SE', { rate: 0.15 }], // Sweden
+    ['SG', { rate: 0.1 }], // Singapore
+    ['SI', { rate: 0.15 }], // Slovenia
+    ['SK', { rate: 0.05 }], // Slovak Republic
+    ['SY', { rate: 0.1 }], // Syria
+    ['TH', { rate: 0.19 }], // Thailand (DTT rate is 20 %; stored at domestic 19 % cap)
+    ['TJ', { rate: 0.15 }], // Tajikistan
+    ['TN', { rate: 0.1 }], // Tunisia
+    ['TR', { rate: 0.15 }], // Turkey
+    ['TW', { rate: 0.1 }], // Taiwan
+    ['UA', { rate: 0.15 }], // Ukraine
+    ['US', { rate: 0.15 }], // United States
+    ['UZ', { rate: 0.15 }], // Uzbekistan
+    ['VN', { rate: 0.15 }], // Vietnam
+    ['ZA', { rate: 0.15 }], // South Africa
+    ['ZW', { rate: 0.15 }], // Zimbabwe
+  ]);
 
 /**
- * Maximum creditable foreign withholding tax rate for a given issuer country.
- * Returns the treaty rate capped at the Polish domestic rate (19%). Unknown
- * countries fall back to the domestic rate — conservative default preserves
- * pre-treaty behavior.
+ * Maximum creditable foreign withholding tax rate for a given issuer country
+ * and year of payment (art. 30a ust. 2 and 9 ustawy o PIT). Returns the treaty
+ * rate capped at the Polish domestic rate (19%). Countries without a treaty
+ * rate for that year fall back to the domestic rate.
  */
-export function getDividendCreditCapRate(args: { country: string }): number {
-  const code = args.country.toUpperCase();
-  const treaty = TREATY_DIVIDEND_RATE_MAP.get(code);
-  if (treaty === undefined) return TAX_RATE;
-  return Math.min(treaty, TAX_RATE);
+export function getDividendCreditCapRate(args: {
+  country: string;
+  /** Year the dividend was paid. */
+  year: number;
+}): number {
+  const treaty = TREATY_DIVIDEND_RATE_MAP.get(args.country.toUpperCase());
+  if (treaty === undefined || args.year < (treaty.fromYear ?? -Infinity)) {
+    return TAX_RATE;
+  }
+  return Math.min(treaty.rate, TAX_RATE);
 }

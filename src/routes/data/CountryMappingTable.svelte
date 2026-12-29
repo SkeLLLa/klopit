@@ -14,7 +14,8 @@
   import { setSymbolCountryOverride } from '#lib/services/country-overrides.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
-  let { sessionId }: { sessionId: string } = $props();
+  let { sessionId, sessionYear }: { sessionId: string; sessionYear: number } =
+    $props();
 
   // ---------------------------------------------------------------------------
   // Indexed uniqueKeys() queries — avoids full table scans on large sessions.
@@ -259,6 +260,7 @@
           {#each entries as entry (entry.symbol)}
             {@const dttRate = getDividendCreditCapRate({
               country: dividendCountry(entry),
+              year: sessionYear,
             })}
             <tr class="border-b border-slate-100 dark:border-slate-700">
               <td
