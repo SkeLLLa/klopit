@@ -6,6 +6,7 @@ import {
   type CarryInWarning,
 } from '../src/core/tax/capital-gains.js';
 import type {
+  CalculationNotice,
   EnrichedCarryInPosition,
   EnrichedCorporateAction,
   EnrichedTrade,
@@ -351,6 +352,27 @@ void describe('transfers between accounts', () => {
     assert.equal(s.costPln, 100);
     assert.equal(s.costBasisMissing, undefined);
     assert.deepEqual(warnings, []);
+  });
+
+  void it('an unclassified merger still drafts the sale after a transfer', () => {
+    const notices: CalculationNotice[] = [];
+    calculateCapitalGains({
+      trades: [
+        buy(A, 10, 10, new Date(2023, 0, 1)),
+        sell(B, 20, D(5), { symbol: 'NEW', isin: 'NEWISIN0000' }),
+      ],
+      corporateActions: [
+        merger({ datetime: new Date(2023, 5, 1) }),
+        transfer(20, D(2), { symbol: 'NEW', isin: 'NEWISIN0000' }),
+      ],
+      carryInPositions: [],
+      taxPeriod,
+      onNotice: (notice) => notices.push(notice),
+    });
+    assert.deepEqual(
+      notices.map((n) => n.code),
+      ['merger-unclassified'],
+    );
   });
 
   void it('keys the destination like its own trades (symbol-only account)', () => {

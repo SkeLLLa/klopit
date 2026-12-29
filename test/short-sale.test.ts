@@ -10,7 +10,9 @@ import {
   type CarryInWarning,
 } from '../src/core/tax/capital-gains.js';
 import type {
+  CalculationNotice,
   EnrichedTrade,
+  EnrichedTransactionFee,
   ParsedStatement,
   TaxPeriod,
   Trade,
@@ -565,5 +567,203 @@ void describe('IBKR short sales', () => {
     assert.equal(isTaxFormIncomplete(summaryWithMerger(2026)), true);
     assert.equal(summaryWithMerger(2025).mergedShortCount, 0);
     assert.equal(summaryWithMerger(2027).mergedShortCount, 0);
+  });
+});
+
+// Short 10 at 100, covered at 60. US trades settle on the next business day.
+const shortOpen = makeLongTrade({
+  type: 'sell',
+  datetime: new Date(2026, 0, 12, 10),
+  proceeds: 1000,
+  positionEffect: 'open',
+  exchangeRate: 1,
+  commissionExchangeRate: 1,
+  account: 'ibkr:U1',
+});
+const shortCover = (
+  month: number,
+  day: number,
+  overrides: Partial<EnrichedTrade> = {},
+) =>
+  makeLongTrade({
+    datetime: new Date(2026, month - 1, day, 10),
+    price: 60,
+    positionEffect: 'close',
+    exchangeRate: 1,
+    commissionExchangeRate: 1,
+    account: 'ibkr:U1',
+    ...overrides,
+  });
+const borrowFee = (
+  month: number,
+  day: number,
+  overrides: Partial<EnrichedTransactionFee> = {},
+): EnrichedTransactionFee => ({
+  symbol: 'AAPL',
+  currency: 'USD',
+  datetime: new Date(2026, month - 1, day),
+  amount: 100,
+  description: 'Borrow Fee',
+  exchangeRate: 1,
+  rateUnavailable: false,
+  ...overrides,
+});
+const runShort = (args: {
+  trades: EnrichedTrade[];
+  fees?: EnrichedTransactionFee[];
+  split?: { month: number; ratio: number };
+}) => {
+  const notices: CalculationNotice[] = [];
+  const results = calculateCapitalGains({
+    trades: args.trades,
+    corporateActions: args.split
+      ? [
+          {
+            type: 'stock-split',
+            symbol: 'AAPL',
+            datetime: new Date(2026, args.split.month - 1, 1),
+            numerator: args.split.ratio,
+            denominator: 1,
+            cashExchangeRate: 0,
+            cashRateUnavailable: false,
+          },
+        ]
+      : [],
+    carryInPositions: [],
+    taxPeriod: taxPeriod2026,
+    borrowFees: args.fees,
+    onNotice: (notice) => notices.push(notice),
+  });
+  return { results, codes: notices.map((n) => n.code), notices };
+};
+
+const costOf = (month: number, day: number) => {
+  const { results, codes } = runShort({
+    trades: [shortOpen, shortCover(2, 2)],
+    fees: [borrowFee(month, day)],
+  });
+  return [results[0].costPln, ...codes];
+};
+
+const costWith = (overrides: Partial<EnrichedTransactionFee>) =>
+  runShort({
+    trades: [shortOpen, shortCover(2, 2)],
+    fees: [borrowFee(1, 20, overrides)],
+  }).results[0].costPln;
+
+void describe('short sales: borrow fees and opening-sale tax', () => {
+  void it('deducts fees with the cover (art. 24 ust. 13-14)', () => {
+    const { results, codes } = runShort({
+      trades: [shortOpen, shortCover(2, 2)],
+      fees: [borrowFee(1, 20)],
+    });
+    assert.equal(results[0].proceedsPln, 1000);
+    assert.equal(results[0].costPln, 700);
+    assert.equal(results[0].gainLossPln, 300);
+    approx(results[0].taxPln, 57);
+    assert.deepEqual(codes, []);
+  });
+
+  void it('leaves them out when none are passed', () => {
+    const { results } = runShort({ trades: [shortOpen, shortCover(2, 2)] });
+    assert.equal(results[0].costPln, 600);
+  });
+
+  void it('deducts only the covered half', () => {
+    const { results, codes } = runShort({
+      trades: [shortOpen, shortCover(2, 2, { quantity: 5 })],
+      fees: [borrowFee(1, 20)],
+    });
+    assert.equal(results[0].costPln, 300 + 50);
+    assert.deepEqual(codes, []);
+  });
+
+  void it('counts from settlement of the sale to settlement of the cover', () => {
+    // Monday 12 January settles on the 13th, Monday 2 February on the 3rd.
+    assert.deepEqual(costOf(1, 12), [600, 'borrow-fee-unallocated']);
+    assert.deepEqual(costOf(1, 13), [700]);
+    assert.deepEqual(costOf(2, 3), [700]);
+    assert.deepEqual(costOf(2, 4), [600, 'borrow-fee-unallocated']);
+  });
+
+  void it('matches the instrument and, when known, the account', () => {
+    assert.equal(costWith({ account: 'ibkr:U1' }), 700);
+    assert.equal(costWith({ account: 'ibkr:U2' }), 600);
+    assert.equal(costWith({ symbol: 'TSLA' }), 600);
+  });
+
+  void it('reports unallocated fees of the tax year only', () => {
+    const { notices } = runShort({
+      trades: [shortOpen, shortCover(2, 2)],
+      fees: [
+        borrowFee(6, 1, { exchangeRate: 4 }),
+        borrowFee(6, 1, { datetime: new Date(2025, 5, 1) }),
+      ],
+    });
+    assert.equal(notices.length, 1);
+    assert.equal(notices[0].severity, 'info');
+    assert.equal(notices[0].count, 1);
+    assert.equal(notices[0].details?.[0].amountPln, 400);
+  });
+
+  void it('spreads a fee by shares of the same unit across a later split', () => {
+    // Two shorts of 10 are open on the fee date. The second is covered after a
+    // 4:1 split as 40 shares, but it was half of the borrowed shares.
+    const { results } = runShort({
+      trades: [
+        shortOpen,
+        shortOpen,
+        shortCover(2, 2),
+        shortCover(4, 1, { quantity: 40, price: 15 }),
+      ],
+      fees: [borrowFee(1, 20)],
+      split: { month: 3, ratio: 4 },
+    });
+    assert.deepEqual(
+      results.map((r) => r.costPln),
+      [650, 650],
+    );
+  });
+
+  void it('flags the cover when the fee has no NBP rate', () => {
+    const { results } = runShort({
+      trades: [shortOpen, shortCover(2, 2)],
+      fees: [borrowFee(1, 20, { exchangeRate: 0, rateUnavailable: true })],
+    });
+    assert.equal(results[0].rateUnavailable, true);
+    assert.equal(results[0].costRateUnavailable, true);
+  });
+
+  void it('counts a cover, and its fees, in the year it settles', () => {
+    const trades = [
+      shortOpen,
+      shortCover(12, 31, {
+        taxDate: new Date(2027, 0, 4),
+        taxDateEstimated: true,
+      }),
+    ];
+    const { results, codes } = runShort({ trades, fees: [borrowFee(12, 30)] });
+    assert.deepEqual(results, []);
+    assert.deepEqual(codes, [
+      'settlement-estimated-year-end',
+      'settles-next-year',
+    ]);
+  });
+
+  void it('keeps the foreign tax of the opening sale and prorates it', () => {
+    const { results } = runShort({
+      trades: [
+        { ...shortOpen, foreignTax: 30, foreignTaxExchangeRate: 4 },
+        shortCover(2, 2, { quantity: 4 }),
+        shortCover(3, 2, { quantity: 6 }),
+      ],
+    });
+    assert.deepEqual(
+      results.map((r) => [r.foreignTaxOriginal, r.foreignTaxPln]),
+      [
+        [12, 48],
+        [18, 72],
+      ],
+    );
   });
 });

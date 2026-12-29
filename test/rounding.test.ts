@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import {
+  floorToGrosz,
   roundToFullPln,
   roundToGrosz,
   roundToGroszUp,
@@ -78,6 +79,12 @@ void describe('roundToGrosz', () => {
     assert.equal(roundToGrosz({ amount: 1234.565 }), 1234.57);
   });
 
+  void it('keeps a half grosz lost to binary multiplication', () => {
+    // 10,001.90 x 3.95 = 39,507.505 exactly.
+    assert.equal(roundToGrosz({ amount: 10001.9 * 3.95 }), 39507.51);
+    assert.equal(roundToGrosz({ amount: 1000001.9 * 3.95 }), 3950007.51);
+  });
+
   void it('rounds down below half a grosz', () => {
     assert.equal(roundToGrosz({ amount: 1.0049 }), 1);
   });
@@ -85,5 +92,15 @@ void describe('roundToGrosz', () => {
   void it('keeps exact grosz amounts', () => {
     assert.equal(roundToGrosz({ amount: 190.19 }), 190.19);
     assert.equal(roundToGrosz({ amount: 0 }), 0);
+  });
+});
+
+void describe('subtraction residue', () => {
+  void it('does not become a grosz', () => {
+    // 0.3 - 0.1 - 0.2 leaves -2.8e-17, and its negative 2.8e-17.
+    const residue = -(0.3 - 0.1 - 0.2);
+    assert.ok(residue > 0);
+    assert.equal(roundToGroszUp({ amount: residue }), 0);
+    assert.equal(floorToGrosz({ amount: 100 - residue }), 100);
   });
 });

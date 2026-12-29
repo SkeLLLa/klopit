@@ -1,8 +1,13 @@
 import {
   TAX_RATE,
+  type BoundarySales,
+  type CalculationNotice,
+  type CalculationNoticeDetail,
   type EnrichedCarryInPosition,
   type EnrichedCorporateAction,
   type EnrichedTrade,
+  type EnrichedTransactionFee,
+  type NoticeCode,
   type TaxPeriod,
   type TradeResult,
 } from '../types.js';
@@ -24,10 +29,13 @@ import {
 import {
   applyMerger,
   applyStockSplit,
+  insertLots,
   type FifoLot,
+  type LotFinding,
 } from './corporate-actions.js';
 import { incentiveExtraCost, isIncentiveBuy } from './incentive.js';
 import { isInTaxPeriod } from './period.js';
+import { isNearYearEnd, resolveSettlementDate } from './settlement.js';
 import { shortfallWarnings, type ShortfallRequest } from './shortfall.js';
 import { moveLots, transferDestKey, transferSourceKeys } from './transfers.js';
 
@@ -41,6 +49,76 @@ export interface CalculateCapitalGainsArgs {
   symbolCountryMap?: Map<string, string> | undefined;
   /** Receives non-fatal carry-in reconciliation warnings. */
   onWarning?: ((warning: CarryInWarning) => void) | undefined;
+  /**
+   * Answer for sales executed before the tax period whose `taxDate` falls in
+   * it. Absent = not answered: they are counted and the form is a draft.
+   */
+  boundarySales?: BoundarySales | undefined;
+  /**
+   * Borrow fees of short positions (positive amounts), deducted when the short
+   * is covered (art. 24 ust. 13-14 updof). Omit them to leave them out.
+   */
+  borrowFees?: readonly EnrichedTransactionFee[] | undefined;
+  /** Receives one notice per code, with every affected row in `details`. */
+  onNotice?: ((notice: CalculationNotice) => void) | undefined;
+  /**
+   * Receives merger income taxed at 19% outside section C. Without it
+   * `mergerTreatment` is ignored, so that this income cannot be lost.
+   */
+  onFlatRateIncome?: ((income: FlatRateIncome) => void) | undefined;
+}
+
+/**
+ * Merger income from participation in profits of legal persons, taxed without
+ * costs or losses (art. 24 ust. 5 pkt 6 and 7a, art. 30a ust. 1 pkt 4 and ust.
+ * 6 updof). `amountPln` = `amount` x `exchangeRate`.
+ */
+export interface FlatRateIncome {
+  /**
+   * `merger-cash`: cash paid on top of the new shares. `merger-gain`: value of
+   * the new shares above the cost of the old ones, stated in PLN.
+   */
+  kind: 'merger-cash' | 'merger-gain';
+  symbol: string;
+  isin?: string | undefined;
+  account?: string | undefined;
+  date: Date;
+  currency: string;
+  amount: number;
+  exchangeRate: number;
+  amountPln: number;
+  rateUnavailable: boolean;
+  /** The old shares had no known cost, so the gain is overstated. */
+  costBasisMissing?: boolean | undefined;
+}
+
+/** Notices this module raises. */
+const NOTICE_SEVERITY = {
+  'merger-unclassified': 'draft',
+  'merger-value-missing': 'draft',
+  'boundary-sales-undecided': 'draft',
+  'carry-in-date-conflict': 'draft',
+  'boundary-sales-excluded': 'info',
+  'boundary-sales-counted': 'info',
+  'settles-next-year': 'info',
+  'settlement-estimated-year-end': 'info',
+  'borrow-fee-unallocated': 'info',
+  'merger-cash-mismatch': 'info',
+} as const satisfies Partial<Record<NoticeCode, CalculationNotice['severity']>>;
+
+type GainsNoticeCode = keyof typeof NOTICE_SEVERITY;
+
+/** Affected rows per notice; a detail object shared by several lots counts once. */
+type NoticeRows = Map<GainsNoticeCode, Set<CalculationNoticeDetail>>;
+
+function addNotice(
+  notices: NoticeRows,
+  code: GainsNoticeCode,
+  detail: CalculationNoticeDetail,
+): void {
+  const details = notices.get(code) ?? new Set<CalculationNoticeDetail>();
+  details.add(detail);
+  notices.set(code, details);
 }
 
 /** Non-fatal carry-in reconciliation findings. */
@@ -224,6 +302,23 @@ interface ShortLot {
   symbol: string;
   isin?: string | undefined;
   account?: string | undefined;
+  /** Foreign tax on the opening sale per share, in the trade currency and PLN. */
+  foreignTaxPerShare: number;
+  foreignTaxPerSharePln: number;
+  opening: EnrichedTrade;
+}
+
+/** Shares borrowed for one short lot (or the part of it one cover closes). */
+interface BorrowSpan {
+  opening: EnrichedTrade;
+  /** Covering buy; absent while the short is open. */
+  cover?: EnrichedTrade | undefined;
+  /** A merger ended the short without a result. */
+  endedAt?: Date | undefined;
+  /** Shares before all splits, so that spans of one queue stay comparable. */
+  quantity: number;
+  /** Result of the cover; absent when it is not in the tax period. */
+  result?: TradeResult | undefined;
 }
 
 interface UnmatchedShortCover {
@@ -310,6 +405,8 @@ function applyShortSplit(args: {
     proceedsPerShare: lot.proceedsPerShare / factor,
     commissionPerShare: lot.commissionPerShare / factor,
     price: lot.price / factor,
+    foreignTaxPerShare: lot.foreignTaxPerShare / factor,
+    foreignTaxPerSharePln: lot.foreignTaxPerSharePln / factor,
   }));
 }
 
@@ -355,6 +452,96 @@ type IsinMapFor = (account: string) => Map<string, string>;
 
 function isInPeriod(args: { datetime: Date; taxPeriod: TaxPeriod }): boolean {
   return isInTaxPeriod({ date: args.datetime, taxPeriod: args.taxPeriod });
+}
+
+function localDay(date: Date): number {
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+}
+
+/** Tax date of a trade, for the results of that trade. */
+function taxDateFields(
+  trade: EnrichedTrade,
+): Pick<TradeResult, 'taxDate' | 'taxDateEstimated'> {
+  if (!trade.taxDate) return {};
+  return {
+    taxDate: trade.taxDate,
+    ...(trade.taxDateEstimated ? { taxDateEstimated: true } : {}),
+  };
+}
+
+/** What deciding on the year of a sale needs. */
+interface DisposalContext {
+  taxPeriod: TaxPeriod;
+  boundarySales: BoundarySales | undefined;
+  notices: NoticeRows;
+}
+
+/**
+ * Whether a sale or short cover belongs to the tax period. Its tax date
+ * decides: income arises when ownership passes (art. 17 ust. 1ab pkt 1 updof;
+ * KIS 351.2024 put a sale of 29 December 2023 settled on 3 January 2024 in
+ * 2024), for a short when the shares are returned (art. 24 ust. 13). Without a
+ * tax date the execution time decides.
+ *
+ * A sale executed before the period with a tax date in it may already be in
+ * last year's return, so `boundarySales` says whether to count it.
+ */
+function countsInPeriod(args: {
+  context: DisposalContext;
+  trade: EnrichedTrade;
+  quantity: number;
+  /** Gross proceeds of the disposal in `currency` and PLN. */
+  amount: number;
+  currency: string;
+  amountPln: number;
+}): boolean {
+  const { trade, context } = args;
+  const { taxPeriod, notices } = context;
+  const { taxDate } = trade;
+  const executedIn = isInPeriod({ datetime: trade.datetime, taxPeriod });
+  if (!taxDate) return executedIn;
+  const taxedIn = isInPeriod({ datetime: taxDate, taxPeriod });
+  if (!executedIn && !taxedIn) return false;
+
+  const detail: CalculationNoticeDetail = {
+    symbol: trade.symbol,
+    isin: trade.isin,
+    ...accountField(trade.account),
+    date: trade.datetime,
+    taxDate,
+    quantity: args.quantity,
+    amount: args.amount,
+    currency: args.currency,
+    amountPln: args.amountPln,
+  };
+  if (
+    trade.taxDateEstimated &&
+    isNearYearEnd({ date: taxDate, currency: trade.currency })
+  ) {
+    addNotice(notices, 'settlement-estimated-year-end', detail);
+  }
+  if (!taxedIn) {
+    addNotice(notices, 'settles-next-year', detail);
+    return false;
+  }
+  if (executedIn) return true;
+
+  if (context.boundarySales === 'previous-year') {
+    addNotice(notices, 'boundary-sales-excluded', detail);
+    return false;
+  }
+  addNotice(
+    notices,
+    context.boundarySales === 'this-year'
+      ? 'boundary-sales-counted'
+      : 'boundary-sales-undecided',
+    detail,
+  );
+  return true;
 }
 
 function getOrCreateLots(
@@ -468,6 +655,7 @@ export function calculateCapitalGains(
         runPass({
           ...args,
           onWarning: undefined,
+          symbolToIsin: globalIsin,
           corporateActions: bucket.corporateActions,
           assigned: {
             trades,
@@ -501,7 +689,19 @@ export function calculateCapitalGains(
       });
     }
   }
-  const pass = runPass({ ...args, assigned, onWarning: args.onWarning });
+  const pass = runPass({ ...args, assigned, symbolToIsin: globalIsin });
+  // Only the final pass reports: the dry runs above collect the same rows.
+  for (const income of pass.flatRateIncome) args.onFlatRateIncome?.(income);
+  for (const [code, rows] of pass.notices) {
+    const details = [...rows];
+    args.onNotice?.({
+      code,
+      severity: NOTICE_SEVERITY[code],
+      count: details.length,
+      symbols: [...new Set(details.flatMap((d) => d.symbol ?? []))],
+      details,
+    });
+  }
   for (const { action, missing } of pass.transferShortfalls) {
     args.onWarning?.({
       kind: 'transfer-shortfall',
@@ -601,12 +801,17 @@ function componentStats(pass: ReturnType<typeof runPass>): ComponentStats {
       (shortfallByAccount.get(account) ?? 0) + missing,
     );
   }
-  const signature = pass.results
-    .filter((r) => r.type === 'sell')
-    .map(
-      (r) =>
-        `${r.symbol}|${String(r.datetime.getTime())}|${String(r.quantity)}|${r.costPln.toFixed(6)}|${String(r.costBasisMissing ?? false)}`,
-    )
+  // Merger income is summed: joining rows only regroups it between accounts.
+  const flatRate = pass.flatRateIncome.reduce((sum, r) => sum + r.amountPln, 0);
+  const signature = [
+    ...pass.results
+      .filter((r) => r.type === 'sell')
+      .map(
+        (r) =>
+          `${r.symbol}|${String(r.datetime.getTime())}|${String(r.quantity)}|${r.costPln.toFixed(6)}|${String(r.costBasisMissing ?? false)}`,
+      ),
+    `flat-rate|${flatRate.toFixed(6)}`,
+  ]
     .toSorted()
     .join(';');
   return { shortfall, shortfallByAccount, signature };
@@ -618,9 +823,13 @@ function runPass(
       ReturnType<typeof assignAccounts>,
       'trades' | 'carryInPositions' | 'accounts'
     >;
+    /** Over all accounts; matches borrow fees with their instrument. */
+    symbolToIsin: Map<string, string>;
   },
 ): {
   results: TradeResult[];
+  notices: NoticeRows;
+  flatRateIncome: FlatRateIncome[];
   shortfalls: ShortfallRequest[];
   transferShortfalls: TransferShortfall[];
   unmatchedShortCovers: UnmatchedShortCover[];
@@ -639,6 +848,16 @@ function runPass(
   const sellOrigins = new Map<TradeResult, EnrichedTrade>();
   const unmatchedShortCovers: UnmatchedShortCover[] = [];
   const mergedShorts: MergedShort[] = [];
+  const notices: NoticeRows = new Map();
+  const flatRateIncome: FlatRateIncome[] = [];
+  const disposal: DisposalContext = {
+    taxPeriod,
+    boundarySales: args.boundarySales,
+    notices,
+  };
+  const borrowSpans: BorrowSpan[] = [];
+  const shortUnits = new Map<string, number>();
+  const dateConflicts: CarryInDateConflict[] = [];
 
   // Build unified timeline (carry-ins are added below, after reconciliation)
   const timeline: TimelineEvent[] = [
@@ -682,6 +901,7 @@ function runPass(
       events: [...timeline],
       taxPeriod,
       onWarning: args.onWarning,
+      onDateConflict: (conflict) => dateConflicts.push(conflict),
     }),
   );
   timeline.sort(compareEvents);
@@ -713,6 +933,18 @@ function runPass(
       event.datetime.getTime() > periodEndTime
     ) {
       openShortsAtPeriodEnd = cloneShortQueues(shortQueues);
+    }
+    // Snapshots come sorted by year, so the first ones are due first.
+    while (
+      dateConflicts.length > 0 &&
+      dateConflicts[0].until < event.datetime.getTime()
+    ) {
+      flagDateConflict({
+        conflict: dateConflicts[0],
+        lots: lotQueues.get(dateConflicts[0].key) ?? [],
+        timeline,
+      });
+      dateConflicts.shift();
     }
     if (event.kind === 'carry-in') {
       getOrCreateLots(lotQueues, event.key).push({
@@ -746,9 +978,14 @@ function runPass(
         lotQueues,
         shortQueues,
         mergedShorts,
+        borrowSpans,
+        shortUnits,
         results,
         taxPeriod,
         symbolCountryMap,
+        notices,
+        flatRateIncome,
+        applyTreatments: args.onFlatRateIncome !== undefined,
       });
     } else {
       const before = results.length;
@@ -756,8 +993,10 @@ function runPass(
         trade: event.trade,
         lotQueues,
         shortQueues,
+        borrowSpans,
+        shortUnits,
         results,
-        taxPeriod,
+        disposal,
         symbolCountryMap,
         taintedQueues,
         transferShort,
@@ -771,11 +1010,30 @@ function runPass(
   }
   openShortsAtPeriodEnd ??= cloneShortQueues(shortQueues);
 
+  for (const [key, lots] of shortQueues) {
+    for (const lot of lots) {
+      borrowSpans.push({
+        opening: lot.opening,
+        quantity: lot.quantity / (shortUnits.get(key) ?? 1),
+      });
+    }
+  }
+  allocateBorrowFees({
+    fees: args.borrowFees ?? [],
+    spans: borrowSpans,
+    symbolToIsin: args.symbolToIsin,
+    taxPeriod,
+    notices,
+  });
+
   return {
     results,
-    // Covers after the tax year cannot change its result.
+    notices,
+    flatRateIncome,
+    // Covers taxed after the tax year cannot change its result.
     unmatchedShortCovers: unmatchedShortCovers.filter(
-      ({ trade }) => trade.datetime.getTime() <= periodEndTime,
+      ({ trade }) =>
+        (trade.taxDate ?? trade.datetime).getTime() <= periodEndTime,
     ),
     mergedShorts,
     openShorts: openShortPositions(openShortsAtPeriodEnd),
@@ -785,6 +1043,134 @@ function runPass(
     isinMapFor,
     sellOrigins,
   };
+}
+
+/** Account of a row; empty when it is not known. */
+function knownAccount(account: string | undefined): string {
+  return account === UNASSIGNED_ACCOUNT ? '' : (account ?? '');
+}
+
+function settlementDay(trade: EnrichedTrade): number {
+  return localDay(resolveSettlementDate({ trade }).date);
+}
+
+/**
+ * Add borrow fees to the cost of the shorts they were charged for: art. 24 ust.
+ * 14 updof deducts the expenses that made the sold shares available. A fee
+ * belongs to the shorts of its instrument (and account, if known) whose
+ * borrowing period contains its date, by quantity. That period runs from the
+ * settlement of the opening sale to the settlement of the cover, whichever date
+ * basis the session uses. Income arises on the return of the shares (ust. 13),
+ * so the fee counts with the cover; for a short still open it waits.
+ */
+function allocateBorrowFees(args: {
+  fees: readonly EnrichedTransactionFee[];
+  spans: readonly BorrowSpan[];
+  symbolToIsin: Map<string, string>;
+  taxPeriod: TaxPeriod;
+  notices: NoticeRows;
+}): void {
+  if (args.fees.length === 0) return;
+  const spans = args.spans.map((span) => ({
+    ...span,
+    instrument: instrumentGroup(span.opening, args.symbolToIsin),
+    account: knownAccount(span.opening.account),
+    from: settlementDay(span.opening),
+    to: span.cover
+      ? settlementDay(span.cover)
+      : span.endedAt
+        ? localDay(span.endedAt)
+        : Number.POSITIVE_INFINITY,
+  }));
+
+  for (const fee of args.fees) {
+    const day = localDay(fee.datetime);
+    const instrument = instrumentGroup(fee, args.symbolToIsin);
+    const account = knownAccount(fee.account);
+    const borrowed = spans.filter(
+      (span) =>
+        span.instrument === instrument &&
+        (!account || !span.account || span.account === account) &&
+        span.from <= day &&
+        day <= span.to,
+    );
+    const feePln = fee.amount * fee.exchangeRate;
+    if (borrowed.length === 0) {
+      if (isInPeriod({ datetime: fee.datetime, taxPeriod: args.taxPeriod })) {
+        addNotice(args.notices, 'borrow-fee-unallocated', {
+          symbol: fee.symbol,
+          isin: fee.isin,
+          ...accountField(fee.account),
+          date: fee.datetime,
+          amount: fee.amount,
+          currency: fee.currency,
+          amountPln: feePln,
+        });
+      }
+      continue;
+    }
+    const total = borrowed.reduce((sum, span) => sum + span.quantity, 0);
+    for (const { result, quantity } of borrowed) {
+      if (!result) continue;
+      result.costPln += (feePln * quantity) / total;
+      result.gainLossPln = result.proceedsPln - result.costPln;
+      result.taxPln = Math.max(result.gainLossPln, 0) * TAX_RATE;
+      if (fee.rateUnavailable) {
+        result.rateUnavailable = true;
+        result.costRateUnavailable = true;
+      }
+    }
+  }
+}
+
+/**
+ * A dated carry-in row that was dropped because imported buys explain the
+ * snapshot, although the row may describe other, older shares.
+ */
+interface CarryInDateConflict {
+  key: string;
+  /** End of the snapshot year (ms). */
+  until: number;
+  acquisitionDate: Date;
+  finding: LotFinding;
+}
+
+/**
+ * Mark the lots that replaced a dated carry-in row, unless one of them was
+ * acquired on the row's date. Both the trade day and the settlement day count
+ * as that date. FIFO needs the real acquisition order (art. 24 ust. 10 updof).
+ */
+function flagDateConflict(args: {
+  conflict: CarryInDateConflict;
+  /** The queue at the end of the snapshot year. */
+  lots: FifoLot[];
+  timeline: readonly TimelineEvent[];
+}): void {
+  const { conflict, lots } = args;
+  const day = localDay(conflict.acquisitionDate);
+  const boughtOnDay = (trade: EnrichedTrade) =>
+    [
+      trade.datetime,
+      trade.taxDate ?? trade.datetime,
+      resolveSettlementDate({ trade }).date,
+    ].some((date) => localDay(date) === day);
+  const explained =
+    lots.some(
+      (lot) =>
+        (lot.acquiredAt && localDay(lot.acquiredAt) === day) ||
+        (lot.buy && boughtOnDay(lot.buy)),
+    ) ||
+    args.timeline.some(
+      (event) =>
+        event.kind === 'trade' &&
+        event.trade.type === 'buy' &&
+        lotKey(event.trade) === conflict.key &&
+        boughtOnDay(event.trade),
+    );
+  if (explained) return;
+  for (const lot of lots) {
+    if (lot.buy) lot.findings = [...(lot.findings ?? []), conflict.finding];
+  }
 }
 
 /**
@@ -1065,6 +1451,8 @@ function buildCarryInEvents(args: {
   events: TimelineEvent[];
   taxPeriod: TaxPeriod;
   onWarning?: ((warning: CarryInWarning) => void) | undefined;
+  /** Receives dropped rows with an acquisition date, by snapshot year. */
+  onDateConflict: (conflict: CarryInDateConflict) => void;
 }): TimelineEvent[] {
   const { carryInPositions, events, taxPeriod, isinMapFor, accounts } = args;
   if (carryInPositions.length === 0) return [];
@@ -1250,6 +1638,23 @@ function buildCarryInEvents(args: {
           const used = Math.min(remaining, row.seedQty);
           row.seedQty -= used;
           remaining -= used;
+          if (row.pos.acquisitionDate) {
+            args.onDateConflict({
+              key,
+              until: yearEnd,
+              acquisitionDate: row.pos.acquisitionDate,
+              finding: {
+                code: 'carry-in-date-conflict',
+                detail: {
+                  symbol: row.pos.symbol,
+                  isin: row.pos.isin,
+                  ...accountField(row.pos.account),
+                  date: row.pos.acquisitionDate,
+                  quantity: used,
+                },
+              },
+            });
+          }
           if (
             row.seedQty > eps &&
             !row.pos.costMissing &&
@@ -1369,72 +1774,173 @@ function processTransfer(args: {
   }
 }
 
-function processAction(args: {
+interface ActionArgs {
   action: EnrichedCorporateAction;
   isinMapFor: IsinMapFor;
-  accounts: readonly string[];
   isNewSplit: (key: string, action: EnrichedCorporateAction) => boolean;
   taintedQueues: Set<string>;
   lotQueues: Map<string, FifoLot[]>;
   shortQueues: Map<string, ShortLot[]>;
   mergedShorts: MergedShort[];
+  borrowSpans: BorrowSpan[];
+  shortUnits: Map<string, number>;
   results: TradeResult[];
   taxPeriod: TaxPeriod;
   symbolCountryMap: Map<string, string>;
-}): void {
-  for (const target of actionTargets(args.action, args.accounts)) {
-    applyActionToQueue({ ...args, ...target });
+  notices: NoticeRows;
+  flatRateIncome: FlatRateIncome[];
+  /** Whether merger treatments apply; see `onFlatRateIncome`. */
+  applyTreatments: boolean;
+}
+
+function processAction(
+  args: ActionArgs & { accounts: readonly string[] },
+): void {
+  const { action } = args;
+  const targets = actionTargets(action, args.accounts);
+  if (action.type === 'stock-split') {
+    for (const target of targets) applySplitToQueue({ ...args, ...target });
+    return;
+  }
+
+  // A row without an account covers every account, so its totals are shared out
+  // by the old shares each one holds.
+  const held = targets.reduce(
+    (sum, { key }) =>
+      sum +
+      (args.lotQueues.get(key) ?? []).reduce((q, lot) => q + lot.quantity, 0),
+    0,
+  );
+  const { cashPerShare, cashMismatch } = mergerCashPerShare({ action, held });
+  const inPeriod = isInPeriod({
+    datetime: action.datetime,
+    taxPeriod: args.taxPeriod,
+  });
+  const detail: CalculationNoticeDetail = {
+    symbol: action.symbol,
+    isin: action.isin,
+    ...accountField(action.account),
+    date: action.datetime,
+    quantity: held,
+  };
+  if (held > 0 && cashMismatch && inPeriod) {
+    addNotice(args.notices, 'merger-cash-mismatch', {
+      ...detail,
+      amount: action.cashTotalProceeds,
+      currency: action.cashCurrency,
+    });
+  }
+
+  // A cash-only buyout is an ordinary sale and needs no treatment.
+  const exchangesShares = (action.conversionRatio ?? 0) > 0;
+  const treatment = args.applyTreatments ? action.mergerTreatment : undefined;
+  let finding: LotFinding | undefined;
+  if (exchangesShares && !treatment) {
+    finding = { code: 'merger-unclassified', detail };
+  } else if (
+    exchangesShares &&
+    treatment === 'taxable' &&
+    !((action.newSharesValue ?? 0) > 0)
+  ) {
+    finding = { code: 'merger-value-missing', detail };
+  }
+  if (finding && held > 0 && inPeriod) {
+    addNotice(args.notices, finding.code, finding.detail);
+  }
+
+  for (const target of targets) {
+    applyMergerToQueue({
+      ...args,
+      ...target,
+      held,
+      cashPerShare,
+      treatment,
+      finding,
+      inPeriod,
+    });
   }
 }
 
-function applyActionToQueue(args: {
+/**
+ * Cash per old share. The statement's total is exact while the rate per share
+ * is rounded, so the total is used when both agree within 1%. A larger
+ * difference usually means that the imported history lacks shares.
+ */
+function mergerCashPerShare(args: {
   action: EnrichedCorporateAction;
-  account: string;
-  key: string;
-  isinMapFor: IsinMapFor;
-  isNewSplit: (key: string, action: EnrichedCorporateAction) => boolean;
-  taintedQueues: Set<string>;
-  lotQueues: Map<string, FifoLot[]>;
-  shortQueues: Map<string, ShortLot[]>;
-  mergedShorts: MergedShort[];
-  results: TradeResult[];
-  taxPeriod: TaxPeriod;
-  symbolCountryMap: Map<string, string>;
-}): void {
+  held: number;
+}): { cashPerShare: number; cashMismatch: boolean } {
+  const cashPerShare = args.action.cashPerShare ?? 0;
+  const total = args.action.cashTotalProceeds;
+  if (total === undefined || args.held <= 0) {
+    return { cashPerShare, cashMismatch: false };
+  }
+  const product = args.held * cashPerShare;
+  return Math.abs(total - product) <= product * 0.01
+    ? { cashPerShare: total / args.held, cashMismatch: false }
+    : { cashPerShare, cashMismatch: true };
+}
+
+function applySplitToQueue(args: ActionArgs & { key: string }): void {
   const { action, lotQueues, key } = args;
   const lots = lotQueues.get(key);
   const shorts = args.shortQueues.get(key);
-
-  if (action.type === 'stock-split') {
-    if (!lots?.length && !shorts?.length) return;
-    // The same split reported by two sources applies once per queue.
-    if (!args.isNewSplit(key, action)) return;
-    if (lots && lots.length > 0) {
-      const newLots = applyStockSplit({
-        lots,
+  if (!lots?.length && !shorts?.length) return;
+  // The same split reported by two sources applies once per queue.
+  if (!args.isNewSplit(key, action)) return;
+  if (lots && lots.length > 0) {
+    const newLots = applyStockSplit({
+      lots,
+      numerator: action.numerator,
+      denominator: action.denominator,
+    });
+    lotQueues.set(key, newLots);
+  }
+  if (shorts && shorts.length > 0) {
+    args.shortQueues.set(
+      key,
+      applyShortSplit({
+        lots: shorts,
         numerator: action.numerator,
         denominator: action.denominator,
-      });
-      lotQueues.set(key, newLots);
-    }
-    if (shorts && shorts.length > 0) {
-      args.shortQueues.set(
-        key,
-        applyShortSplit({
-          lots: shorts,
-          numerator: action.numerator,
-          denominator: action.denominator,
-        }),
-      );
-    }
-    return;
+      }),
+    );
   }
+  args.shortUnits.set(
+    key,
+    ((args.shortUnits.get(key) ?? 1) * action.numerator) / action.denominator,
+  );
+}
+
+function applyMergerToQueue(
+  args: ActionArgs & {
+    account: string;
+    key: string;
+    /** Old shares in all queues the merger applies to. */
+    held: number;
+    cashPerShare: number;
+    treatment: EnrichedCorporateAction['mergerTreatment'];
+    /** Open question about this merger, passed on to the new lots. */
+    finding: LotFinding | undefined;
+    inPeriod: boolean;
+  },
+): void {
+  const { action, lotQueues, key, inPeriod } = args;
+  const lots = lotQueues.get(key);
+  const shorts = args.shortQueues.get(key);
 
   // Mergers are applied to long lots only. A short position in the merged
   // instrument is dropped and reported, since its result is not calculated.
   if (shorts && shorts.length > 0) {
     args.shortQueues.delete(key);
-    if (isInPeriod({ datetime: action.datetime, taxPeriod: args.taxPeriod })) {
+    for (const lot of shorts) {
+      args.borrowSpans.push({
+        opening: lot.opening,
+        endedAt: action.datetime,
+        quantity: lot.quantity / (args.shortUnits.get(key) ?? 1),
+      });
+    }
+    if (inPeriod) {
       for (const position of openShortPositions(new Map([[key, shorts]]))) {
         args.mergedShorts.push({ position, date: action.datetime });
       }
@@ -1442,14 +1948,20 @@ function applyActionToQueue(args: {
   }
   if (!lots || lots.length === 0) return;
 
-  // action.type === 'merger'
+  const quantity = lots.reduce((sum, lot) => sum + lot.quantity, 0);
+  const newSharesValue =
+    action.newSharesValue === undefined
+      ? undefined
+      : (action.newSharesValue * quantity) / args.held;
   const mergerResult = applyMerger({
     lots,
     conversionRatio: action.conversionRatio ?? 0,
-    cashPerShare: action.cashPerShare ?? 0,
+    cashPerShare: args.cashPerShare,
     cashCurrency: action.cashCurrency ?? '',
     cashExchangeRate: action.cashExchangeRate,
-    newSharesValue: action.newSharesValue,
+    newSharesValue,
+    treatment: args.treatment,
+    mergedAt: action.datetime,
   });
 
   // Remove old symbol lots
@@ -1465,15 +1977,73 @@ function applyActionToQueue(args: {
     args.taintedQueues.add(targetKey);
   }
   if (mergerResult.newLots.length > 0 && targetKey) {
-    const targetLots = getOrCreateLots(lotQueues, targetKey);
-    targetLots.push(...mergerResult.newLots);
+    const { finding } = args;
+    insertLots({
+      queue: getOrCreateLots(lotQueues, targetKey),
+      lots: finding
+        ? mergerResult.newLots.map((lot) => ({
+            ...lot,
+            findings: [...(lot.findings ?? []), finding],
+          }))
+        : mergerResult.newLots,
+    });
+  }
+  if (!inPeriod) return;
+
+  const costBasisMissing =
+    mergerResult.costMissing || args.taintedQueues.has(key)
+      ? { costBasisMissing: true }
+      : {};
+  const usesOldCost = () => {
+    for (const { findings = [] } of lots) {
+      for (const f of findings) addNotice(args.notices, f.code, f.detail);
+    }
+  };
+
+  if (args.treatment && mergerResult.newLots.length > 0) {
+    // Income from participation in profits (art. 24 ust. 5 pkt 6 and 7a updof),
+    // taxed at 19% without costs (art. 30a ust. 1 pkt 4 and ust. 6).
+    const income = {
+      symbol: action.symbol,
+      isin: action.isin,
+      ...accountField(args.account),
+      date: action.datetime,
+    };
+    const rateUnavailable =
+      action.cashRateUnavailable || !(action.cashExchangeRate > 0);
+    if (mergerResult.cashProceeds > 0) {
+      args.flatRateIncome.push({
+        ...income,
+        kind: 'merger-cash',
+        currency: mergerResult.cashCurrency,
+        amount: mergerResult.cashProceeds,
+        exchangeRate: action.cashExchangeRate,
+        amountPln: mergerResult.cashProceeds * action.cashExchangeRate,
+        rateUnavailable,
+      });
+    }
+    if (args.treatment === 'taxable' && (newSharesValue ?? 0) > 0) {
+      usesOldCost();
+      // A gain of 0 is reported only when a missing rate may hide a real one.
+      if (mergerResult.gainPln > 0 || rateUnavailable) {
+        args.flatRateIncome.push({
+          ...income,
+          kind: 'merger-gain',
+          currency: 'PLN',
+          amount: mergerResult.gainPln,
+          exchangeRate: 1,
+          amountPln: mergerResult.gainPln,
+          rateUnavailable: rateUnavailable || mergerResult.costRateUnavailable,
+          ...costBasisMissing,
+        });
+      }
+    }
+    return;
   }
 
-  // Record cash proceeds as synthetic sell (if in tax period)
-  if (
-    mergerResult.cashProceeds > 0 &&
-    isInPeriod({ datetime: action.datetime, taxPeriod: args.taxPeriod })
-  ) {
+  // Record cash proceeds as synthetic sell
+  if (mergerResult.cashProceeds > 0) {
+    usesOldCost();
     const cashExRate = action.cashExchangeRate;
     const proceedsPln = mergerResult.cashProceeds * cashExRate;
     const costPln = mergerResult.cashCostPln;
@@ -1498,9 +2068,7 @@ function applyActionToQueue(args: {
       country: args.symbolCountryMap.get(action.symbol) ?? 'XX',
       foreignTaxPln: 0,
       foreignTaxOriginal: 0,
-      ...(mergerResult.costMissing || args.taintedQueues.has(key)
-        ? { costBasisMissing: true }
-        : {}),
+      ...costBasisMissing,
     });
   }
 }
@@ -1509,8 +2077,10 @@ function processTrade(args: {
   trade: EnrichedTrade;
   lotQueues: Map<string, FifoLot[]>;
   shortQueues: Map<string, ShortLot[]>;
+  borrowSpans: BorrowSpan[];
+  shortUnits: Map<string, number>;
   results: TradeResult[];
-  taxPeriod: TaxPeriod;
+  disposal: DisposalContext;
   symbolCountryMap: Map<string, string>;
   /** Queues that sold shares they did not hold: every later sell is a draft. */
   taintedQueues: Set<string>;
@@ -1518,7 +2088,7 @@ function processTrade(args: {
   shortfalls: ShortfallRequest[];
   unmatchedShortCovers: UnmatchedShortCover[];
 }): void {
-  const { trade, lotQueues, results, taxPeriod } = args;
+  const { trade, lotQueues, results, disposal } = args;
   const key = lotKey(trade);
   // Float subtraction leaves ~1e-15 residue (e.g. 0.1+0.2 != 0.3).
   // Compare against epsilon scaled to trade size, capped so a real
@@ -1545,6 +2115,9 @@ function processTrade(args: {
     let openingCommissionOriginal = 0;
     let coverPricePln = 0;
     let coverCommissionPln = 0;
+    let foreignTaxOriginal = 0;
+    let foreignTaxPln = 0;
+    const spans: BorrowSpan[] = [];
     let earliestOpenedAt: Date | undefined;
     let firstCurrency: string | undefined;
     let firstRate: number | undefined;
@@ -1560,6 +2133,13 @@ function processTrade(args: {
         openingCommissionOriginal += usedQty * lot.commissionPerShare;
         coverPricePln += usedQty * trade.price * trade.exchangeRate;
         coverCommissionPln += usedQty * commissionPerSharePln;
+        foreignTaxOriginal += usedQty * lot.foreignTaxPerShare;
+        foreignTaxPln += usedQty * lot.foreignTaxPerSharePln;
+        spans.push({
+          opening: lot.opening,
+          cover: trade,
+          quantity: usedQty / (args.shortUnits.get(key) ?? 1),
+        });
         firstCurrency ??= lot.currency;
         firstRate ??= lot.exchangeRate;
         if (lot.rateUnavailable) proceedsRateUnavailable = true;
@@ -1577,10 +2157,20 @@ function processTrade(args: {
     if (coveredQty > qtyEpsilon) {
       const costPln = coverPricePln + coverCommissionPln + openingCommissionPln;
       const gainLossPln = coverProceedsPln - costPln;
-      if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
-        results.push({
+      if (
+        countsInPeriod({
+          context: disposal,
+          trade,
+          quantity: coveredQty,
+          amount: coverProceedsOriginal,
+          currency: firstCurrency ?? trade.currency,
+          amountPln: coverProceedsPln,
+        })
+      ) {
+        const result: TradeResult = {
           symbol: trade.symbol,
           datetime: trade.datetime,
+          ...taxDateFields(trade),
           type: 'sell',
           source: trade.source ?? 'trade',
           quantity: coveredQty,
@@ -1601,12 +2191,15 @@ function processTrade(args: {
           rateUnavailable: trade.rateUnavailable || proceedsRateUnavailable,
           costRateUnavailable: trade.rateUnavailable,
           country: args.symbolCountryMap.get(trade.symbol) ?? 'XX',
-          foreignTaxPln: 0,
-          foreignTaxOriginal: 0,
+          foreignTaxPln,
+          foreignTaxOriginal,
           short: true,
           openedAt: earliestOpenedAt ?? trade.datetime,
-        });
+        };
+        results.push(result);
+        for (const span of spans) span.result = result;
       }
+      args.borrowSpans.push(...spans);
     }
 
     if (remainingQty > qtyEpsilon) {
@@ -1643,13 +2236,18 @@ function processTrade(args: {
         rateUnavailable,
         ...(incentive?.costMissing ? { costMissing: true } : {}),
         acquiredAt: trade.datetime,
+        buy: trade,
       });
 
-      if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
+      // A buy has no income: it is listed in the year it was executed.
+      if (
+        isInPeriod({ datetime: trade.datetime, taxPeriod: disposal.taxPeriod })
+      ) {
         const fraction = trade.quantity > 0 ? remainingQty / trade.quantity : 0;
         results.push({
           symbol: trade.symbol,
           datetime: trade.datetime,
+          ...taxDateFields(trade),
           type: 'buy',
           source: trade.source ?? 'trade',
           quantity: remainingQty,
@@ -1682,6 +2280,7 @@ function processTrade(args: {
   let remainingQty = trade.quantity;
   let costRateUnavailable = false;
   let costMissing = false;
+  const findings = new Set<LotFinding>();
 
   while (remainingQty > qtyEpsilon && lots.length > 0) {
     const lot = lots[0];
@@ -1691,6 +2290,7 @@ function processTrade(args: {
     totalCostPln += usedQty * (lot.costPerSharePln + lot.commissionPerSharePln);
     remainingQty -= usedQty;
     if (lot.costMissing) costMissing = true;
+    for (const finding of lot.findings ?? []) findings.add(finding);
 
     if (lot.quantity - usedQty <= qtyEpsilon) {
       lots.shift();
@@ -1711,6 +2311,12 @@ function processTrade(args: {
   if (shortOpenQty > 0) {
     // Opening short sale: proceeds are deferred to the cover date (art. 24
     // ust. 13–14 updof). Covers consume these lots FIFO (art. 24 ust. 10).
+    // Foreign tax on the opening sale is creditable with that income (art. 30b
+    // ust. 5a), so it stays on the lot too.
+    const foreignTaxPerShare =
+      trade.quantity > 0
+        ? Math.max(trade.foreignTax ?? 0, 0) / trade.quantity
+        : 0;
     const shorts = getOrCreateShortLots(args.shortQueues, key);
     shorts.push({
       quantity: shortOpenQty,
@@ -1734,6 +2340,10 @@ function processTrade(args: {
       symbol: trade.symbol,
       isin: trade.isin,
       account: trade.account,
+      foreignTaxPerShare,
+      foreignTaxPerSharePln:
+        foreignTaxPerShare * (trade.foreignTaxExchangeRate ?? 0),
+      opening: trade,
     });
   } else if (remainingQty > qtyEpsilon) {
     // The account sold shares its history does not explain: they cost 0 and
@@ -1762,11 +2372,24 @@ function processTrade(args: {
     trade.commission * trade.commissionExchangeRate * fraction;
   totalCostPln += sellCommissionPln;
 
-  if (isInPeriod({ datetime: trade.datetime, taxPeriod })) {
+  if (
+    countsInPeriod({
+      context: disposal,
+      trade,
+      quantity: closedQty,
+      amount: trade.proceeds * fraction,
+      currency: trade.currency,
+      amountPln: proceedsPln,
+    })
+  ) {
+    for (const { code, detail } of findings) {
+      addNotice(disposal.notices, code, detail);
+    }
     const foreignTaxOriginal = Math.max(trade.foreignTax ?? 0, 0) * fraction;
     results.push({
       symbol: trade.symbol,
       datetime: trade.datetime,
+      ...taxDateFields(trade),
       type: 'sell',
       source: trade.source ?? 'trade',
       quantity: closedQty,
