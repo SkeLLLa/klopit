@@ -80,7 +80,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 
 ## AI discovery endpoints
 
-- [Full documentation as one Markdown file](https://klopit.co.pl/llms-full.txt) (every docs page also has a Markdown mirror at its URL + `index.md`)
+- [Full documentation as one Markdown file](https://klopit.co.pl/llms-full.txt) (docs pages only; every klopit.co.pl page listed above also has a Markdown mirror at its URL + `index.md`)
 - [AI summary](https://klopit.co.pl/ai/summary.json)
 - [AI FAQ](https://klopit.co.pl/ai/faq.json)
 - [AI service description](https://klopit.co.pl/ai/service.json)
@@ -90,37 +90,53 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 
 ## Capabilities
 
-- Import CSV from Interactive Brokers Activity Statements (trades, dividends, withholding tax, corporate actions).
-- Import PDF from IBI Capital for ESPP and RSU grants with per-grant FIFO lots.
+- Import CSV from Interactive Brokers Activity Statements (trades, dividends, withholding tax, corporate actions, credit interest, stock-borrow fees, ADR/GDR fees).
+- Import PDF from IBI Capital (trade confirmations, ESPP and RSU statements).
 - Import CSV from Charles Schwab (ESPP deposits, RSU vests, sales). Schwab dividends are not imported (add dividends and their withholding by hand).
 - Manual entry for trades, dividends (with the tax withheld abroad) and carry-in positions for any other broker.
-- Capital gains via FIFO per ISIN and per broker account (art. 24 ust. 10 ustawy o PIT), with lot-level isolation for ESPP grants.
+- Capital gains via FIFO per ISIN and per broker account (art. 24 ust. 10 ustawy o PIT), with lot-level isolation for IBI ESPP and RSU lots.
 - NBP Table A average exchange rates from the last business day before the tax date of each trade and the payment date of each dividend.
-- Foreign dividend withholding credit capped per dividend at the lower of 19% and the tax-treaty rate (default), or at 19% as an option.
-- Settlement date decides the NBP rate and the tax year of a sale (default for new sessions); trade date is an option. Missing settlement dates are estimated.
-- Mergers: the user chooses neutral or taxable treatment. Spin-offs, securities lending, options, futures and crypto-assets are not calculated.
+- Foreign dividend withholding credit, capped separately for each dividend.
+- Credit interest paid by the broker on uninvested cash, taxed at 19%.
+- Short sales, counted when the short is covered.
+- Mergers: the user chooses neutral or taxable treatment.
+- Not calculated: spin-offs, rights issues, securities lending, options, futures, bonds, currency gains, OKI accounts and crypto-assets.
 - PIT-38 Section C (proceeds and costs), Section D (tax base and 19% tax), Section G (tax on foreign dividends and interest, and the payment summary with the total tax due in poz. 51). Section H (monthly flat-rate tax) and sections E and F (crypto-assets) are not calculated.
-- Field numbers of the PIT-38 edition for the tax year, from 2021 on.
+- Field numbers of the PIT-38 edition for the tax year: editions (15) to (18), tax years 2021–2026.
 - PIT/ZG per-country breakdown using ISIN country mapping, required only where foreign tax on gains is credited.
 - Loss carryforward over 5 years: up to 50% of the loss per year, or a one-off deduction of up to 5 000 000 zł, chosen per loss.
 - Other costs entered by hand: margin interest, account and market-data fees.
 - Carry-in positions across tax years.
 - Symbol-to-country override table for treaty rate selection.
 
-## Legal basis (ustawa o PIT)
+## Defaults and options
 
-Polish personal income tax act (ustawa z dnia 26 lipca 1991 r. o podatku dochodowym od osób fizycznych), consolidated text.
+The user can change these four options for each session (one tax year) in Settings. "Older sessions" are those created before database version 18: they keep the values that match their earlier results until the user changes them.
+
+- `tradeDateBasis`: new sessions `settlement`, older sessions `trade`. The date that decides the NBP rate and the tax year of a trade: the settlement date or the trade date. Missing settlement dates are estimated. An older session that had the former T+2 switch on keeps `settlement-rate-only`: the rate of the estimated settlement date, the tax year of the trade date.
+- `dividendCreditCap`: new sessions `treaty`, older sessions `treaty`. The cap on the foreign tax credited for each dividend: the lower of 19% and the tax-treaty rate. The option `domestic19` caps it at 19%; two NSA judgments support that, but the tax authority still applies the treaty rate and may dispute it.
+- `shortBorrowFees`: new sessions `deduct`, older sessions `exclude`. Whether stock-borrow fees are a cost of the covered short sale they belong to.
+- `reduceAdrFeesFromDividends`: new sessions `off`, older sessions unchanged. ADR/GDR fees do not reduce the taxed dividend. Turning this on has no legal support that we could find.
+
+## Legal basis
+
+Polish personal income tax act (ustawa z dnia 26 lipca 1991 r. o podatku dochodowym od osób fizycznych, "ustawa o PIT") and tax ordinance (ustawa z dnia 29 sierpnia 1997 r. – Ordynacja podatkowa), consolidated texts.
 
 - art. 30b ust. 1 ustawy o PIT — 19% tax on income from the paid disposal of securities and derivatives (capital gains)
 - art. 30b ust. 5a–5b ustawy o PIT — deduction of tax paid abroad on that income, limited to the proportional part of the Polish tax
 - art. 30b ust. 6 ustawy o PIT — annual return for this income: the return under art. 45 ust. 1a pkt 1 (PIT-38)
 - art. 45 ust. 1 i ust. 1a pkt 1 ustawy o PIT — filing window 15 February – 30 April of the following year; a separate return for art. 30b income
+- art. 30a ust. 1 pkt 3 ustawy o PIT — 19% flat tax on interest on money held in an account (broker credit interest)
 - art. 30a ust. 1 pkt 4 ustawy o PIT — 19% flat tax on dividends and other income from a share in the profits of legal persons
+- art. 30a ust. 2 ustawy o PIT — the flat rate applies with regard to double-tax treaties; with ust. 9, the basis of the default treaty cap on the credit
 - art. 30a ust. 9 ustawy o PIT — deduction of tax paid abroad on dividends, capped at the tax at 19%
 - art. 17 ust. 1ab pkt 1 ustawy o PIT — revenue from a sale arises when ownership passes to the buyer (in practice, at settlement)
 - art. 11a ust. 1–2 ustawy o PIT — foreign-currency income and costs converted at the NBP average rate from the last business day before the income or cost date
 - art. 24 ust. 10 ustawy o PIT — FIFO when the purchase price cannot be identified, applied separately for each securities account
+- art. 24 ust. 13–14 ustawy o PIT — income from a short sale is determined when the borrowed securities are returned or bought back; the cost of borrowing them is deductible (whether every US short sale qualifies is not settled)
 - art. 9 ust. 3 ustawy o PIT — loss carryforward: 5 years, at most 50% of the loss per year, or a one-off deduction of up to 5 000 000 zł
+- art. 63 § 1 Ordynacji podatkowej — rounding to the nearest full złoty: the capital gains tax base, the capital gains tax due and the dividend tax due
+- art. 63 § 1a Ordynacji podatkowej — tax base and tax rounded up to the full grosz, only for income under art. 30a ust. 1 pkt 1–3 (here: credit interest)
 
 ## Disclaimer
 
