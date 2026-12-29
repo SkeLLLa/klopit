@@ -1,5 +1,6 @@
 import type {
   CalculationNoticeDetail,
+  CorporateAction,
   EnrichedTrade,
   MergerTreatment,
 } from '../types.js';
@@ -12,6 +13,7 @@ export interface LotFinding {
   code:
     | 'merger-unclassified'
     | 'merger-value-missing'
+    | 'split-ratio-invalid'
     | 'carry-in-date-conflict';
   /** Shared by all lots one finding touches, so it is counted once. */
   detail: CalculationNoticeDetail;
@@ -58,6 +60,20 @@ export interface MergerResult {
   costRateUnavailable: boolean;
   /** Any consumed lot had no known acquisition cost. */
   costMissing?: boolean | undefined;
+}
+
+/**
+ * New shares per old share; undefined when the stored ratio cannot be used
+ * (older app versions saved 0 for a cleared field).
+ */
+export function splitRatio(
+  action: Pick<CorporateAction, 'numerator' | 'denominator'>,
+): number | undefined {
+  const { numerator, denominator } = action;
+  const ratio = numerator / denominator;
+  return numerator > 0 && ratio > 0 && Number.isFinite(ratio)
+    ? ratio
+    : undefined;
 }
 
 /**

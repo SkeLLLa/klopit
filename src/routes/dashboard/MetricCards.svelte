@@ -27,6 +27,8 @@
     taxSummary.totalProceedsPln - taxSummary.totalCostPln,
   );
 
+  const mergerIncome = $derived(taxSummary.totalMergerIncomePln ?? 0);
+
   const creditInterestTax = $derived(
     taxSummary.totalCreditInterestPln * TAX_RATE,
   );
@@ -93,9 +95,19 @@
       lowerIsBetter: false,
     },
     {
-      label: m.dash_dividend_income(),
+      label:
+        mergerIncome > 0
+          ? m.dash_dividend_merger_income()
+          : m.dash_dividend_income(),
       value: taxSummary.totalDividendsPln,
-      subtitle: m.dash_from_dividends({ count: String(dividendCount) }),
+      subtitle: [
+        ...(dividendCount > 0 || mergerIncome <= 0
+          ? [m.dash_from_dividends({ count: String(dividendCount) })]
+          : []),
+        ...(mergerIncome > 0
+          ? [m.dash_from_mergers({ amount: formatPln(mergerIncome) })]
+          : []),
+      ].join(', '),
       color: 'green',
       prevValue: prevYearSummary?.totalDividendsPln,
       lowerIsBetter: false,

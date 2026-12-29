@@ -1,3 +1,4 @@
+import { splitRatio } from '../../core/tax/corporate-actions.js';
 import { dividendMatchKey } from '../../core/tax/dividends.js';
 import type {
   CarryInPosition,
@@ -33,6 +34,7 @@ export type ManualEntryValidationCode =
   | 'settlement-before-trade'
   | 'foreign-tax-invalid'
   | 'new-shares-value-invalid'
+  | 'split-ratio-invalid'
   | 'loss-year-invalid'
   | 'deducted-invalid'
   | 'deducted-exceeds-loss'
@@ -499,6 +501,17 @@ export async function updateCorporateAction(args: {
     (!Number.isFinite(newSharesValue) || newSharesValue < 0)
   ) {
     throw new ManualEntryValidationError('new-shares-value-invalid');
+  }
+  if (
+    type !== undefined ||
+    'numerator' in args.changes ||
+    'denominator' in args.changes
+  ) {
+    const stored = await db.corporateActions.get(args.id);
+    const merged = stored && { ...stored, ...args.changes };
+    if (merged?.type === 'stock-split' && splitRatio(merged) === undefined) {
+      throw new ManualEntryValidationError('split-ratio-invalid');
+    }
   }
   await db.corporateActions.update(args.id, {
     ...args.changes,

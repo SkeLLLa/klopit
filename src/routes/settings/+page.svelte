@@ -133,7 +133,10 @@
   let backupMessage: string | null = $state(null);
   let pendingBackup: BackupFile | null = $state(null);
 
-  const BACKUP_ERROR_MESSAGES: Record<BackupErrorCode, () => string> = {
+  const BACKUP_ERROR_MESSAGES: Record<
+    BackupErrorCode,
+    (details: string) => string
+  > = {
     corrupt: () => m.settings_backup_error_corrupt(),
     format: () => m.settings_backup_error_format(),
     formatVersion: () => m.settings_backup_error_format_version(),
@@ -141,10 +144,13 @@
     schemaOlder: () => m.settings_backup_error_schema_older(),
     tooLarge: () => m.settings_backup_error_too_large(),
     invalid: () => m.settings_backup_error_invalid(),
+    exportInvalid: (details) =>
+      m.settings_backup_error_export_invalid({ error: details }),
   };
 
   function describeBackupError(e: unknown): string {
-    if (e instanceof BackupError) return BACKUP_ERROR_MESSAGES[e.code]();
+    if (e instanceof BackupError)
+      return BACKUP_ERROR_MESSAGES[e.code](e.message);
     return m.settings_backup_error_generic({
       error: e instanceof Error ? e.message : String(e),
     });

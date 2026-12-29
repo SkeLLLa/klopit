@@ -455,7 +455,7 @@ Note: `capitalGainTaxPln` in the summary is the **pre-rounding, pre-deduction** 
 **Other costs (Data → Other costs).** Costs that belong to no single trade are added to poz. 23, converted at the NBP rate of the last business day before payment. They count before the loss deduction, so poz. 28 falls with them.
 
 - **Margin interest:** only the part of the credit spent on securities ([art. 23 ust. 1 pkt 38b](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23), [MF brochure for 2026](https://podatki-arch.mf.gov.pl/media/11108/broszura-do-pit-38-za-2026-r-do-publikacji.pdf)).
-- **Account and market-data fees:** accepted in [KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620), only for securities already sold.
+- **Account and market-data fees:** accepted in [KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620), only for securities already sold. The ruling names derivatives when it accepts market-data fees; using it for shares is our reading.
 - **Not deductible:** VPS hosting, trading software licences and analytics subscriptions were refused in the same ruling.
 
 In a year without sales they are left out and a notice says so.
@@ -913,6 +913,7 @@ Choices that belong to one row are made on that row: merger treatment, loss meth
 | -------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `merger-unclassified`      | A merger that matters this year has no treatment                                                   | Choosing one                                                                  |
 | `merger-value-missing`     | `taxable` without a value for the new shares                                                       | Entering the value                                                            |
+| `split-ratio-invalid`      | A sale or short cover uses shares held through a split whose stored ratio is 0 or missing          | Entering the split ratio                                                      |
 | `boundary-sales-undecided` | Sales from last year settled this year, and the app cannot tell whether you declared them          | Answering the question                                                        |
 | `basis-switch-gap`         | Last year's session uses `settlement`, this one `trade`, and a sale falls between them             | Using one basis in both sessions                                              |
 | `reversal-ambiguous`       | A dividend or tax reversal could belong to either of two years, or corrections exceed the payment  | Editing or deleting the rows                                                  |

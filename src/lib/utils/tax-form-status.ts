@@ -152,6 +152,13 @@ export const DRAFT_NOTICES: Record<
     fix: '/data',
     docs: DOCS.pit38,
   },
+  'split-ratio-invalid': {
+    title: m.calc_notice_split_ratio_title,
+    text: m.calc_notice_split_ratio_text,
+    action: m.calc_notice_split_ratio_action,
+    fix: '/data',
+    docs: DOCS.ibkr,
+  },
   'boundary-sales-undecided': {
     title: m.calc_notice_boundary_undecided_title,
     text: m.calc_notice_boundary_undecided_text,

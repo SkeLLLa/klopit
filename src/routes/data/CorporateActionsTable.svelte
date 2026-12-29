@@ -122,8 +122,8 @@
   let editSymbol = $state('');
   let editIsin = $state('');
   let editDatetime = $state('');
-  let editNumerator = $state('');
-  let editDenominator = $state('');
+  let editNumerator: NumberInput = $state('');
+  let editDenominator: NumberInput = $state('');
   let editTargetSymbol = $state('');
   let editTargetIsin = $state('');
   let editConversionRatio = $state('');
@@ -185,6 +185,13 @@
       editError = m.calc_merger_currency_missing();
       return;
     }
+    // Only a split is calculated from these two numbers.
+    const numerator = parseNumberInput(editNumerator);
+    const denominator = parseNumberInput(editDenominator);
+    if (!isMerger && !((numerator ?? 0) > 0 && (denominator ?? 0) > 0)) {
+      editError = m.data_split_ratio_invalid();
+      return;
+    }
     try {
       await updateCorporateAction({
         id: editingId,
@@ -193,8 +200,8 @@
           symbol: editSymbol.trim().toUpperCase(),
           isin: editIsin.trim() || undefined,
           datetime,
-          numerator: parseFloat(editNumerator) || 0,
-          denominator: parseFloat(editDenominator) || 0,
+          numerator: numerator ?? 0,
+          denominator: denominator ?? 0,
           targetSymbol: editTargetSymbol.trim().toUpperCase() || undefined,
           targetIsin: editTargetIsin.trim() || undefined,
           conversionRatio: parseFloat(editConversionRatio) || undefined,
@@ -276,6 +283,12 @@
         <p>{m.merger_guide_neutral()}</p>
         <p>{m.merger_guide_taxable()}</p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a
+            href={`${localizeHref('/docs/ibkr')}#mergers`}
+            class="underline underline-offset-2"
+          >
+            {m.docs_legal_merger_title()}
+          </a>
           <a
             href={localizeHref('/docs/pit-38')}
             class="underline underline-offset-2"
@@ -483,6 +496,12 @@
                           <option value="taxable">{m.merger_taxable()}</option>
                         </select>
                       </label>
+                      <a
+                        href={`${localizeHref('/docs/ibkr')}#mergers`}
+                        class="self-start text-xs underline underline-offset-2"
+                      >
+                        {m.merger_guide_summary()}
+                      </a>
                       {#if editTreatment === 'neutral'}
                         <label
                           class="flex max-w-sm items-start gap-2 text-xs text-slate-600 dark:text-slate-300"

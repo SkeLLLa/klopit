@@ -3,34 +3,29 @@
 
   import ImportPanel from './ImportPanel.svelte';
 
-  import type { SessionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { InputsChangedError } from '#lib/services/session.js';
+  import {
+    InputsChangedError,
+    isStoredResultStale,
+  } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
-  import { isSessionStale } from '#lib/utils/stale.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
   let {
     sessionId,
-    session,
     hasData,
   }: {
     sessionId: string;
-    session: SessionRecord | undefined;
     hasData: boolean;
   } = $props();
 
   let recalculating = $state(false);
   let recalcError: string | null = $state(null);
 
-  const stale = $derived(
-    isSessionStale({
-      calculatedAt: session?.calculatedAt,
-      dataUpdatedAt: session?.dataUpdatedAt,
-    }),
-  );
-  const showRecalc = $derived(
-    !!session?.calculatedAt && stale && hasData && !recalculating,
-  );
+  const stale = useLiveQuery(() => isStoredResultStale({ sessionId }), {
+    deps: () => sessionId,
+  });
+  const showRecalc = $derived(!!stale.current && hasData && !recalculating);
 
   async function handleRecalculate() {
     recalculating = true;

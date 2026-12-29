@@ -54,6 +54,7 @@ const ENTRY_ERROR_TEXT: Record<ManualEntryValidationCode, () => string> = {
   'withholding-not-finite': m.data_validation_must_be_non_negative,
   'foreign-tax-invalid': m.data_validation_must_be_non_negative,
   'new-shares-value-invalid': m.data_validation_must_be_non_negative,
+  'split-ratio-invalid': m.data_split_ratio_invalid,
   'deducted-invalid': m.data_validation_must_be_non_negative,
   'withholding-exceeds-gross': m.data_validation_withholding_exceeds_gross,
   'linked-key-change': m.data_withholding_amount_hint,

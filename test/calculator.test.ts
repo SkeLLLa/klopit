@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { describe, it } from 'node:test';
 
 import { ibkrDefinition } from '../src/core/parsers/ibkr/index.js';
+import { countDividends, sumMergerIncome } from '../src/core/tax/aggregates.js';
 import {
   calculateTaxes,
   countSkippedIncomeRows,
@@ -1187,6 +1188,9 @@ const runMerger = (
     ...args,
   });
 
+const runTaxableMerger = (dividends: CalculateTaxesArgs['dividends'] = []) =>
+  runMerger({ mergerTreatment: 'taxable' }, { dividends });
+
 void describe('mergers in section G', () => {
   void it('neutral: only the cash is income (art. 24 ust. 5 pkt 6)', () => {
     const { pit38, summary, codes } = runMerger({ mergerTreatment: 'neutral' });
@@ -1209,6 +1213,32 @@ void describe('mergers in section G', () => {
     assert.equal(pit38[30], 0);
     assert.equal(pit38[47], 190);
     assert.equal(pit38[51], 190);
+  });
+
+  void it('marks merger income, apart from a dividend paid that day', () => {
+    // Cash 500 and gain 500, plus a dividend of 80 merged into one PLN row.
+    const alone = runTaxableMerger();
+    assert.equal(alone.summary.totalMergerIncomePln, 1000);
+    assert.equal(sumMergerIncome({ rows: alone.dividends }), 1000);
+    assert.equal(countDividends({ rows: alone.dividends }), 0);
+
+    const paid = makeDiv({
+      symbol: 'OLD',
+      currency: 'PLN',
+      date: new Date(2024, 6, 1),
+      amount: 80,
+      exchangeRate: 1,
+    });
+    const mixed = runTaxableMerger([paid]);
+    assert.deepEqual(
+      mixed.dividends.map((d) => [d.amountPln, d.mergerIncomePln]),
+      [[1080, 1000]],
+    );
+    assert.equal(countDividends({ rows: mixed.dividends }), 1);
+
+    const dividendOnly = calculate2024({ dividends: [paid] });
+    assert.equal(dividendOnly.summary.totalMergerIncomePln, 0);
+    assert.equal(dividendOnly.dividends[0].mergerIncomePln, undefined);
   });
 
   void it('unclassified: the cash is a sale and the form a draft', () => {
@@ -1255,6 +1285,101 @@ void describe('mergers in section G', () => {
       },
     );
     assert.equal(summary.missingCostCount, 1);
+  });
+});
+
+const split = (
+  numerator: number,
+  denominator: number,
+): EnrichedCorporateAction => ({
+  type: 'stock-split',
+  symbol: 'OLD',
+  datetime: new Date(2024, 6, 1),
+  numerator,
+  denominator,
+  cashExchangeRate: 0,
+  cashRateUnavailable: false,
+});
+
+void describe('stock split with an unusable ratio', () => {
+  const buy = plnTrade({
+    symbol: 'OLD',
+    datetime: new Date(2024, 0, 15),
+    quantity: 10,
+    price: 100,
+  });
+
+  void it('is not applied and makes a sale of the shares a draft', () => {
+    for (const [numerator, denominator] of [
+      [0, 1],
+      [2, 0],
+      [0, 0],
+      [NaN, 1],
+      [-2, 1],
+    ]) {
+      const run = (soldAt: Date) =>
+        calculate2024({
+          trades: [
+            buy,
+            plnTrade({
+              symbol: 'OLD',
+              datetime: soldAt,
+              quantity: 5,
+              proceeds: 800,
+              type: 'sell',
+            }),
+          ],
+          corporateActions: [split(numerator, denominator)],
+        });
+      // Half of the 10 shares: cost 500 of 1,000.
+      const { pit38, find } = run(new Date(2024, 8, 2));
+      assert.deepEqual([pit38[22], pit38[23]], [800, 500]);
+      assert.equal(find('split-ratio-invalid')?.severity, 'draft');
+      assert.equal(find('split-ratio-invalid')?.count, 1);
+      // Sold before the split: the ratio does not matter.
+      assert.deepEqual(run(new Date(2024, 2, 4)).codes, []);
+    }
+  });
+
+  void it('makes cash of a later neutral merger a draft', () => {
+    const { pit38, codes } = calculate2024({
+      trades: [buy],
+      corporateActions: [
+        split(0, 1),
+        merger({
+          mergerTreatment: 'neutral',
+          datetime: new Date(2024, 7, 1),
+        }),
+      ],
+    });
+    // 19% of 10 x 50.
+    assert.equal(pit38[47], 95);
+    assert.deepEqual(codes, ['split-ratio-invalid']);
+  });
+
+  void it('makes the cover of a short a draft', () => {
+    const { pit38, codes } = calculate2024({
+      trades: [
+        plnTrade({
+          symbol: 'OLD',
+          datetime: new Date(2024, 2, 4),
+          quantity: 10,
+          proceeds: 1000,
+          type: 'sell',
+          positionEffect: 'open',
+        }),
+        plnTrade({
+          symbol: 'OLD',
+          datetime: new Date(2024, 8, 2),
+          quantity: 10,
+          price: 60,
+          positionEffect: 'close',
+        }),
+      ],
+      corporateActions: [split(0, 1)],
+    });
+    assert.deepEqual([pit38[22], pit38[23]], [1000, 600]);
+    assert.deepEqual(codes, ['split-ratio-invalid']);
   });
 });
 

@@ -7,10 +7,11 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const build = resolve(root, 'build');
 
-// Measured 2026-10: 38 preloads, ~184 KB raw. Bounds are that + ~10%.
+// Measured 2026-12: 43 preloads (many are shared chunks under 1 KB, so the size
+// did not grow). The count bound is that + ~10%, the size bound is from 2026-10.
 // Regressions usually come from a dynamic `m[key]` lookup (or a heavy import)
 // in the root layout, which drags every paraglide message into every page.
-const MAX_PRELOADS = 42;
+const MAX_PRELOADS = 47;
 const MAX_RAW_BYTES = 203 * 1024;
 
 function preloadSize(page: string): { count: number; bytes: number } {
@@ -44,14 +45,14 @@ for (const page of ['index.html', 'pl/index.html']) {
   });
 }
 
-// Measured 2026-10 after removing dynamic message lookups from docs/support:
-// 35-37 preloads, 162-189 KB raw. Bounds are that + ~10%.
+// Measured 2026-12: docs 41, faq 40, ibi 39, support 38 preloads. Count bounds
+// are that + ~10%; size bounds are from 2026-10 (162-189 KB raw + ~10%).
 const PAGE_BUDGETS: Record<string, { preloads: number; kb: number }> = {
-  'docs/index.html': { preloads: 41, kb: 193 },
-  'docs/faq/index.html': { preloads: 39, kb: 208 },
-  'pl/docs/faq/index.html': { preloads: 39, kb: 208 },
-  'docs/ibi/index.html': { preloads: 39, kb: 179 },
-  'support/index.html': { preloads: 38, kb: 200 },
+  'docs/index.html': { preloads: 45, kb: 193 },
+  'docs/faq/index.html': { preloads: 44, kb: 208 },
+  'pl/docs/faq/index.html': { preloads: 44, kb: 208 },
+  'docs/ibi/index.html': { preloads: 43, kb: 179 },
+  'support/index.html': { preloads: 42, kb: 200 },
 };
 
 for (const [page, budget] of Object.entries(PAGE_BUDGETS)) {

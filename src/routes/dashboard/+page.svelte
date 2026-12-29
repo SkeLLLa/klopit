@@ -7,6 +7,7 @@
     RefreshCw,
   } from '@lucide/svelte';
 
+  import { countDividends } from '../../core/tax/aggregates.js';
   import CountryExposureBar from './CountryExposureBar.svelte';
   import CurrencyExposureBar from './CurrencyExposureBar.svelte';
   import GainsTaxDonut from './GainsTaxDonut.svelte';
@@ -403,7 +404,7 @@
       {taxSummary}
       prevYearSummary={prevYearData.current?.summary}
       {sellTradeCount}
-      dividendCount={dividendResults.filter((d) => !d.isInfo).length}
+      dividendCount={countDividends({ rows: dividendResults })}
       creditInterestCount={creditInterestResults.length}
     />
     <div

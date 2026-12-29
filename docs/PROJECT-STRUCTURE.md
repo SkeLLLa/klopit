@@ -48,9 +48,9 @@ klopit/
 │   │   ├── db.ts                 # Dexie database schema (current version v18) & initialization
 │   │   ├── db-tables.ts          # INPUT_TABLES / DERIVED_TABLES classification
 │   │   ├── db-migrations.ts, db-hooks.ts
-│   │   ├── nav.ts                # Navigation & page metadata
+│   │   ├── nav.ts, nav-labels.ts # Navigation & page metadata
 │   │   ├── services/
-│   │   │   ├── session.ts        # Session CRUD, resolveCalculationOptions()
+│   │   │   ├── session.ts        # Session CRUD, resolveCalculationOptions(), isStoredResultStale()
 │   │   │   ├── import.ts         # Import orchestration (parser lookup, parse, bulkAdd)
 │   │   │   ├── import-files.ts   # Multi-file import wrapper used by the UI
 │   │   │   ├── import-warnings.ts # Groups warnings, translates them on display
@@ -60,6 +60,7 @@ klopit/
 │   │   │   ├── accounts.ts       # Accounts of a session
 │   │   │   ├── carry-in.ts       # Carry-in positions
 │   │   │   ├── incentive.ts      # RSU / ESPP regime per symbol
+│   │   │   ├── country-overrides.ts # Country per symbol set by the user
 │   │   │   └── backup.ts         # Backup export / import (JSON, BACKUP_MIGRATIONS)
 │   │   ├── utils/
 │   │   │   ├── live-query.svelte.ts    # Dexie → Svelte reactivity bridge
@@ -116,7 +117,7 @@ klopit/
 │   │       ├── SectionG.svelte   # Dividend tax section
 │   │       ├── SectionH.svelte   # Monthly tax section (placeholder)
 │   │       ├── PitZgView.svelte  # PIT/ZG attachment
-│   │       ├── DocumentSidebar.svelte, FormField.svelte
+│   │       ├── DocumentSidebar.svelte, SectionHeader.svelte, FormField.svelte
 │   │       ├── OppDonation.svelte # Charity donation input
 │   │       └── ...
 │   │
@@ -147,7 +148,8 @@ klopit/
 │
 ├── examples/                     # Sample activity statements (sources: THIRD_PARTY_NOTICES.md)
 ├── static/                       # Static assets (icons, theme-init.js, robots.txt, ...)
-├── scripts/                      # generate-ai-metadata.ts
+├── scripts/                      # generate-ai-metadata.ts, generate-llms-full.ts, generate-icons.ts,
+│                                 #   html-to-markdown.ts, sitemap-transform.ts
 ├── build/                        # Pre-rendered static HTML (generated)
 ├── vite.config.ts                # Vite, SvelteKit (adapter, kit.csp, prerender) and Paraglide config
 ├── .mise.toml                    # Pinned Node 26 / pnpm 12
@@ -169,7 +171,7 @@ User action: Click "Import" → Select file → Choose broker
 
 ↓
 
-ImportDialog (UI)
+ImportPanel (UI)
   → calls importFiles() (import-files.ts), one file at a time → importFile()
 
 ↓

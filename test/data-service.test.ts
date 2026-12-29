@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 
-import type { PriorYearLoss, Trade } from '../src/core/types.js';
+import type {
+  CorporateAction,
+  PriorYearLoss,
+  Trade,
+} from '../src/core/types.js';
 
 const runes = globalThis as unknown as {
   $state: <T>(value: T) => T;
@@ -382,6 +386,44 @@ void describe('data service', () => {
         (await db.corporateActions.get(id))?.mergerTreatment,
         undefined,
       );
+    });
+  });
+
+  void describe('stock splits', () => {
+    void it('refuses a ratio that is empty, zero, negative or not finite', async () => {
+      const sessionId = await newSession();
+      const id = await db.corporateActions.add({
+        type: 'stock-split',
+        symbol: 'ACME',
+        datetime: new Date(2026, 3, 1),
+        numerator: 4,
+        denominator: 1,
+        sessionId,
+      });
+      assert.ok(id !== undefined);
+      const update = (changes: Partial<CorporateAction>) =>
+        data.updateCorporateAction({ id, changes });
+      await Promise.all(
+        [0, -2, NaN, Infinity].flatMap((bad) => [
+          rejects(update({ numerator: bad }), 'split-ratio-invalid'),
+          rejects(update({ denominator: bad }), 'split-ratio-invalid'),
+        ]),
+      );
+      await rejects(
+        update({ numerator: -4, denominator: -1 }),
+        'split-ratio-invalid',
+      );
+      await rejects(
+        update({ numerator: undefined } as object),
+        'split-ratio-invalid',
+      );
+      assert.equal((await db.corporateActions.get(id))?.numerator, 4);
+
+      await update({ numerator: 1, denominator: 3 });
+      assert.equal((await db.corporateActions.get(id))?.denominator, 3);
+      // A merger is not calculated from these numbers.
+      await update({ type: 'merger', numerator: 0 });
+      await rejects(update({ type: 'stock-split' }), 'split-ratio-invalid');
     });
   });
 

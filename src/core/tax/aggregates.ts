@@ -16,6 +16,25 @@ export function sumDividendIncome(args: { rows: DividendResult[] }): number {
   return args.rows.reduce((s, d) => s + d.amountPln, 0);
 }
 
+/** Sum the merger income within the dividend rows (PLN). */
+export function sumMergerIncome(args: {
+  rows: readonly DividendResult[];
+}): number {
+  return args.rows.reduce((s, d) => s + (d.mergerIncomePln ?? 0), 0);
+}
+
+/** Number of rows with a dividend: no info rows or rows of merger income only. */
+export function countDividends(args: {
+  rows: readonly DividendResult[];
+}): number {
+  return args.rows.filter(
+    (d) =>
+      !d.isInfo &&
+      (d.mergerIncomePln === undefined ||
+        d.amountPln - d.mergerIncomePln >= 0.005),
+  ).length;
+}
+
 /** Sum total withholding tax paid abroad (PLN). */
 export function sumWithholding(args: { rows: DividendResult[] }): number {
   return args.rows.reduce(

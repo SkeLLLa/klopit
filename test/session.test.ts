@@ -2,6 +2,8 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
+import type { TaxSummaryRecord } from '../src/lib/db.js';
+
 // Imported after fake-indexeddb: `db.ts` opens the database on load.
 const [
   { db },
@@ -10,6 +12,7 @@ const [
     createSession,
     deleteSession,
     InputsChangedError,
+    isStoredResultStale,
     resolveCalculationOptions,
     updateSession,
   },
@@ -39,6 +42,29 @@ void describe('createSession', () => {
       boundarySales: undefined,
     });
     assert.equal(session.rulesNoticePending, undefined);
+  });
+});
+
+void describe('isStoredResultStale', () => {
+  void it('reads the stored result, so one of an older version is stale', async () => {
+    const { id } = await createSession({ year: 2026 });
+    const isStale = () => isStoredResultStale({ sessionId: id });
+    assert.equal(await isStale(), false);
+
+    // An old tab calculated after the last change of the data.
+    await db.sessions.update(id, {
+      calculatedAt: new Date(2026, 1, 2),
+      dataUpdatedAt: new Date(2026, 1, 1),
+    });
+    const summary = { sessionId: id, year: 2026 } as TaxSummaryRecord;
+    await db.taxSummaries.put(summary);
+    assert.equal(await isStale(), true);
+
+    const options = resolveCalculationOptions({ session: {} });
+    await db.taxSummaries.put({ ...summary, options });
+    assert.equal(await isStale(), false);
+    await db.sessions.update(id, { dataUpdatedAt: new Date(2026, 1, 3) });
+    assert.equal(await isStale(), true);
   });
 });
 
