@@ -40,7 +40,7 @@
   <text
     x="1010" y="470"
     text-anchor="middle"
-    font-family="system-ui, -apple-system, Arial, sans-serif"
+    font-family="Onest, system-ui, sans-serif"
     font-size="360" font-weight="900"
     fill="#10B981" opacity="0.04"
   >38</text>
@@ -79,64 +79,54 @@
   <!-- ── App name: "klo" emerald + "PIT" white ── -->
   <!-- Baseline at y=325 vertically centres with icon midpoint y≈296 -->
   <text
-    font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+    font-family="Onest, system-ui, sans-serif"
     font-weight="800" font-size="88" letter-spacing="-2"
   >
     <tspan x="278" y="325" fill="#10B981">klo</tspan><tspan fill="#F8FAFC">PIT</tspan>
   </text>
 
-  <!-- ── Tagline ── -->
-  <text
+  <!-- ── Tagline and summary: text from messages/*.json ── -->
+  <text id="tagline"
     x="280" y="374"
-    font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+    font-family="Onest, system-ui, sans-serif"
     font-size="25" font-weight="500" fill="#94A3B8"
-  >PIT-38 Tax Calculator for Polish Investors</text>
-
-  <!-- ── Feature summary line ── -->
-  <text
+  >Free PIT-38 Tax Calculator — Online, Open-Source</text>
+  <text id="summary"
     x="280" y="416"
-    font-family="system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif"
+    font-family="Onest, system-ui, sans-serif"
     font-size="19" fill="#475569"
-  >CSV import  ·  NBP rates  ·  FIFO cost basis  ·  PIT-38 &amp; PIT/ZG  ·  Browser-only</text>
+  >Import broker data · Verify FIFO and NBP rates · Generate PIT-38</text>
 
   <!-- ── Divider ── -->
   <line x1="80" y1="450" x2="640" y2="450" stroke="#1E293B" stroke-width="1.5"/>
 
-  <!-- ── Feature badge chips ── -->
-
-  <!-- Browser-only (emerald) -->
-  <rect x="80"  y="468" width="178" height="42" rx="21" fill="#022C22" stroke="#10B981" stroke-width="1.5"/>
-  <text x="169" y="494" text-anchor="middle"
-        font-family="system-ui, -apple-system, sans-serif"
+  <!-- ── Badge chips: text, x and width set by scripts/generate-og-images.ts ── -->
+  <rect id="signup-chip" x="80" y="468" width="130" height="42" rx="21" fill="#022C22" stroke="#10B981" stroke-width="1.5"/>
+  <text id="signup" x="145" y="494" text-anchor="middle"
+        font-family="Onest, system-ui, sans-serif"
         font-size="15" font-weight="600" fill="#34D399"
-  >Browser-only</text>
-
-  <!-- Interactive Brokers (blue) -->
-  <rect x="272" y="468" width="204" height="42" rx="21" fill="#0C1E3D" stroke="#3B82F6" stroke-width="1.5"/>
-  <text x="374" y="494" text-anchor="middle"
-        font-family="system-ui, -apple-system, sans-serif"
+  >No Signup</text>
+  <rect id="brokers-chip" x="224" y="468" width="189" height="42" rx="21" fill="#0C1E3D" stroke="#3B82F6" stroke-width="1.5"/>
+  <text id="brokers" x="318.5" y="494" text-anchor="middle"
+        font-family="Onest, system-ui, sans-serif"
         font-size="15" font-weight="600" fill="#93C5FD"
-  >Interactive Brokers</text>
-
-  <!-- FIFO (slate) -->
-  <rect x="490" y="468" width="148" height="42" rx="21" fill="#0F172A" stroke="#475569" stroke-width="1.5"/>
-  <text x="564" y="494" text-anchor="middle"
-        font-family="system-ui, -apple-system, sans-serif"
+  >IBKR · IBI · Schwab</text>
+  <rect id="fifo-chip" x="427" y="468" width="174" height="42" rx="21" fill="#0F172A" stroke="#475569" stroke-width="1.5"/>
+  <text id="fifo" x="514" y="494" text-anchor="middle"
+        font-family="Onest, system-ui, sans-serif"
         font-size="15" font-weight="600" fill="#94A3B8"
-  >FIFO Method</text>
-
-  <!-- AGPL (amber) -->
-  <rect x="652" y="468" width="166" height="42" rx="21" fill="#1C1207" stroke="#D97706" stroke-width="1.5"/>
-  <text x="735" y="494" text-anchor="middle"
-        font-family="system-ui, -apple-system, sans-serif"
+  >FIFO Calculation</text>
+  <rect id="license-chip" x="615" y="468" width="205" height="42" rx="21" fill="#1C1207" stroke="#D97706" stroke-width="1.5"/>
+  <text id="license" x="717.5" y="494" text-anchor="middle"
+        font-family="Onest, system-ui, sans-serif"
         font-size="15" font-weight="600" fill="#FCD34D"
-  >Open-source · AGPL</text>
+  >Open-Source · AGPL</text>
 
   <!-- ── URL ── -->
   <text
     x="1200" y="608"
     text-anchor="end"
-    font-family="system-ui, -apple-system, sans-serif"
+    font-family="Onest, system-ui, sans-serif"
     font-size="22" font-weight="600" fill="#10B981" opacity="0.85"
   >klopit.co.pl</text>
 </svg>

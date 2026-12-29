@@ -98,6 +98,17 @@ void test('built pages share one entity graph and localized head metadata', (t) 
       }
     }
 
+    const image = `og-image${lang === 'en' ? '' : `-${lang}`}.png`;
+    for (const [attr, key] of [
+      ['property', 'og:image'],
+      ['name', 'twitter:image'],
+    ] as const) {
+      const url = metaContent(html, attr, key).join();
+      if (url !== `https://klopit.co.pl/${image}`) {
+        failures.push(`${rel}: ${key} is ${url || 'missing'}, not ${image}`);
+      }
+    }
+
     const nodes = jsonLdNodes(html);
     for (const type of ['Organization', 'WebSite']) {
       const node = nodes.find((n) => n['@type'] === type);
@@ -161,6 +172,19 @@ void test('built pages share one entity graph and localized head metadata', (t) 
 
   assert.ok(checked > 0, 'no indexable pages found in build/');
   assert.deepEqual(failures, []);
+});
+
+void test('share images are 1280×640 PNGs in every language', (t) => {
+  if (!existsSync(buildDir)) {
+    t.skip('build/ not found — run `pnpm build` first');
+    return;
+  }
+
+  for (const name of ['og-image.png', 'og-image-pl.png', 'og-image-uk.png']) {
+    const png = readFileSync(join(buildDir, name));
+    assert.equal(png.toString('latin1', 1, 4), 'PNG', name);
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1280, 640]);
+  }
 });
 
 const canonicalOf = (html: string) =>
