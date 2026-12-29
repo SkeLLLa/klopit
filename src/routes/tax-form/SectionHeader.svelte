@@ -4,7 +4,7 @@
     pickLegalSources,
     type LegalSourceKey,
   } from '#lib/components/docs/sources.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import type { DocsPage } from '#lib/utils/tax-form-status.js';
 
   let {
@@ -36,7 +36,7 @@
   </h3>
   {#if seeTransactionsHref && seeTransactionsLabel}
     <a
-      href={localizeHref(seeTransactionsHref)}
+      href={pageHref(seeTransactionsHref)}
       class="text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"
     >
       {seeTransactionsLabel}
@@ -47,7 +47,7 @@
   <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     {#if docs}
       <a
-        href={localizeHref(docs.path)}
+        href={pageHref(docs.path)}
         class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
       >
         {docs.label()}

@@ -5,8 +5,8 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import PriorLossTable from '#lib/components/PriorLossTable.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
 
   pageTitle.set(m.page_prior_losses());
@@ -41,7 +41,7 @@
       <p>{m.lossmethod_explain_one_off()}</p>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <a
-          href={`${localizeHref('/docs/pit-38')}#straty`}
+          href={`${pageHref('/docs/pit-38')}#straty`}
           class="underline underline-offset-2"
         >
           {m.nav_docs_pit38()}
@@ -60,7 +60,7 @@
         {m.prior_losses_no_session()}
       </p>
       <a
-        href={localizeHref('/data')}
+        href={pageHref('/data')}
         class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
       >
         {m.tax_go_to_data()} <ArrowRight size={14} />

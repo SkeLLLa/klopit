@@ -4,7 +4,6 @@
 
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     describeImportWarning,
     importWarningDocsPath,
@@ -12,6 +11,7 @@
   } from '#lib/services/import-warnings.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import { kindLabel } from '#lib/utils/skipped-row.js';
 
   let { sessionId }: { sessionId: string } = $props();
@@ -132,7 +132,7 @@
               <td class="px-3 py-2 text-xs text-slate-600 dark:text-slate-400">
                 {row.description ?? '—'}
                 {#if row.docsPath}
-                  <a href={localizeHref(row.docsPath)} class="underline">
+                  <a href={pageHref(row.docsPath)} class="underline">
                     {m.importcheck_docs_link()}
                   </a>
                 {/if}

@@ -9,8 +9,8 @@
 
   import { docsSources } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let { data } = $props();
 
@@ -49,7 +49,7 @@
       {#each data.brokers as broker (broker.id)}
         {@const detail = content.brokerDetails[broker.id]}
         <a
-          href={localizeHref(detail.docsHref)}
+          href={pageHref(detail.docsHref)}
           class="group rounded-lg border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-600 dark:hover:bg-emerald-500/10"
         >
           <div class="mb-3 flex items-center justify-between gap-2">
@@ -150,21 +150,21 @@
         {content.manualBody}
       </p>
       <a
-        href={localizeHref('/data')}
+        href={pageHref('/data')}
         class="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
       >
         {content.manualCta}
         <ArrowRight size={12} />
       </a>
       <a
-        href={localizeHref('/docs/revolut')}
+        href={pageHref('/docs/revolut')}
         class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
       >
         {content.revolutLabel}
         <ArrowRight size={12} />
       </a>
       <a
-        href={localizeHref('/docs/alternatives')}
+        href={pageHref('/docs/alternatives')}
         class="mt-2 flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
       >
         {content.alternativesLabel}

@@ -5,7 +5,6 @@
   import { BrokerId } from '../../core/types.js';
 
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { importFiles } from '#lib/services/import-files.js';
   import type { ImportFileResult } from '#lib/services/import-files.js';
   import {
@@ -14,6 +13,7 @@
   } from '#lib/services/import-warnings.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
   import { formatDate } from '#lib/utils/format-date.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let {
     sessionId,
@@ -217,7 +217,7 @@
                     <li>
                       {describeImportWarning({ warning })}
                       {#if docsPath}
-                        <a href={localizeHref(docsPath)} class="underline">
+                        <a href={pageHref(docsPath)} class="underline">
                           {m.importcheck_docs_link()}
                         </a>
                       {/if}

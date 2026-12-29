@@ -11,7 +11,6 @@
   } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     BackupError,
     exportBackup,
@@ -32,6 +31,7 @@
   } from '#lib/state/logger.svelte.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { sessionState } from '#lib/state/session.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import {
     describeCalculationError,
     DOCS,
@@ -289,7 +289,7 @@
 {#snippet references(docs: DocsPage, sources: LegalSource[])}
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <a
-      href={localizeHref(docs.path)}
+      href={pageHref(docs.path)}
       class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
     >
       {docs.label()}
@@ -527,7 +527,7 @@
               <div class="space-y-1.5">
                 <p>{m.settings_pitzg_tooltip()}</p>
                 <a
-                  href={localizeHref('/docs/pit-zg')}
+                  href={pageHref('/docs/pit-zg')}
                   class="inline-flex items-center gap-1 font-medium text-blue-700 hover:underline dark:text-blue-300"
                 >
                   {m.tax_pitzg_learn_more()}

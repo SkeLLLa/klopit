@@ -12,7 +12,6 @@
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type DividendRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { resolveDividendCountry } from '#lib/services/country-overrides.js';
   import {
     saveDividend,
@@ -22,6 +21,7 @@
   import { describeEntryError } from '#lib/utils/dividend-input.js';
   import { formatDate } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let {
     sessionId,
@@ -89,7 +89,7 @@
     class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
   >
     <a
-      href={localizeHref('/docs/dividends/us-15-or-19')}
+      href={pageHref('/docs/dividends/us-15-or-19')}
       class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
     >
       {m.nav_docs_div_usa()}

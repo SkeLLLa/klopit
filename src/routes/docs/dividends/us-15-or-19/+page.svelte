@@ -3,8 +3,8 @@
 
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let { data } = $props();
 
@@ -37,7 +37,7 @@
       keys={['art30a', 'mfTreaties']}
     />
     <a
-      href={localizeHref('/data')}
+      href={pageHref('/data')}
       class="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-600"
     >
       {content.cta}
@@ -211,7 +211,7 @@
   <section class="grid gap-3 sm:grid-cols-3">
     {#each content.relatedLinks as link (link.href)}
       <a
-        href={localizeHref(link.href)}
+        href={pageHref(link.href)}
         class="rounded-lg border border-slate-200 bg-white p-4 text-sm font-semibold text-slate-900 transition hover:border-emerald-300 hover:bg-emerald-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-emerald-600 dark:hover:bg-emerald-500/10"
       >
         {link.label}

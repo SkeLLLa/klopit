@@ -27,7 +27,6 @@
     CreditInterestResultRecord,
   } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { isStoredResultStale } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
@@ -35,6 +34,7 @@
   import { formatAccount } from '#lib/utils/account.js';
   import { formatDate } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import {
     describeCalculationError,
     DOCS,
@@ -183,7 +183,7 @@
       {m.dash_no_sessions()}
     </p>
     <a
-      href={localizeHref('/data')}
+      href={pageHref('/data')}
       class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
     >
       {m.tax_go_to_data()} <ArrowRight size={14} />
@@ -197,7 +197,7 @@
       {m.dash_not_calculated()}
     </p>
     <a
-      href={localizeHref('/tax-form')}
+      href={pageHref('/tax-form')}
       class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
     >
       {m.nav_tax_form()} <ArrowRight size={14} />
@@ -262,7 +262,7 @@
       >
         <AlertTriangle size={16} />
         <span>{m.dash_rates_warning()}</span>
-        <a href={localizeHref('/rates')} class="ml-auto font-medium underline">
+        <a href={pageHref('/rates')} class="ml-auto font-medium underline">
           {m.page_rates()}
         </a>
       </div>
@@ -277,7 +277,7 @@
         <AlertTriangle size={16} />
         <span>{m.dashboard_cost_basis_missing_warning()}</span>
         <a
-          href={localizeHref('/data#carry-in')}
+          href={pageHref('/data#carry-in')}
           class="ml-auto font-medium underline"
         >
           {m.data_tab_carry_in()}
@@ -330,7 +330,7 @@
                   date: formatDate(warning.before),
                 })}
                 <a
-                  href={localizeHref(transferHref(warning))}
+                  href={pageHref(transferHref(warning))}
                   class="ml-1 font-medium underline"
                 >
                   {m.data_add_transfer()}
@@ -409,14 +409,11 @@
     <div
       class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-slate-400"
     >
-      <a
-        href={localizeHref(DOCS.pit38.path)}
-        class="underline underline-offset-2"
-      >
+      <a href={pageHref(DOCS.pit38.path)} class="underline underline-offset-2">
         {DOCS.pit38.label()}
       </a>
       <a
-        href={localizeHref(DOCS.dividends.path)}
+        href={pageHref(DOCS.dividends.path)}
         class="underline underline-offset-2"
       >
         {DOCS.dividends.label()}

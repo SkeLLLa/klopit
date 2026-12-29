@@ -2,7 +2,8 @@
   import { page } from '$app/state';
 
   import { m } from '#lib/paraglide/messages.js';
-  import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   const isNotFound = $derived(page.status === 404);
 
@@ -25,7 +26,7 @@
     <ul class="mt-6 space-y-2">
       <li>
         <a
-          href={localizeHref('/')}
+          href={pageHref('/')}
           class="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
         >
           {m.error_404_link_home()}
@@ -33,7 +34,7 @@
       </li>
       <li>
         <a
-          href={localizeHref('/docs/')}
+          href={pageHref('/docs/')}
           class="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
         >
           {m.error_404_link_docs()}
@@ -41,7 +42,7 @@
       </li>
       <li>
         <a
-          href={localizeHref('/docs/faq/')}
+          href={pageHref('/docs/faq/')}
           class="font-semibold text-emerald-700 hover:underline dark:text-emerald-300"
         >
           {m.error_404_link_faq()}

@@ -10,7 +10,6 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db, type OtherCostRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     addOtherCost,
     deleteOtherCost,
@@ -24,6 +23,7 @@
   } from '#lib/utils/dividend-input.js';
   import { formatDate, toDateInput } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let { sessionId }: { sessionId: string } = $props();
 
@@ -111,10 +111,7 @@
     <p>{m.othercost_intro_interest()}</p>
     <p>{m.othercost_intro_refused()}</p>
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <a
-        href={localizeHref('/docs/pit-38')}
-        class="underline underline-offset-2"
-      >
+      <a href={pageHref('/docs/pit-38')} class="underline underline-offset-2">
         {m.nav_docs_pit38()}
       </a>
       <GroundingLinks {sources} />

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   const keywordLinks = $derived([
     { label: m.footer_kw_pit38(), href: '/tax-form' },
@@ -26,7 +26,7 @@
         </span>
       {/if}
       <a
-        href={localizeHref(link.href)}
+        href={pageHref(link.href)}
         class="text-[9px] text-slate-400 hover:text-emerald-600 dark:text-slate-500 dark:hover:text-emerald-400"
       >
         {link.label}

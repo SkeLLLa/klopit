@@ -6,9 +6,9 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { getFilingYear } from '#lib/utils/filing-year.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_pit38());
 
@@ -27,19 +27,19 @@
   }
 
   const steps: { msg: string; href: string; cite?: string[] }[] = [
-    { msg: m.page_pit38_sec5_step1(), href: localizeHref('/data') },
+    { msg: m.page_pit38_sec5_step1(), href: pageHref('/data') },
     {
       msg: m.page_pit38_sec5_step2(),
-      href: localizeHref('/rates'),
+      href: pageHref('/rates'),
       cite: ['art11a'],
     },
     {
       msg: m.page_pit38_sec5_step3(),
-      href: localizeHref('/prior-losses'),
+      href: pageHref('/prior-losses'),
       cite: ['art9'],
     },
-    { msg: m.page_pit38_sec5_step4(), href: localizeHref('/dashboard') },
-    { msg: m.page_pit38_sec5_step5(), href: localizeHref('/tax-form') },
+    { msg: m.page_pit38_sec5_step4(), href: pageHref('/dashboard') },
+    { msg: m.page_pit38_sec5_step5(), href: pageHref('/tax-form') },
   ];
 
   const editions = [
@@ -232,7 +232,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       <a
-        href={`${localizeHref('/docs/ibkr')}#events`}
+        href={`${pageHref('/docs/ibkr')}#events`}
         class="font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400"
       >
         {m.docs_legal_events_link()}
@@ -371,7 +371,7 @@
       {m.page_pit38_sec7_body()}
     </p>
     <a
-      href={localizeHref('/data')}
+      href={pageHref('/data')}
       class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2"
     >
       {m.page_pit38_sec7_cta()}

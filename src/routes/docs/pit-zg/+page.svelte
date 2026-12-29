@@ -5,8 +5,8 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_pitzg_h1());
 
@@ -118,7 +118,7 @@
       {m.page_pitzg_sec7_body()}
     </p>
     <a
-      href={localizeHref('/settings')}
+      href={pageHref('/settings')}
       class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-600"
     >
       {m.page_pitzg_sec7_cta()}

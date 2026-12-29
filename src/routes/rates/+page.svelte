@@ -5,7 +5,6 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { getCachedRates } from '#lib/services/rates.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
@@ -16,6 +15,7 @@
     datePlaceholder,
   } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_rates());
 
@@ -102,7 +102,7 @@
     {m.docs_legal_rates_rule()}
     <GroundingLinks sources={pickLegalSources({ keys: ['art11a'] })} />
     <a
-      href={localizeHref('/docs/trade-vs-settlement-date')}
+      href={pageHref('/docs/trade-vs-settlement-date')}
       class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
     >
       {m.nav_docs_trade_settlement()}

@@ -5,8 +5,8 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_docs_ib());
 
@@ -57,7 +57,7 @@
       <li>
         {m.docs_legal_ib_december()}
         <a
-          href={`${localizeHref('/docs/trade-vs-settlement-date')}#year-end`}
+          href={`${pageHref('/docs/trade-vs-settlement-date')}#year-end`}
           class="font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400"
         >
           {m.nav_docs_trade_settlement()}
@@ -194,7 +194,7 @@
   <GroundingLinks {sources} variant="list" />
 
   <a
-    href={localizeHref('/docs/ibkr/w8ben')}
+    href={pageHref('/docs/ibkr/w8ben')}
     class="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
   >
     <div>

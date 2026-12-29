@@ -12,12 +12,12 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { isStoredResultStale } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { createLogger } from '#lib/state/logger.svelte.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import { pit38Edition } from '#lib/utils/pit38-edition.js';
   import {
     copyBlockReason,
@@ -193,13 +193,13 @@
       {m.tax_error_no_session()}
     </p>
     <a
-      href={localizeHref('/data')}
+      href={pageHref('/data')}
       class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
     >
       {m.tax_go_to_data()} <ArrowRight size={14} />
     </a>
     <a
-      href={localizeHref('/docs/pit-38')}
+      href={pageHref('/docs/pit-38')}
       class="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-600 hover:underline dark:text-emerald-400"
     >
       {m.nav_docs_pit38()} <ArrowRight size={12} />
@@ -218,7 +218,7 @@
       {m.tax_error_no_data()}
     </p>
     <a
-      href={localizeHref('/data')}
+      href={pageHref('/data')}
       class="mt-3 inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700 dark:text-blue-400"
     >
       {m.tax_go_to_data()} <ArrowRight size={14} />
@@ -324,7 +324,7 @@
                   {m.tax_form_missing_rates_body({ count: missingRateCount })}
                 </p>
                 <a
-                  href={localizeHref('/dashboard#trades')}
+                  href={pageHref('/dashboard#trades')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.taxform_see_trades()}
@@ -338,7 +338,7 @@
                   {m.tax_form_missing_cost_body({ count: missingCostCount })}
                 </p>
                 <a
-                  href={localizeHref('/data#carry-in')}
+                  href={pageHref('/data#carry-in')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.data_tab_carry_in()}
@@ -356,7 +356,7 @@
                   })}
                 </p>
                 <a
-                  href={localizeHref('/data#carry-in')}
+                  href={pageHref('/data#carry-in')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.data_tab_carry_in()}
@@ -374,7 +374,7 @@
                   })}
                 </p>
                 <a
-                  href={localizeHref('/data')}
+                  href={pageHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.nav_data()}
@@ -392,7 +392,7 @@
                   })}
                 </p>
                 <a
-                  href={localizeHref('/data')}
+                  href={pageHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.nav_data()}
@@ -406,7 +406,7 @@
                   {m.tax_form_merged_short_body({ count: mergedShortCount })}
                 </p>
                 <a
-                  href={localizeHref('/data')}
+                  href={pageHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
                 >
                   {m.nav_data()}
@@ -438,7 +438,7 @@
         <p>{m.calc_levy_body()}</p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <a
-            href={`${localizeHref(DOCS.pit38.path)}#danina`}
+            href={`${pageHref(DOCS.pit38.path)}#danina`}
             class="underline underline-offset-2"
           >
             {DOCS.pit38.label()}
@@ -457,7 +457,7 @@
         <span>{m.taxform_transparency_banner_body()}</span>
       </div>
       <a
-        href={localizeHref('/dashboard')}
+        href={pageHref('/dashboard')}
         class="shrink-0 text-xs font-medium text-blue-700 hover:underline dark:text-blue-300"
       >
         {m.taxform_transparency_banner_cta()}
