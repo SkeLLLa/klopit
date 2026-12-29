@@ -142,7 +142,7 @@ klopit/
 │   ├── CHANGELOG.md              # Release history (generated)
 │   └── (this file)
 │
-├── examples/                     # Sample activity statement
+├── examples/                     # Sample activity statements (sources: THIRD_PARTY_NOTICES.md)
 ├── static/                       # Static assets (icons, theme-init.js, robots.txt, ...)
 ├── scripts/                      # generate-ai-metadata.ts
 ├── build/                        # Pre-rendered static HTML (generated)

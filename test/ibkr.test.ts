@@ -928,6 +928,31 @@ void describe('IBKR ADR detection', () => {
 });
 
 void describe('InteractiveBrokersParser: short sales and borrow fees', () => {
+  void it('reads the public IBKR sample with shorts and position flips', () => {
+    const text = readFileSync(
+      join(import.meta.dirname, '../examples/ibkr-hedge-fund-2010.public.csv'),
+      'utf-8',
+    );
+    const parser = ibkrDefinition.createParser();
+    for (const line of text.split('\n')) parser.feed({ line });
+    const result = parser.finish();
+
+    assert.equal(result.warnings.length, 0);
+    // ClosedLot rows are not trades.
+    assert.equal(result.trades.length, 591);
+    assert.deepEqual(
+      result.trades
+        .filter((t) => t.positionEffect === 'close-open')
+        .map((t) => [t.symbol, t.type, t.quantity]),
+      [
+        ['BAC PRU', 'sell', 683],
+        ['BAC PRW', 'buy', 200],
+        ['GEC', 'buy', 691],
+        ['GEC', 'buy', 309],
+      ],
+    );
+  });
+
   void it('parses the Trades Code column into positionEffect', () => {
     const result = parseFixture('short-sale.csv');
     assert.deepEqual(

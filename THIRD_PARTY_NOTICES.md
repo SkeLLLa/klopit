@@ -87,3 +87,23 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Interactive Brokers sample statement
+
+- Source:
+  https://www.interactivebrokers.eu/images/common/Statements/sample_html_hedge_fund_master.htm
+  (retrieved 2026-12-29)
+- Material used: statement data converted from HTML to CSV in
+  `examples/ibkr-hedge-fund-2010.public.csv`; two trades are also used in
+  `test/fixtures/ib/short-flip.csv`. Page markup and legal notes are not
+  included.
+- Copyright: Interactive Brokers. The page states no reuse license, and the
+  data is not covered by kloPIT's own license.
+- Contents: one trading day (2010-10-27) with long and short positions, opening,
+  closing and flip (`C;O`) trades with their closed lots, and dividend accruals
+  on short positions.
+- Conversion: columns follow the current CSV layout; `Proceeds` is the
+  statement's `T. Amount` with the opposite sign. Per-exchange executions,
+  open-position lots, client fees and performance summaries are left out.
+- Limits: `Security ID` holds CUSIPs, not ISINs. All client accounts are masked
+  as `UXXXXXX`, so FIFO results across the whole file are not meaningful.
