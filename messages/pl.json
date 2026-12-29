@@ -488,7 +488,7 @@
   "home_cta": "Zaimportuj wyciąg brokerski lub dodaj transakcje ręcznie — kloPIT zajmie się FIFO, kursami NBP i polami PIT-38.",
   "home_cta_heading": "Chcesz obliczyć swój PIT-38?",
   "home_cta_primary": "Dodaj dane",
-  "home_description": "kloPIT to darmowy, open-source kalkulator PIT-38, który działa w całości w Twojej przeglądarce — bez rejestracji, bez serwera. Liczy podatek od zysków kapitałowych z zagranicznych brokerów (Interactive Brokers, IBI Capital, Charles Schwab) metodą FIFO i według kursów średnich NBP (tabela A) z ostatniego dnia roboczego przed datą rozrachunku każdej transakcji. Wszystkie dane zostają na Twoim urządzeniu.",
+  "home_description": "kloPIT to darmowy, open-source kalkulator PIT-38, który działa w całości w Twojej przeglądarce — bez rejestracji, bez serwera. Liczy podatek od zysków kapitałowych z zagranicznych brokerów (Interactive Brokers, IBI Capital, Charles Schwab) metodą FIFO i według kursów średnich NBP (tabela A) z ostatniego dnia roboczego przed datą rozrachunku każdej transakcji. Wyciągi, kwoty i wyniki zostają na Twoim urządzeniu.",
   "home_faq_teaser_q1": "Czy muszę złożyć PIT-38 przy stracie?",
   "home_faq_teaser_q2": "Jaki kurs NBP stosować?",
   "home_faq_teaser_q3": "Co to jest PIT/ZG i kiedy go dołączyć?",
