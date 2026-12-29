@@ -1174,6 +1174,57 @@ void describe('tax service: sales that settle in the next year', () => {
   });
 });
 
+/** Cost (poz. 23) of 100 shares worth USD 10,000 received on 10 March 2026. */
+async function spinOffCost(settlementDate?: Date) {
+  const { id } = await createSession({ year: 2026 });
+  const row = {
+    sessionId: id,
+    symbol: 'SPUN',
+    currency: 'USD',
+    quantity: 100,
+    price: 100,
+    proceeds: 10_000,
+    commission: 0,
+    commissionCurrency: 'USD',
+  };
+  await db.trades.bulkAdd([
+    {
+      ...row,
+      type: 'buy',
+      datetime: new Date(2026, 2, 10),
+      settlementDate,
+    },
+    { ...row, type: 'sell', datetime: new Date(2026, 5, 1) },
+  ]);
+  await calculateSessionTaxes({ sessionId: id });
+  return (await db.taxSummaries.get(id))?.pit38[23];
+}
+
+// Shares received outside a market trade, added by hand as the docs advise.
+// Income on receipt is converted at the rate of the last business day before it
+// (art. 11a ust. 1 updof); the same value is the cost on sale (art. 22 ust. 1d),
+// so the receipt date must be the settlement date of the buy.
+void describe('tax service: spin-off shares added as a purchase', () => {
+  const TODAY = '2026-10-14';
+
+  beforeEach(() => {
+    useToday(TODAY);
+    // Received on Tuesday 10 March; sold on 1 June, settled on 2 June.
+    useNbp(TODAY, { '2026-03-09': 4.0, '2026-03-10': 4.1, '2026-06-01': 4.2 });
+  });
+  afterEach(resetAll);
+
+  void it('costs what was taxed when the receipt date is the settlement date', async () => {
+    // USD 10,000 at the rate of 9 March, as for the income.
+    assert.equal(await spinOffCost(new Date(2026, 2, 10)), 40_000);
+  });
+
+  void it('is converted at a later rate when the date is left to the estimate', async () => {
+    // Estimated T+1: settled on 11 March, rate of 10 March.
+    assert.equal(await spinOffCost(), 41_000);
+  });
+});
+
 /** Ten shares with a cost of PLN 1,000 exchanged for new ones worth 300. */
 async function runMerger(action: { cashCurrency?: string }) {
   const { id } = await createSession({ year: 2026 });

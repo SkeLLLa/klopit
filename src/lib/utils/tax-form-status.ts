@@ -132,6 +132,19 @@ export const DOCS = {
     label: m.nav_docs_div_usa,
   },
   ibkr: { path: '/docs/ibkr', label: m.nav_docs_ib },
+  mergers: { path: '/docs/ibkr#mergers', label: m.docs_legal_merger_title },
+  shortSales: {
+    path: '/docs/ibkr#short-sales',
+    label: m.docs_legal_shorts_title,
+  },
+  formSections: {
+    path: '/docs/pit-38#sekcje',
+    label: m.page_pit38_sec4_title,
+  },
+  correction: {
+    path: '/docs/pit-38#korekta',
+    label: m.docs_legal_correction_title,
+  },
 } satisfies Record<string, DocsPage>;
 
 export const DRAFT_NOTICES: Record<
@@ -143,14 +156,14 @@ export const DRAFT_NOTICES: Record<
     text: m.calc_notice_merger_unclassified_text,
     action: m.calc_notice_merger_unclassified_action,
     fix: '/data',
-    docs: DOCS.pit38,
+    docs: DOCS.mergers,
   },
   'merger-value-missing': {
     title: m.calc_notice_merger_value_title,
     text: m.calc_notice_merger_value_text,
     action: m.calc_notice_merger_value_action,
     fix: '/data',
-    docs: DOCS.pit38,
+    docs: DOCS.mergers,
   },
   'split-ratio-invalid': {
     title: m.calc_notice_split_ratio_title,
@@ -176,14 +189,14 @@ export const DRAFT_NOTICES: Record<
     text: m.calc_notice_reversal_text,
     action: m.calc_notice_reversal_action,
     fix: '/data',
-    docs: DOCS.pit38,
+    docs: DOCS.correction,
   },
   'carry-in-date-conflict': {
     title: m.calc_notice_carry_in_date_title,
     text: m.calc_notice_carry_in_date_text,
     action: m.calc_notice_carry_in_date_action,
     fix: '/data#carry-in',
-    docs: DOCS.pit38,
+    docs: DOCS.tradeDates,
   },
   'country-conflict': {
     title: m.calc_notice_country_conflict_title,
@@ -204,7 +217,7 @@ export const DRAFT_NOTICES: Record<
     text: m.calc_notice_polish_dividend_text,
     action: m.calc_notice_polish_dividend_action,
     fix: '/data',
-    docs: DOCS.pit38,
+    docs: DOCS.formSections,
   },
   'sale-tax-suspected': {
     title: m.calc_notice_sale_tax_title,
@@ -246,12 +259,12 @@ const INFO_NOTICES: Record<InfoNoticeCode, NoticeContent> = {
   'borrow-fee-unallocated': {
     title: m.calc_notice_borrow_fee_unallocated_title,
     text: m.calc_notice_borrow_fee_unallocated_text,
-    docs: DOCS.pit38,
+    docs: DOCS.shortSales,
   },
   'merger-cash-mismatch': {
     title: m.calc_notice_merger_cash_title,
     text: m.calc_notice_merger_cash_text,
-    docs: DOCS.pit38,
+    docs: DOCS.mergers,
   },
   'other-costs-without-sales': {
     title: m.calc_notice_other_costs_title,
@@ -261,7 +274,7 @@ const INFO_NOTICES: Record<InfoNoticeCode, NoticeContent> = {
   'refund-add-back-assumed': {
     title: m.calc_notice_refund_title,
     text: m.calc_notice_refund_text,
-    docs: DOCS.pit38,
+    docs: DOCS.dividends,
   },
   'skipped-rows': {
     title: m.calc_notice_skipped_rows_title,

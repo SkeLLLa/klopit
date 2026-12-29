@@ -121,7 +121,7 @@
             ? m.calc_borrow_deduct()
             : m.calc_borrow_exclude(),
         custom: used.shortBorrowFees !== 'deduct',
-        docs: DOCS.pit38,
+        docs: DOCS.shortSales,
       },
       {
         label: m.calc_adr_label(),
@@ -377,7 +377,9 @@
       <p>{m.calc_rules_body()}</p>
       {#if offerSettlement}
         <p>
-          {m.calc_rules_basis()}
+          {current.tradeDateBasis === 'settlement-rate-only'
+            ? m.calc_rules_basis_rate_only()
+            : m.calc_rules_basis()}
           <a
             href={localizeHref(DOCS.tradeDates.path)}
             class="underline underline-offset-2"

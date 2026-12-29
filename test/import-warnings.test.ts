@@ -310,6 +310,7 @@ void describe('coded warnings', () => {
     const [warning] = corporateAction('GE(US3696043013) Spinoff 1 for 4');
     assert.ok(warning);
     assert.match(warning.message, /spin-off rows not imported: 1/);
+    assert.match(warning.message, /as the settlement date too\./);
     assert.match(
       describeImportWarning({ warning }),
       /wydzielenia spółki \(spin-off\): 1/,

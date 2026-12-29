@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
 
 import type { CalculationNotice } from '../src/core/types.js';
@@ -7,6 +8,7 @@ import { InputsChangedError } from '../src/lib/services/session.js';
 import {
   copyBlockReason,
   describeCalculationError,
+  DOCS,
   DRAFT_NOTICES,
   exceedsSolidarityLevyThreshold,
   hasIncompleteCounts,
@@ -81,6 +83,27 @@ void describe('calculation notices', () => {
       NOTICE_CONTENT['boundary-sales-undecided'].title(years),
       /2025/,
     );
+  });
+});
+
+void describe('docs links', () => {
+  void it('point to a section that exists', () => {
+    for (const { path } of Object.values(DOCS)) {
+      const [route, section] = path.split('#');
+      const page = readFileSync(`src/routes${route}/+page.svelte`, 'utf8');
+      if (section) assert.ok(page.includes(`<section id="${section}"`), path);
+    }
+  });
+
+  void it('lead from mergers and short sales to their rules', () => {
+    for (const [code, path] of [
+      ['merger-unclassified', '/docs/ibkr#mergers'],
+      ['merger-value-missing', '/docs/ibkr#mergers'],
+      ['merger-cash-mismatch', '/docs/ibkr#mergers'],
+      ['borrow-fee-unallocated', '/docs/ibkr#short-sales'],
+    ] as const) {
+      assert.equal(NOTICE_CONTENT[code].docs.path, path, code);
+    }
   });
 });
 

@@ -218,6 +218,8 @@ What the tax date does **not** change:
 - RSU / ESPP vests and purchases keep their own date: they are not market trades.
 - Carry-in acquisition dates are used as entered, so enter the settlement date there.
 
+The estimate assumes a market trade. For a buy or sale entered by hand that was not one (spin-off, rights issue, cash buyout), enter the day the shares changed owner as the settlement date.
+
 **Year end.** Some sales are executed in December and settle in January:
 
 - **Sold this year, settled next year:** not in this result. A notice lists them.
@@ -420,7 +422,7 @@ Details:
 - A question about a merger makes the form a draft only when the merger is in the tax year, or a sale in the tax year uses a lot that passed through it.
 - The statement's cash total is used when it agrees within 1% with quantity × cash per share. Otherwise the product is used and `merger-cash-mismatch` is shown, which usually means that imported history lacks shares.
 - New lots are inserted into the target's queue by acquisition date, so FIFO still sees the separate costs. Example: lots bought at 100 and 300, merged 1:1, one share sold: its cost is 100.
-- The IBKR parser reads only "Cash and Stock Merger" rows. Other mergers, acquisitions and tender offers are reported as not imported. Enter a cash buyout as a sale.
+- The IBKR parser reads only "Cash and Stock Merger" rows. Other mergers, acquisitions and tender offers are reported as not imported. Enter a cash buyout as a sale, with the day the shares were taken over as the settlement date.
 
 ---
 
@@ -943,7 +945,7 @@ The older checks (missing rate or cost, inconsistent carry-in, unassigned accoun
 
 These items are **not** in the result. The import reports the rows it recognizes.
 
-- **Spin-offs.** [KIS 706572](https://eureka.mf.gov.pl/informacje/podglad/706572) (26 August 2026) taxed shares of a UK spin-off when received, as "other sources" at market value, outside PIT-38. It is one ruling, on shares from an incentive plan. If you follow it, enter the new shares as a buy at that value: it is their cost when sold ([art. 22 ust. 1d](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-22)).
+- **Spin-offs.** [KIS 706572](https://eureka.mf.gov.pl/informacje/podglad/706572) (26 August 2026) taxed shares of a UK spin-off when received, as "other sources" at market value, outside PIT-38. It is one ruling, on shares from an incentive plan. If you follow it, enter the new shares as a buy at that value, with the day of receipt as the settlement date, so that cost and income use the same rate: it is their cost when sold ([art. 22 ust. 1d](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-22)).
 - **Securities lending** (e.g. IBKR SYEP). Whether it is taxed at 19% or by the tax scale is not settled.
 - **Return of capital.** Rows in the dividend section are imported as dividends, taxed at 19% in full. This is the cautious reading; we found no ruling on US shares or ETFs. Other rows are skipped.
 - **Rights issues**, options, futures and bonds.

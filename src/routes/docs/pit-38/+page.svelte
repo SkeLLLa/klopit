@@ -232,7 +232,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       <a
-        href={localizeHref('/docs/ibkr')}
+        href={`${localizeHref('/docs/ibkr')}#events`}
         class="font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400"
       >
         {m.docs_legal_events_link()}

@@ -437,7 +437,7 @@
         <p>{m.calc_levy_body()}</p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <a
-            href={localizeHref(DOCS.pit38.path)}
+            href={`${localizeHref(DOCS.pit38.path)}#danina`}
             class="underline underline-offset-2"
           >
             {DOCS.pit38.label()}
