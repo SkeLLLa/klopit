@@ -1,12 +1,13 @@
 <script lang="ts">
-  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { ChevronDown } from '@lucide/svelte';
+
   import type { GroundingSource } from '#lib/components/docs/grounding.js';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { FAQ_ITEMS } from '#lib/constants/faq.js';
+  import { faqMessages } from '#lib/faq-messages.js';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { FAQ_ITEMS } from '#lib/constants/faq.js';
-  import { faqMessages } from '#lib/faq-messages.js';
-  import { ChevronDown } from '@lucide/svelte';
 
   pageTitle.set(m.nav_faq());
 
@@ -27,7 +28,8 @@
       key: 'art11a',
       label: 'Ustawa o PIT, art. 11a',
       href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/',
-      quote: '„z ostatniego dnia roboczego poprzedzającego dzień uzyskania przychodu”',
+      quote:
+        '„z ostatniego dnia roboczego poprzedzającego dzień uzyskania przychodu”',
     },
     {
       key: 'fifo',
@@ -69,11 +71,11 @@
 
   const citationKeysByFaqId: Record<string, string[]> = {
     'nbp-rates': ['art11a'],
-    fifo: ['fifo'],
+    'fifo': ['fifo'],
     'pln-conversion': ['art11a'],
     'withholding-tax': ['art30a'],
     'pit38-pitzg': ['art30b', 'art30a', 'pit38Foreign'],
-    rounding: ['ord63'],
+    'rounding': ['ord63'],
     'capital-loss': ['art9'],
   };
 </script>
@@ -85,7 +87,9 @@
 {/snippet}
 
 <div class="space-y-6">
-  <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">{m.nav_faq()}</h1>
+  <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
+    {m.nav_faq()}
+  </h1>
 
   <div class="space-y-3">
     {#each faqs as { id, question, answer } (id)}
@@ -96,7 +100,9 @@
         <summary
           class="group/summary flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 transition-colors hover:bg-emerald-50/50 group-open:rounded-b-none dark:hover:bg-emerald-500/10 [&::-webkit-details-marker]:hidden"
         >
-          <span class="min-w-0 flex-1 text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <span
+            class="min-w-0 flex-1 text-sm font-semibold text-slate-900 dark:text-slate-100"
+          >
             {@html question()}
           </span>
           <ChevronDown
@@ -104,8 +110,12 @@
             class="shrink-0 text-slate-400 transition-[transform,color] group-open:rotate-180 group-hover/summary:text-emerald-500 dark:text-slate-500"
           />
         </summary>
-        <div class="border-t border-slate-100 px-4 pb-4 dark:border-slate-700/50">
-          <p class="pt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+        <div
+          class="border-t border-slate-100 px-4 pb-4 dark:border-slate-700/50"
+        >
+          <p
+            class="pt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+          >
             {@html answer()}
             {@render citations(citationKeysByFaqId[id])}
           </p>

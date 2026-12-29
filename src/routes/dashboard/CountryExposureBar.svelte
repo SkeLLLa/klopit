@@ -1,7 +1,7 @@
 <script lang="ts">
+  import type { TradeResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln } from '#lib/utils/format-pln.js';
-  import type { TradeResultRecord } from '#lib/db.js';
 
   interface Props {
     tradeResults: TradeResultRecord[];
@@ -16,8 +16,16 @@
   }
 
   const CHART_COLORS = [
-    '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6',
-    '#f43f5e', '#6366f1', '#84cc16', '#0ea5e9', '#a855f7',
+    '#3b82f6',
+    '#8b5cf6',
+    '#06b6d4',
+    '#ec4899',
+    '#14b8a6',
+    '#f43f5e',
+    '#6366f1',
+    '#84cc16',
+    '#0ea5e9',
+    '#a855f7',
   ];
   const OTHER_COLOR = '#94a3b8';
   const MIN_SHARE = 0.02;
@@ -76,7 +84,9 @@
   }
 </script>
 
-<div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+<div
+  class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+>
   <h3 class="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">
     {m.dash_country_diversification()}
   </h3>
@@ -102,7 +112,9 @@
     <div class="mt-3 space-y-1">
       {#each segments as seg (seg.label)}
         <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
+          <div
+            class="flex items-center gap-1.5 text-slate-600 dark:text-slate-400"
+          >
             <span
               class="inline-block h-2.5 w-2.5 rounded-full"
               style="background-color: {seg.color}"

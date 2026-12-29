@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { supportedBrokers } from '../../core/parsers/registry.js';
+  import { BrokerId } from '../../core/types.js';
+
   import { m } from '#lib/paraglide/messages.js';
   import { importFiles } from '#lib/services/import-files.js';
   import type { ImportFileResult } from '#lib/services/import-files.js';
-  import { supportedBrokers } from '../../core/parsers/registry.js';
-  import { BrokerId } from '../../core/types.js';
 
   let {
     sessionId,
@@ -18,10 +19,13 @@
   const brokers = supportedBrokers();
 
   let dialogEl: HTMLDialogElement | undefined = $state(undefined);
-  let selectedBroker: BrokerId = $state(brokers[0]?.id ?? BrokerId.InteractiveBrokers);
+  let selectedBroker: BrokerId = $state(
+    brokers[0]?.id ?? BrokerId.InteractiveBrokers,
+  );
   let files: FileList | null = $state(null);
   const acceptedExtensions = $derived(
-    brokers.find((b) => b.id === selectedBroker)?.fileExtensions.join(',') ?? '.csv',
+    brokers.find((b) => b.id === selectedBroker)?.fileExtensions.join(',') ??
+      '.csv',
   );
   let importing = $state(false);
   let results: ImportFileResult[] = $state([]);

@@ -1,14 +1,19 @@
 <script lang="ts">
+  import { ArrowRight, BookOpen, FileText, HelpCircle } from '@lucide/svelte';
+
+  import { navLabels } from '#lib/nav-labels.js';
+  import { navigation, type NavItem } from '#lib/nav.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { navLabels } from '#lib/nav-labels.js';
-  import { navigation, type NavItem } from '#lib/nav.js';
-  import { ArrowRight, BookOpen, FileText, HelpCircle } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs());
 
-  const iconMap: Record<string, typeof FileText> = { BookOpen, FileText, HelpCircle };
+  const iconMap: Record<string, typeof FileText> = {
+    BookOpen,
+    FileText,
+    HelpCircle,
+  };
 
   const docsSection = navigation
     .flatMap((s) => s.items)
@@ -45,7 +50,9 @@
     {m.page_docs()}
   </h1>
 
-  <p class="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+  <p
+    class="max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300"
+  >
     {m.page_docs_intro()}
   </p>
 
@@ -53,7 +60,9 @@
     <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">
       {m.page_docs_section_forms()}
     </h2>
-    <p class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+    <p
+      class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+    >
       {m.page_docs_section_forms_desc()}
     </p>
   </section>
@@ -62,7 +71,9 @@
     <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">
       {m.page_docs_section_brokers()}
     </h2>
-    <p class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+    <p
+      class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+    >
       {m.page_docs_section_brokers_desc()}
     </p>
   </section>
@@ -71,7 +82,9 @@
     <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">
       {m.page_docs_section_topics()}
     </h2>
-    <p class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+    <p
+      class="max-w-3xl text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+    >
       {m.page_docs_section_topics_desc()}
     </p>
   </section>
@@ -85,7 +98,10 @@
       >
         <a
           href={localizeHref(child.href)}
-          class="group flex gap-4 p-5 transition-colors hover:bg-emerald-50/50 dark:hover:bg-emerald-500/10 {child.children?.length ? 'rounded-t-lg' : 'rounded-lg'}"
+          class="group flex gap-4 p-5 transition-colors hover:bg-emerald-50/50 dark:hover:bg-emerald-500/10 {child
+            .children?.length
+            ? 'rounded-t-lg'
+            : 'rounded-lg'}"
         >
           {#if Icon}
             <Icon
@@ -135,7 +151,9 @@
                         {t(sub.labelKey)}
                       </span>
                       {#if subDesc}
-                        <p class="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                        <p
+                          class="mt-0.5 text-xs text-slate-400 dark:text-slate-500"
+                        >
                           {subDesc}
                         </p>
                       {/if}

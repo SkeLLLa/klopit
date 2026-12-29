@@ -1,13 +1,15 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { Heart } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { formatPlnValue } from '#lib/utils/format-pln.js';
-  import { updateSession } from '#lib/services/session.js';
-  import { taxSupportFunds } from '#lib/constants/support-funds.js';
-  import { debounce } from '#lib/utils/debounce.js';
+  import { onDestroy } from 'svelte';
+
   import { oppAmountPln } from '../../core/tax/opp.js';
   import { copyBlockMessage, useCopyBlock } from './FormField.svelte';
+
+  import { taxSupportFunds } from '#lib/constants/support-funds.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { updateSession } from '#lib/services/session.js';
+  import { debounce } from '#lib/utils/debounce.js';
+  import { formatPlnValue } from '#lib/utils/format-pln.js';
 
   let {
     sessionId,
@@ -42,9 +44,7 @@
     selectedFundId = match ? match.id : krs ? CUSTOM : '';
   });
 
-  const isCustom = $derived(
-    selectedFundId === CUSTOM || selectedFundId === '',
-  );
+  const isCustom = $derived(selectedFundId === CUSTOM || selectedFundId === '');
 
   // Art. 45c updof / PIT-38(18) poz. 67: 1.5% of the OPP base
   // (`taxDueBase` = poz. 35 + poz. 45, see `oppTaxDueBase`), rounded down to
@@ -192,8 +192,16 @@
           id="opp-krs-readonly"
           type="button"
           class={valueButtonClass('krs', 'text-left')}
-          title={copiedField === 'krs' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
-          aria-label={copiedField === 'krs' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
+          title={
+            copiedField === 'krs'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+          }
+          aria-label={
+            copiedField === 'krs'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+          }
           onclick={() => void copyValue(krsValue, 'krs')}
         >
           {krsValue}
@@ -213,8 +221,16 @@
         id="opp-details"
         type="button"
         class={valueButtonClass('details', 'text-left')}
-        title={copiedField === 'details' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
-        aria-label={copiedField === 'details' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
+        title={
+          copiedField === 'details'
+            ? m.tax_copy_value_done()
+            : m.tax_copy_value_title()
+        }
+        aria-label={
+          copiedField === 'details'
+            ? m.tax_copy_value_done()
+            : m.tax_copy_value_title()
+        }
         onclick={() => void copyValue(detailsValue, 'details')}
       >
         {detailsValue || '-'}
@@ -234,18 +250,25 @@
       <button
         id="opp-amount"
         type="button"
-        class={valueButtonClass('amount', 'text-right font-semibold text-pink-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-pink-300')}
+        class={valueButtonClass(
+          'amount',
+          'text-right font-semibold text-pink-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-pink-300',
+        )}
         disabled={amountBlockReason !== null}
-        title={amountBlockReason
-          ? copyBlockMessage(amountBlockReason)
-          : copiedField === 'amount'
-            ? m.tax_copy_value_done()
-            : m.tax_copy_value_title()}
-        aria-label={amountBlockReason
-          ? copyBlockMessage(amountBlockReason)
-          : copiedField === 'amount'
-            ? m.tax_copy_value_done()
-            : m.tax_copy_value_title()}
+        title={
+          amountBlockReason
+            ? copyBlockMessage(amountBlockReason)
+            : copiedField === 'amount'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+        }
+        aria-label={
+          amountBlockReason
+            ? copyBlockMessage(amountBlockReason)
+            : copiedField === 'amount'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+        }
         onclick={() => void copyValue(oppAmountRaw, 'amount')}
       >
         {formatPlnValue(oppAmount)} zl
@@ -270,8 +293,16 @@
         <button
           type="button"
           class="shrink-0 rounded border border-slate-200 px-2 py-0.5 font-mono text-xs text-slate-500 transition hover:bg-slate-100 dark:border-slate-700 dark:hover:bg-slate-700"
-          title={copiedField === 'consent' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
-          aria-label={copiedField === 'consent' ? m.tax_copy_value_done() : m.tax_copy_value_title()}
+          title={
+            copiedField === 'consent'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+          }
+          aria-label={
+            copiedField === 'consent'
+              ? m.tax_copy_value_done()
+              : m.tax_copy_value_title()
+          }
           onclick={(event) => {
             event.preventDefault();
             event.stopPropagation();

@@ -1,26 +1,28 @@
 <!-- src/routes/data/CorporateActionsTable.svelte -->
 <script lang="ts">
-  import { untrack } from 'svelte';
   import { Pencil, Plus, Trash2 } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
+  import { untrack } from 'svelte';
+
+  import type { CorporateAction } from '../../core/types.js';
+  import AccountField from './AccountField.svelte';
+  import EmptyState from './EmptyState.svelte';
+  import TransferForm from './TransferForm.svelte';
+
+  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type CorporateActionRecord } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { listSessionAccounts } from '#lib/services/accounts.js';
   import {
     addTransfer,
     updateCorporateAction,
     deleteCorporateAction,
   } from '#lib/services/data.js';
-  import { formatDatetime, toDatetimeLocal } from '#lib/utils/format-date.js';
-  import { fromDatetimeLocal } from '#lib/utils/date-input.js';
-  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
-  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
-  import { listSessionAccounts } from '#lib/services/accounts.js';
   import { formatAccount } from '#lib/utils/account.js';
+  import { fromDatetimeLocal } from '#lib/utils/date-input.js';
+  import { formatDatetime, toDatetimeLocal } from '#lib/utils/format-date.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import type { TransferPrefill } from '#lib/utils/transfer-link.js';
-  import type { CorporateAction } from '../../core/types.js';
-  import AccountField from './AccountField.svelte';
-  import EmptyState from './EmptyState.svelte';
-  import TransferForm from './TransferForm.svelte';
 
   let {
     sessionId,
@@ -36,10 +38,7 @@
   } = $props();
 
   const records = useLiveQuery(() =>
-    db.corporateActions
-      .where('sessionId')
-      .equals(sessionId)
-      .sortBy('datetime'),
+    db.corporateActions.where('sessionId').equals(sessionId).sortBy('datetime'),
   );
 
   const accounts = useLiveQuery(() => listSessionAccounts({ sessionId }));
@@ -205,7 +204,9 @@
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead>
-          <tr class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <tr
+            class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400"
+          >
             <th class="px-3 py-2">{m.data_type()}</th>
             <th class="px-3 py-2">{m.data_symbol()}</th>
             <th class="px-3 py-2">{m.data_isin()}</th>
@@ -224,7 +225,9 @@
                   <TransferForm
                     initial={transferSeed(row)}
                     accounts={accounts.current ?? []}
-                    onsave={(transfer) => handleUpdateTransfer(row.id as number, transfer)}
+                    onsave={(transfer) =>
+                      handleUpdateTransfer(row.id as number, transfer)
+                    }
                     oncancel={() => (editingTransferId = null)}
                   />
                 </td>
@@ -232,38 +235,133 @@
             {:else if editingId === row.id}
               <tr class="border-b border-slate-100 dark:border-slate-800">
                 <td class="px-3 py-2">
-                  <select aria-label={m.data_type()} bind:value={editType} class="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                  <select
+                    aria-label={m.data_type()}
+                    bind:value={editType}
+                    class="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  >
                     <option value="stock-split">stock-split</option>
                     <option value="merger">merger</option>
                   </select>
                 </td>
-                <td class="px-3 py-2"><input type="text" aria-label={m.data_symbol()} bind:value={editSymbol} onkeydown={handleKeydown} class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" /></td>
-                <td class="px-3 py-2"><input type="text" aria-label={m.data_isin()} bind:value={editIsin} onkeydown={handleKeydown} class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" /></td>
-                <td class="px-3 py-2"><input type="datetime-local" aria-label={m.data_datetime()} bind:value={editDatetime} onkeydown={handleKeydown} class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" /></td>
+                <td class="px-3 py-2">
+                  <input
+                    type="text"
+                    aria-label={m.data_symbol()}
+                    bind:value={editSymbol}
+                    onkeydown={handleKeydown}
+                    class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  />
+                </td>
+                <td class="px-3 py-2">
+                  <input
+                    type="text"
+                    aria-label={m.data_isin()}
+                    bind:value={editIsin}
+                    onkeydown={handleKeydown}
+                    class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  />
+                </td>
+                <td class="px-3 py-2">
+                  <input
+                    type="datetime-local"
+                    aria-label={m.data_datetime()}
+                    bind:value={editDatetime}
+                    onkeydown={handleKeydown}
+                    class="w-full rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                  />
+                </td>
                 {#if showAccount}
-                  <td class="px-3 py-2"><AccountField id="ca-account" accounts={accounts.current ?? []} value={editAccount} onchange={(v) => (editAccount = v)} compact /></td>
+                  <td class="px-3 py-2">
+                    <AccountField
+                      id="ca-account"
+                      accounts={accounts.current ?? []}
+                      value={editAccount}
+                      onchange={(v) => (editAccount = v)}
+                      compact
+                    />
+                  </td>
                 {/if}
                 <td class="px-3 py-2">
                   {#if editType === 'stock-split'}
                     <div class="flex items-center gap-1">
-                      <input type="number" step="any" aria-label="Split numerator" bind:value={editNumerator} onkeydown={handleKeydown} class="w-16 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                      <input
+                        type="number"
+                        step="any"
+                        aria-label="Split numerator"
+                        bind:value={editNumerator}
+                        onkeydown={handleKeydown}
+                        class="w-16 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                      />
                       <span class="text-slate-400">for</span>
-                      <input type="number" step="any" aria-label="Split denominator" bind:value={editDenominator} onkeydown={handleKeydown} class="w-16 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                      <input
+                        type="number"
+                        step="any"
+                        aria-label="Split denominator"
+                        bind:value={editDenominator}
+                        onkeydown={handleKeydown}
+                        class="w-16 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                      />
                     </div>
                   {:else}
                     <div class="flex flex-col gap-1">
                       <div class="flex items-center gap-1">
-                        <input type="text" aria-label="Target symbol" bind:value={editTargetSymbol} placeholder="Target symbol" onkeydown={handleKeydown} class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-                        <input type="text" aria-label="Target ISIN" bind:value={editTargetIsin} placeholder="Target ISIN" onkeydown={handleKeydown} class="w-32 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                        <input
+                          type="text"
+                          aria-label="Target symbol"
+                          bind:value={editTargetSymbol}
+                          placeholder="Target symbol"
+                          onkeydown={handleKeydown}
+                          class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
+                        <input
+                          type="text"
+                          aria-label="Target ISIN"
+                          bind:value={editTargetIsin}
+                          placeholder="Target ISIN"
+                          onkeydown={handleKeydown}
+                          class="w-32 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
                       </div>
                       <div class="flex items-center gap-1">
-                        <input type="number" step="any" aria-label="Conversion numerator" bind:value={editNumerator} placeholder="Num" onkeydown={handleKeydown} class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                        <input
+                          type="number"
+                          step="any"
+                          aria-label="Conversion numerator"
+                          bind:value={editNumerator}
+                          placeholder="Num"
+                          onkeydown={handleKeydown}
+                          class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
                         <span class="text-xs text-slate-400">for</span>
-                        <input type="number" step="any" aria-label="Conversion denominator" bind:value={editDenominator} placeholder="Den" onkeydown={handleKeydown} class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                        <input
+                          type="number"
+                          step="any"
+                          aria-label="Conversion denominator"
+                          bind:value={editDenominator}
+                          placeholder="Den"
+                          onkeydown={handleKeydown}
+                          class="w-20 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
                       </div>
                       <div class="flex items-center gap-1">
-                        <input type="text" aria-label="Cash currency" bind:value={editCashCurrency} placeholder="CCY" onkeydown={handleKeydown} class="w-14 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-                        <input type="number" step="any" aria-label="Cash per share" bind:value={editCashPerShare} placeholder="Cash/share" onkeydown={handleKeydown} class="w-24 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+                        <input
+                          type="text"
+                          aria-label="Cash currency"
+                          bind:value={editCashCurrency}
+                          placeholder="CCY"
+                          onkeydown={handleKeydown}
+                          class="w-14 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
+                        <input
+                          type="number"
+                          step="any"
+                          aria-label="Cash per share"
+                          bind:value={editCashPerShare}
+                          placeholder="Cash/share"
+                          onkeydown={handleKeydown}
+                          class="w-24 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
                       </div>
                     </div>
                   {/if}
@@ -271,17 +369,39 @@
                 <td class="px-3 py-2"></td>
                 <td class="px-3 py-2">
                   <div class="flex gap-1">
-                    <button onclick={saveEdit} class="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700">{m.data_save()}</button>
-                    <button onclick={() => (editingId = null)} class="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">{m.data_cancel()}</button>
+                    <button
+                      onclick={saveEdit}
+                      class="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+                    >
+                      {m.data_save()}
+                    </button>
+                    <button
+                      onclick={() => (editingId = null)}
+                      class="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      {m.data_cancel()}
+                    </button>
                   </div>
                 </td>
               </tr>
             {:else}
-              <tr class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
+              <tr
+                class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+              >
                 <td class="px-3 py-2">
-                  <span class="inline-flex rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400">{row.type === 'transfer' ? m.data_type_transfer() : row.type}</span>
+                  <span
+                    class="inline-flex rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700 dark:bg-purple-900/30 dark:text-purple-400"
+                  >
+                    {row.type === 'transfer'
+                      ? m.data_type_transfer()
+                      : row.type}
+                  </span>
                 </td>
-                <td class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{row.symbol}</td>
+                <td
+                  class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
+                >
+                  {row.symbol}
+                </td>
                 <td class="px-3 py-2 text-slate-500 dark:text-slate-400">
                   {#if row.isin}
                     {row.isin}
@@ -289,43 +409,72 @@
                     <MissingIsinLookup symbol={row.symbol} />
                   {/if}
                 </td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{formatDatetime(row.datetime)}</td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                  {formatDatetime(row.datetime)}
+                </td>
                 {#if showAccount}
-                  <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{row.type === 'transfer' ? '' : row.account ? formatAccount(row.account) : ''}</td>
+                  <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                    {row.type === 'transfer'
+                      ? ''
+                      : row.account
+                        ? formatAccount(row.account)
+                        : ''}
+                  </td>
                 {/if}
                 <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
                   {#if row.type === 'stock-split'}
-                    <span class="tabular-nums">{row.numerator} for {row.denominator}</span>
+                    <span class="tabular-nums">
+                      {row.numerator} for {row.denominator}
+                    </span>
                   {:else if row.type === 'transfer'}
                     <span class="tabular-nums">
                       {m.data_transfer_details({
                         quantity: String(row.quantity ?? ''),
-                        from: row.fromAccount ? formatAccount(row.fromAccount) : '?',
+                        from: row.fromAccount
+                          ? formatAccount(row.fromAccount)
+                          : '?',
                         to: row.toAccount ? formatAccount(row.toAccount) : '?',
                       })}
                     </span>
                   {:else}
                     <div class="flex flex-col gap-0.5">
                       <span>
-                        <span class="font-medium text-slate-900 dark:text-slate-100">{row.symbol}</span>
+                        <span
+                          class="font-medium text-slate-900 dark:text-slate-100"
+                        >
+                          {row.symbol}
+                        </span>
                         <span class="text-slate-400 mx-1">&rarr;</span>
-                        <span class="font-medium text-slate-900 dark:text-slate-100">{row.targetSymbol ?? row.targetIsin ?? '?'}</span>
+                        <span
+                          class="font-medium text-slate-900 dark:text-slate-100"
+                        >
+                          {row.targetSymbol ?? row.targetIsin ?? '?'}
+                        </span>
                       </span>
                       <span class="text-xs tabular-nums">
-                        {m.data_merger_ratio()}: {row.numerator}/{row.denominator}
+                        {m.data_merger_ratio()}: {row.numerator}/{
+                          row.denominator
+                        }
                         <span class="text-slate-400 mx-0.5">=</span>
                         {(row.conversionRatio ?? 0).toFixed(6)} shares
                       </span>
                       {#if row.cashPerShare}
-                        <span class="text-xs tabular-nums text-amber-600 dark:text-amber-400">
-                          + {row.cashCurrency ?? ''} {row.cashPerShare.toFixed(4)}/share
-                          <span class="text-slate-400 ml-1">({m.data_merger_taxable()})</span>
+                        <span
+                          class="text-xs tabular-nums text-amber-600 dark:text-amber-400"
+                        >
+                          + {row.cashCurrency ?? ''}
+                          {row.cashPerShare.toFixed(4)}/share
+                          <span class="text-slate-400 ml-1">
+                            ({m.data_merger_taxable()})
+                          </span>
                         </span>
                       {/if}
                     </div>
                   {/if}
                 </td>
-                <td class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                <td
+                  class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
+                >
                   {#if row.type !== 'merger'}
                     <span class="text-slate-400">&mdash;</span>
                   {:else}
@@ -334,8 +483,20 @@
                 </td>
                 <td class="px-3 py-2">
                   <div class="flex gap-1">
-                    <button onclick={() => startEdit(row)} class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300" aria-label={m.data_edit()}><Pencil size={14} /></button>
-                    <button onclick={() => (deleteTarget = row)} class="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400" aria-label={m.data_delete()}><Trash2 size={14} /></button>
+                    <button
+                      onclick={() => startEdit(row)}
+                      class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
+                      aria-label={m.data_edit()}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onclick={() => (deleteTarget = row)}
+                      class="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                      aria-label={m.data_delete()}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </td>
               </tr>

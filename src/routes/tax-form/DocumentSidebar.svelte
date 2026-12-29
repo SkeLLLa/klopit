@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     FileText,
     Folder,
@@ -8,6 +6,9 @@
     ChevronDown,
     MapPin,
   } from '@lucide/svelte';
+
+  import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
 
   type ActiveDocument = 'pit38' | { pitZg: string };
 
@@ -54,7 +55,11 @@
     <!-- PIT-38 -->
     <button
       aria-current={isActive('pit38') ? 'page' : undefined}
-      class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-6 text-left {isActive('pit38') ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
+      class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-6 text-left {isActive(
+        'pit38',
+      )
+        ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
       onclick={() => onselect('pit38')}
     >
       <FileText size={14} />
@@ -80,7 +85,11 @@
         <!-- Required country children -->
         {#each countries as country (country)}
           <button
-            class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-12 text-left {isActive({ pitZg: country }) ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
+            class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-12 text-left {isActive(
+              { pitZg: country },
+            )
+              ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+              : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
             aria-current={isActive({ pitZg: country }) ? 'page' : undefined}
             onclick={() => onselect({ pitZg: country })}
           >
@@ -102,7 +111,11 @@
           </p>
           {#each informationalCountries as country (country)}
             <button
-              class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-12 text-left italic {isActive({ pitZg: country }) ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
+              class="flex w-full items-center gap-1.5 rounded px-2 py-1.5 pl-12 text-left italic {isActive(
+                { pitZg: country },
+              )
+                ? 'bg-blue-50 font-medium text-blue-700 dark:bg-blue-900/30 dark:text-blue-300'
+                : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-700'}"
               aria-current={isActive({ pitZg: country }) ? 'page' : undefined}
               aria-describedby="pitzg-not-required-hint"
               onclick={() => onselect({ pitZg: country })}
@@ -133,7 +146,11 @@
   <select
     aria-label={m.tax_sidebar_tax_reports()}
     class="w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
-    value={typeof activeDocument === 'string' ? 'pit38' : `pitzg:${activeDocument.pitZg}`}
+    value={
+      typeof activeDocument === 'string'
+        ? 'pit38'
+        : `pitzg:${activeDocument.pitZg}`
+    }
     onchange={(e) => {
       const val = e.currentTarget.value;
       if (val === 'pit38') {

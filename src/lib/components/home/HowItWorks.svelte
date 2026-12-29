@@ -1,22 +1,38 @@
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
   import { Upload, CheckCircle2, FileText } from '@lucide/svelte';
 
+  import { m } from '#lib/paraglide/messages.js';
+
   const steps = [
-    { n: 1, icon: Upload, title: m.home_how_step1_title(), desc: m.home_how_step1_desc() },
-    { n: 2, icon: CheckCircle2, title: m.home_how_step2_title(), desc: m.home_how_step2_desc() },
-    { n: 3, icon: FileText, title: m.home_how_step3_title(), desc: m.home_how_step3_desc() },
+    {
+      n: 1,
+      icon: Upload,
+      title: m.home_how_step1_title(),
+      desc: m.home_how_step1_desc(),
+    },
+    {
+      n: 2,
+      icon: CheckCircle2,
+      title: m.home_how_step2_title(),
+      desc: m.home_how_step2_desc(),
+    },
+    {
+      n: 3,
+      icon: FileText,
+      title: m.home_how_step3_title(),
+      desc: m.home_how_step3_desc(),
+    },
   ];
 
   const jsonLd = `<script type="application/ld+json">${JSON.stringify({
     '@context': 'https://schema.org',
     '@type': 'HowTo',
-    name: m.home_how_title(),
-    step: steps.map((s) => ({
+    'name': m.home_how_title(),
+    'step': steps.map((s) => ({
       '@type': 'HowToStep',
-      position: s.n,
-      name: s.title,
-      text: s.desc,
+      'position': s.n,
+      'name': s.title,
+      'text': s.desc,
     })),
   })}${'</'}script>`;
 </script>
@@ -43,11 +59,17 @@
           >
             <s.icon size={14} class="text-emerald-500 dark:text-emerald-400" />
           </div>
-          <span class="text-xs font-semibold text-slate-900 dark:text-slate-100"
-            >{s.n}. {s.title}</span
+          <span
+            class="text-xs font-semibold text-slate-900 dark:text-slate-100"
           >
+            {s.n}. {s.title}
+          </span>
         </div>
-        <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">{s.desc}</p>
+        <p
+          class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+        >
+          {s.desc}
+        </p>
       </li>
     {/each}
   </ol>

@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
+
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { ArrowRight } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs_revolut());
 </script>
@@ -16,14 +17,18 @@
     <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
       {m.docs_revolut_status_title()}
     </h2>
-    <p class="text-slate-700 dark:text-slate-300">{m.docs_revolut_status_body()}</p>
+    <p class="text-slate-700 dark:text-slate-300">
+      {m.docs_revolut_status_body()}
+    </p>
   </section>
 
   <section class="space-y-3">
     <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
       {m.docs_revolut_collect_title()}
     </h2>
-    <p class="text-slate-700 dark:text-slate-300">{m.docs_revolut_collect_intro()}</p>
+    <p class="text-slate-700 dark:text-slate-300">
+      {m.docs_revolut_collect_intro()}
+    </p>
     <ul class="list-disc space-y-2 pl-6 text-slate-700 dark:text-slate-300">
       <li>{m.docs_revolut_collect_li1()}</li>
       <li>{m.docs_revolut_collect_li2()}</li>
@@ -59,7 +64,9 @@
     <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
       {m.docs_revolut_pln_title()}
     </h2>
-    <p class="text-slate-700 dark:text-slate-300">{m.docs_revolut_pln_body()}</p>
+    <p class="text-slate-700 dark:text-slate-300">
+      {m.docs_revolut_pln_body()}
+    </p>
   </section>
 
   <section class="space-y-3">

@@ -1,8 +1,10 @@
 <script lang="ts">
   import { X } from '@lucide/svelte';
+
+  import type { SkippedRow } from '../../core/types.js';
+
   import { m } from '#lib/paraglide/messages.js';
   import { kindLabel } from '#lib/utils/skipped-row.js';
-  import type { SkippedRow } from '../../core/types.js';
 
   let {
     row,
@@ -19,7 +21,6 @@
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') onclose();
   }
-
 </script>
 
 {#if row}
@@ -35,13 +36,19 @@
       class="max-h-[80vh] w-full max-w-3xl overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800"
       role="document"
     >
-      <div class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-3 dark:border-slate-700">
+      <div
+        class="flex items-start justify-between gap-4 border-b border-slate-200 px-4 py-3 dark:border-slate-700"
+      >
         <div class="space-y-1">
           <div class="flex flex-wrap items-center gap-2">
-            <span class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <span
+              class="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100"
+            >
               {row.section}
             </span>
-            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300">
+            <span
+              class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-300"
+            >
               {kindLabel(row.kind)}
             </span>
             {#if row.line}
@@ -63,11 +70,14 @@
       <div class="max-h-[60vh] space-y-4 overflow-auto p-4">
         {#if row.rawLine}
           <div>
-            <p class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <p
+              class="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
               {m.data_skipped_raw_line_title()}
             </p>
-            <pre class="overflow-x-auto rounded bg-slate-100 p-3 font-mono text-xs text-slate-800 dark:bg-slate-900 dark:text-slate-200">
-{row.rawLine}</pre>
+            <pre
+              class="overflow-x-auto rounded bg-slate-100 p-3 font-mono text-xs text-slate-800 dark:bg-slate-900 dark:text-slate-200"
+              >{row.rawLine}</pre>
           </div>
         {:else}
           <div
@@ -79,28 +89,44 @@
 
         <dl class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
           <div>
-            <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <dt
+              class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
               {m.data_skipped_col_section()}
             </dt>
-            <dd class="font-mono text-slate-900 dark:text-slate-100">{row.section}</dd>
+            <dd class="font-mono text-slate-900 dark:text-slate-100">
+              {row.section}
+            </dd>
           </div>
           <div>
-            <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <dt
+              class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
               {m.data_skipped_col_kind()}
             </dt>
-            <dd class="text-slate-900 dark:text-slate-100">{kindLabel(row.kind)}</dd>
+            <dd class="text-slate-900 dark:text-slate-100">
+              {kindLabel(row.kind)}
+            </dd>
           </div>
           <div>
-            <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <dt
+              class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
               {m.data_skipped_col_symbol()}
             </dt>
-            <dd class="font-mono text-slate-900 dark:text-slate-100">{row.symbol ?? '—'}</dd>
+            <dd class="font-mono text-slate-900 dark:text-slate-100">
+              {row.symbol ?? '—'}
+            </dd>
           </div>
           <div>
-            <dt class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            <dt
+              class="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400"
+            >
               {m.data_skipped_col_description()}
             </dt>
-            <dd class="text-slate-900 dark:text-slate-100">{row.description ?? '—'}</dd>
+            <dd class="text-slate-900 dark:text-slate-100">
+              {row.description ?? '—'}
+            </dd>
           </div>
         </dl>
       </div>

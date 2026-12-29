@@ -1,26 +1,32 @@
 <script lang="ts">
-  import { RefreshCw, AlertCircle, ArrowRight, AlertTriangle, Info } from '@lucide/svelte';
+  import {
+    RefreshCw,
+    AlertCircle,
+    ArrowRight,
+    AlertTriangle,
+    Info,
+  } from '@lucide/svelte';
+
+  import { db } from '#lib/db.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { calculateSessionTaxes } from '#lib/services/tax.js';
+  import { createLogger } from '#lib/state/logger.svelte.js';
+  import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import {
     copyBlockReason,
     isTaxFormIncomplete,
   } from '#lib/utils/tax-form-status.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
-  import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { db } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
-  import { calculateSessionTaxes } from '#lib/services/tax.js';
-  import { createLogger } from '#lib/state/logger.svelte.js';
 
   const log = createLogger('tax-form');
-  import { isSessionStale } from '#lib/utils/stale.js';
   import { oppTaxDueBase } from '../../core/tax/opp.js';
-  import OppDonation from './OppDonation.svelte';
+  import { requiredPitZg } from '../../core/tax/pit-zg.js';
   import DocumentSidebar from './DocumentSidebar.svelte';
   import { setCopyBlock } from './FormField.svelte';
+  import OppDonation from './OppDonation.svelte';
   import PitZgView from './PitZgView.svelte';
-  import { requiredPitZg } from '../../core/tax/pit-zg.js';
   import SectionA from './SectionA.svelte';
   import SectionC from './SectionC.svelte';
   import SectionD from './SectionD.svelte';
@@ -28,6 +34,8 @@
   import SectionF from './SectionF.svelte';
   import SectionG from './SectionG.svelte';
   import SectionH from './SectionH.svelte';
+
+  import { isSessionStale } from '#lib/utils/stale.js';
 
   pageTitle.set(m.page_tax_form());
 
@@ -54,11 +62,17 @@
   const missingCostCount = $derived(taxSummary?.missingCostCount ?? 0);
   // Carry-in snapshots that contradict the imported history (skipped, so the
   // holdings may include shares that no longer exist).
-  const inconsistentCarryInCount = $derived(taxSummary?.inconsistentCarryInCount ?? 0);
+  const inconsistentCarryInCount = $derived(
+    taxSummary?.inconsistentCarryInCount ?? 0,
+  );
   // Rows without an account of an instrument also held in an assigned account.
-  const unassignedOverlapCount = $derived(taxSummary?.unassignedOverlapCount ?? 0);
+  const unassignedOverlapCount = $derived(
+    taxSummary?.unassignedOverlapCount ?? 0,
+  );
   // Buy trades closing a short whose opening short sale is not in this session.
-  const unmatchedShortCoverCount = $derived(taxSummary?.unmatchedShortCoverCount ?? 0);
+  const unmatchedShortCoverCount = $derived(
+    taxSummary?.unmatchedShortCoverCount ?? 0,
+  );
   // Shorts open when their instrument merged; their result is not calculated.
   const mergedShortCount = $derived(taxSummary?.mergedShortCount ?? 0);
   const incomplete = $derived(isTaxFormIncomplete(taxSummary));
@@ -81,9 +95,7 @@
   const pitZgInformationalCountries = $derived(
     pitZgList.filter((z) => !z.required).map((z) => z.country),
   );
-  const pitZgMap = $derived(
-    new Map(pitZgList.map((z) => [z.country, z])),
-  );
+  const pitZgMap = $derived(new Map(pitZgList.map((z) => [z.country, z])));
   const activePitZg = $derived.by(() => {
     const doc = activeDocument;
     if (typeof doc === 'object') {
@@ -191,7 +203,10 @@
   </div>
 {:else if calculating}
   <!-- Calculating -->
-  <div role="status" class="flex flex-col items-center justify-center py-24 text-center">
+  <div
+    role="status"
+    class="flex flex-col items-center justify-center py-24 text-center"
+  >
     <RefreshCw size={32} class="mb-3 animate-spin text-blue-500" />
     <p class="text-sm text-slate-600 dark:text-slate-400">
       {m.tax_calculating()}
@@ -242,7 +257,9 @@
         role="alert"
         class="flex items-center gap-3 rounded border border-amber-400 bg-amber-50 px-4 py-2 dark:border-amber-500/60 dark:bg-amber-500/10"
       >
-        <div class="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
+        <div
+          class="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200"
+        >
           <AlertTriangle size={16} class="shrink-0" aria-hidden="true" />
           <span>{m.tax_form_stale_banner()}</span>
         </div>
@@ -255,14 +272,18 @@
         role="alert"
         class="flex items-start justify-between gap-3 rounded border border-red-400 bg-red-50 px-4 py-3 dark:border-red-500/60 dark:bg-red-500/10"
       >
-        <div class="flex items-start gap-2 text-sm text-red-800 dark:text-red-200">
+        <div
+          class="flex items-start gap-2 text-sm text-red-800 dark:text-red-200"
+        >
           <AlertCircle size={16} class="mt-0.5 shrink-0" />
           <div class="space-y-2">
             <p class="font-semibold">{m.tax_form_results_incomplete()}</p>
             {#if missingRateCount > 0}
               <div>
                 <p class="font-medium">{m.tax_form_missing_rates_title()}</p>
-                <p>{m.tax_form_missing_rates_body({ count: missingRateCount })}</p>
+                <p>
+                  {m.tax_form_missing_rates_body({ count: missingRateCount })}
+                </p>
                 <a
                   href={localizeHref('/dashboard#trades')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -274,7 +295,9 @@
             {#if missingCostCount > 0}
               <div>
                 <p class="font-medium">{m.tax_form_missing_cost_title()}</p>
-                <p>{m.tax_form_missing_cost_body({ count: missingCostCount })}</p>
+                <p>
+                  {m.tax_form_missing_cost_body({ count: missingCostCount })}
+                </p>
                 <a
                   href={localizeHref('/data#carry-in')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -285,8 +308,14 @@
             {/if}
             {#if inconsistentCarryInCount > 0}
               <div>
-                <p class="font-medium">{m.tax_form_inconsistent_carry_in_title()}</p>
-                <p>{m.tax_form_inconsistent_carry_in_body({ count: inconsistentCarryInCount })}</p>
+                <p class="font-medium">
+                  {m.tax_form_inconsistent_carry_in_title()}
+                </p>
+                <p>
+                  {m.tax_form_inconsistent_carry_in_body({
+                    count: inconsistentCarryInCount,
+                  })}
+                </p>
                 <a
                   href={localizeHref('/data#carry-in')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -297,8 +326,14 @@
             {/if}
             {#if unassignedOverlapCount > 0}
               <div>
-                <p class="font-medium">{m.tax_form_unassigned_overlap_title()}</p>
-                <p>{m.tax_form_unassigned_overlap_body({ count: unassignedOverlapCount })}</p>
+                <p class="font-medium">
+                  {m.tax_form_unassigned_overlap_title()}
+                </p>
+                <p>
+                  {m.tax_form_unassigned_overlap_body({
+                    count: unassignedOverlapCount,
+                  })}
+                </p>
                 <a
                   href={localizeHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -309,8 +344,14 @@
             {/if}
             {#if unmatchedShortCoverCount > 0}
               <div>
-                <p class="font-medium">{m.tax_form_unmatched_short_cover_title()}</p>
-                <p>{m.tax_form_unmatched_short_cover_body({ count: unmatchedShortCoverCount })}</p>
+                <p class="font-medium">
+                  {m.tax_form_unmatched_short_cover_title()}
+                </p>
+                <p>
+                  {m.tax_form_unmatched_short_cover_body({
+                    count: unmatchedShortCoverCount,
+                  })}
+                </p>
                 <a
                   href={localizeHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -322,7 +363,9 @@
             {#if mergedShortCount > 0}
               <div>
                 <p class="font-medium">{m.tax_form_merged_short_title()}</p>
-                <p>{m.tax_form_merged_short_body({ count: mergedShortCount })}</p>
+                <p>
+                  {m.tax_form_merged_short_body({ count: mergedShortCount })}
+                </p>
                 <a
                   href={localizeHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
@@ -348,7 +391,8 @@
         href={localizeHref('/dashboard')}
         class="shrink-0 text-xs font-medium text-blue-700 hover:underline dark:text-blue-300"
       >
-        {m.taxform_transparency_banner_cta()} <ArrowRight size={12} class="inline" />
+        {m.taxform_transparency_banner_cta()}
+        <ArrowRight size={12} class="inline" />
       </a>
     </div>
 

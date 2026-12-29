@@ -1,13 +1,16 @@
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
   import type { Pit38Fields } from '../../core/types.js';
-  import SectionHeader from './SectionHeader.svelte';
   import FormField from './FormField.svelte';
+  import SectionHeader from './SectionHeader.svelte';
+
+  import { m } from '#lib/paraglide/messages.js';
 
   let { pit38 }: { pit38: Pit38Fields } = $props();
 </script>
 
-<div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800">
+<div
+  class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
+>
   <SectionHeader
     title={m.tax_section_c()}
     seeTransactionsHref="/dashboard#trades"
@@ -25,7 +28,17 @@
     <div class="my-2 border-t border-slate-100 dark:border-slate-700"></div>
     <FormField label={m.tax_c_total_proceeds()} poz={26} value={pit38[26]} />
     <FormField label={m.tax_c_total_costs()} poz={27} value={pit38[27]} />
-    <FormField label={m.tax_c_gain()} poz={28} value={pit38[28]} highlighted={pit38[28] > 0} />
-    <FormField label={m.tax_c_loss()} poz={29} value={pit38[29]} highlighted={pit38[29] > 0} />
+    <FormField
+      label={m.tax_c_gain()}
+      poz={28}
+      value={pit38[28]}
+      highlighted={pit38[28] > 0}
+    />
+    <FormField
+      label={m.tax_c_loss()}
+      poz={29}
+      value={pit38[29]}
+      highlighted={pit38[29] > 0}
+    />
   </div>
 </div>

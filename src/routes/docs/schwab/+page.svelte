@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
+
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { ArrowRight } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs_schwab());
 </script>

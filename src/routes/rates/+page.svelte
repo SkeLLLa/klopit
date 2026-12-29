@@ -1,17 +1,18 @@
 <script lang="ts">
   import { Calendar } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { pageTitle } from '#lib/state/page-title.svelte.js';
+
   import { db } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
-  import { fromDateInput } from '#lib/utils/date-input.js';
+  import { m } from '#lib/paraglide/messages.js';
   import { getCachedRates } from '#lib/services/rates.js';
+  import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { fromDateInput } from '#lib/utils/date-input.js';
   import {
     formatDate,
     parseDate,
     toDateInput,
     datePlaceholder,
   } from '#lib/utils/format-date.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
   pageTitle.set(m.page_rates());
 
@@ -102,8 +103,9 @@
       <label
         for="fetch-currency"
         class="text-xs font-medium text-slate-500 dark:text-slate-400"
-        >{m.data_currency()}</label
       >
+        {m.data_currency()}
+      </label>
       <input
         id="fetch-currency"
         type="text"
@@ -115,8 +117,10 @@
     <div class="flex flex-col gap-1">
       <label
         for="fetch-date"
-        class="text-xs font-medium text-slate-500 dark:text-slate-400">{m.data_date()}</label
+        class="text-xs font-medium text-slate-500 dark:text-slate-400"
       >
+        {m.data_date()}
+      </label>
       <div class="flex gap-1">
         <input
           id="fetch-date"
@@ -159,7 +163,9 @@
   <!-- Rates table -->
   {#if !ratesQuery.current || ratesQuery.current.length === 0}
     <div class="flex flex-col items-center justify-center py-12 text-center">
-      <p class="text-sm text-slate-500 dark:text-slate-400">{m.rates_empty()}</p>
+      <p class="text-sm text-slate-500 dark:text-slate-400">
+        {m.rates_empty()}
+      </p>
     </div>
   {:else}
     <div class="overflow-x-auto">
@@ -179,9 +185,11 @@
             <tr
               class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
             >
-              <td class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
-                >{formatDate(row.date)}</td
+              <td
+                class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
               >
+                {formatDate(row.date)}
+              </td>
               {#each row.rates as rate, i (pivoted.currencies[i])}
                 <td
                   class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"

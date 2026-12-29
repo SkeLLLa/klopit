@@ -1,8 +1,10 @@
 <script lang="ts">
   import { Scale } from '@lucide/svelte';
-  import { getLocale } from '#lib/paraglide/runtime.js';
-  import GroundingLinks from './GroundingLinks.svelte';
+
   import type { GroundingSource } from './grounding';
+  import GroundingLinks from './GroundingLinks.svelte';
+
+  import { getLocale } from '#lib/paraglide/runtime.js';
 
   interface Props {
     body: string;
@@ -12,13 +14,7 @@
     class?: string | undefined;
   }
 
-  let {
-    body,
-    sources,
-    keys,
-    title,
-    class: className = '',
-  }: Props = $props();
+  let { body, sources, keys, title, class: className = '' }: Props = $props();
 
   const defaultTitles = {
     en: 'Legal claim',

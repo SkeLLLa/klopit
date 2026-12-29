@@ -1,15 +1,16 @@
 <script lang="ts">
   import '../app.css';
   import { page } from '$app/state';
+
+  import Footer from '#lib/components/layout/Footer.svelte';
+  import Header from '#lib/components/layout/Header.svelte';
+  import Sidebar from '#lib/components/layout/Sidebar.svelte';
+  import Breadcrumb from '#lib/components/ui/Breadcrumb.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, locales, localizeHref } from '#lib/paraglide/runtime.js';
-  import { theme } from '#lib/state/theme.svelte.js';
-  import { sidebar } from '#lib/state/sidebar.svelte.js';
   import { loggerState } from '#lib/state/logger.svelte.js';
-  import Sidebar from '#lib/components/layout/Sidebar.svelte';
-  import Header from '#lib/components/layout/Header.svelte';
-  import Footer from '#lib/components/layout/Footer.svelte';
-  import Breadcrumb from '#lib/components/ui/Breadcrumb.svelte';
+  import { sidebar } from '#lib/state/sidebar.svelte.js';
+  import { theme } from '#lib/state/theme.svelte.js';
 
   let { children } = $props();
 
@@ -48,17 +49,27 @@
   const currentPath = $derived(page.url.pathname);
   const normalizedPath = $derived(stripLocalePrefix(currentPath));
   const canonicalUrl = $derived(`${SITE_URL}${currentPath}`);
-  const pageMetaData = $derived((page.data as { meta?: SeoMeta | undefined }).meta);
+  const pageMetaData = $derived(
+    (page.data as { meta?: SeoMeta | undefined }).meta,
+  );
   const metaTitle = $derived(pageMetaData?.title ?? m.meta_title());
-  const metaDescription = $derived(pageMetaData?.description ?? m.meta_description());
+  const metaDescription = $derived(
+    pageMetaData?.description ?? m.meta_description(),
+  );
   const isError = $derived(Boolean(page.error));
-  const robots = $derived(isError ? 'noindex, follow' : (pageMetaData?.robots ?? 'index, follow'));
+  const robots = $derived(
+    isError ? 'noindex, follow' : (pageMetaData?.robots ?? 'index, follow'),
+  );
   const metaLanguage = $derived(pageMetaData?.language ?? localeTag);
   const isDocsArticle = $derived(
-    !isError && normalizedPath.startsWith('/docs/') && normalizedPath !== '/docs/',
+    !isError &&
+      normalizedPath.startsWith('/docs/') &&
+      normalizedPath !== '/docs/',
   );
   const isHome = $derived(!isError && normalizedPath === '/');
-  const ogType = $derived(pageMetaData?.ogType ?? (isDocsArticle ? 'article' : 'website'));
+  const ogType = $derived(
+    pageMetaData?.ogType ?? (isDocsArticle ? 'article' : 'website'),
+  );
   const datePublished = $derived(pageMetaData?.datePublished);
   const dateModified = $derived(pageMetaData?.dateModified);
   const alternateLocales = $derived(pageMetaData?.alternateLocales ?? locales);
@@ -67,25 +78,25 @@
   const publisher = $derived({
     '@type': 'Organization',
     '@id': ORGANIZATION_ID,
-    name: 'kloPIT',
-    alternateName: 'klopit',
-    url: `${SITE_URL}/`,
-    description: m.seo_site_description(),
-    logo: {
+    'name': 'kloPIT',
+    'alternateName': 'klopit',
+    'url': `${SITE_URL}/`,
+    'description': m.seo_site_description(),
+    'logo': {
       '@type': 'ImageObject',
       '@id': `${SITE_URL}/#logo`,
-      url: `${SITE_URL}/icons/icon-512.svg`,
+      'url': `${SITE_URL}/icons/icon-512.svg`,
     },
-    sameAs: [
+    'sameAs': [
       'https://github.com/SkeLLLa/klopit',
       'https://github.com/SkeLLLa/klopit/discussions',
     ],
-    contactPoint: [
+    'contactPoint': [
       {
         '@type': 'ContactPoint',
-        contactType: 'technical support',
-        url: 'https://github.com/SkeLLLa/klopit/issues',
-        availableLanguage: ['English', 'Polish', 'Ukrainian'],
+        'contactType': 'technical support',
+        'url': 'https://github.com/SkeLLLa/klopit/issues',
+        'availableLanguage': ['English', 'Polish', 'Ukrainian'],
       },
     ],
   });
@@ -93,17 +104,20 @@
   const websiteSchema = $derived({
     '@type': 'WebSite',
     '@id': WEBSITE_ID,
-    url: `${SITE_URL}/`,
-    name: 'kloPIT',
-    alternateName: 'klopit',
-    description: m.seo_site_description(),
-    inLanguage: ['en', 'pl-PL', 'uk-UA'],
-    publisher: { '@id': ORGANIZATION_ID },
-    license: 'https://www.gnu.org/licenses/agpl-3.0.html',
+    'url': `${SITE_URL}/`,
+    'name': 'kloPIT',
+    'alternateName': 'klopit',
+    'description': m.seo_site_description(),
+    'inLanguage': ['en', 'pl-PL', 'uk-UA'],
+    'publisher': { '@id': ORGANIZATION_ID },
+    'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
   });
 
   function stripLocalePrefix(pathname: string): string {
-    const path = pathname.endsWith('/') && pathname !== '/' ? pathname.slice(0, -1) : pathname;
+    const path =
+      pathname.endsWith('/') && pathname !== '/'
+        ? pathname.slice(0, -1)
+        : pathname;
     for (const loc of locales) {
       if (loc === 'en') continue;
       if (path === `/${loc}`) return '/';
@@ -129,19 +143,19 @@
       graph.push({
         '@type': 'WebApplication',
         '@id': WEB_APP_ID,
-        name: 'kloPIT',
-        url: `${SITE_URL}/`,
-        description: m.meta_description(),
-        applicationCategory: 'FinanceApplication',
-        applicationSubCategory: 'TaxPreparation',
-        operatingSystem: 'All',
-        browserRequirements: 'Requires JavaScript',
-        isAccessibleForFree: true,
-        license: 'https://www.gnu.org/licenses/agpl-3.0.html',
-        codeRepository: 'https://github.com/SkeLLLa/klopit',
-        softwareVersion: __APP_VERSION__,
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'PLN' },
-        featureList: [
+        'name': 'kloPIT',
+        'url': `${SITE_URL}/`,
+        'description': m.meta_description(),
+        'applicationCategory': 'FinanceApplication',
+        'applicationSubCategory': 'TaxPreparation',
+        'operatingSystem': 'All',
+        'browserRequirements': 'Requires JavaScript',
+        'isAccessibleForFree': true,
+        'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
+        'codeRepository': 'https://github.com/SkeLLLa/klopit',
+        'softwareVersion': __APP_VERSION__,
+        'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'PLN' },
+        'featureList': [
           'CSV import (Interactive Brokers)',
           'PDF import (IBI Capital)',
           'FIFO capital gains calculation',
@@ -151,18 +165,18 @@
           'Loss carryforward (5 years)',
           'Foreign dividend withholding credit',
         ],
-        availableLanguage: [
-          { '@type': 'Language', name: 'English', alternateName: 'en' },
-          { '@type': 'Language', name: 'Polish', alternateName: 'pl' },
-          { '@type': 'Language', name: 'Ukrainian', alternateName: 'uk' },
+        'availableLanguage': [
+          { '@type': 'Language', 'name': 'English', 'alternateName': 'en' },
+          { '@type': 'Language', 'name': 'Polish', 'alternateName': 'pl' },
+          { '@type': 'Language', 'name': 'Ukrainian', 'alternateName': 'uk' },
         ],
-        inLanguage: metaLanguage,
-        author: { '@id': ORGANIZATION_ID },
-        creator: { '@id': ORGANIZATION_ID },
-        publisher: { '@id': ORGANIZATION_ID },
-        softwareHelp: {
+        'inLanguage': metaLanguage,
+        'author': { '@id': ORGANIZATION_ID },
+        'creator': { '@id': ORGANIZATION_ID },
+        'publisher': { '@id': ORGANIZATION_ID },
+        'softwareHelp': {
           '@type': 'CreativeWork',
-          url: `${SITE_URL}${withTrailingSlash(localizeHref('/docs/'))}`,
+          'url': `${SITE_URL}${withTrailingSlash(localizeHref('/docs/'))}`,
         },
       });
     }
@@ -171,13 +185,13 @@
       graph.push({
         '@type': 'TechArticle',
         '@id': `${canonicalUrl}#article`,
-        headline: metaTitle,
-        description: metaDescription,
-        mainEntityOfPage: canonicalUrl,
-        isPartOf: { '@id': WEBSITE_ID },
-        inLanguage: metaLanguage,
-        author: { '@id': ORGANIZATION_ID },
-        publisher: { '@id': ORGANIZATION_ID },
+        'headline': metaTitle,
+        'description': metaDescription,
+        'mainEntityOfPage': canonicalUrl,
+        'isPartOf': { '@id': WEBSITE_ID },
+        'inLanguage': metaLanguage,
+        'author': { '@id': ORGANIZATION_ID },
+        'publisher': { '@id': ORGANIZATION_ID },
         ...(datePublished ? { datePublished } : {}),
         ...(dateModified ? { dateModified } : {}),
       });
@@ -211,13 +225,17 @@
       <link
         rel="alternate"
         hreflang={localeTags[loc] ?? loc}
-        href="{SITE_URL}{withTrailingSlash(localizeHref(normalizedPath, { locale: loc }))}"
+        href="{SITE_URL}{withTrailingSlash(
+          localizeHref(normalizedPath, { locale: loc }),
+        )}"
       />
     {/each}
     <link
       rel="alternate"
       hreflang="x-default"
-      href="{SITE_URL}{withTrailingSlash(localizeHref(normalizedPath, { locale: xDefaultLocale }))}"
+      href="{SITE_URL}{withTrailingSlash(
+        localizeHref(normalizedPath, { locale: xDefaultLocale }),
+      )}"
     />
   {/if}
 
@@ -281,7 +299,7 @@
           <p class="mb-4 text-xs text-slate-500 dark:text-slate-400">
             {#if dateModified}
               {m.docs_last_updated()}: {dateModified}
-              <span aria-hidden="true"> · </span>
+              <span aria-hidden="true">·</span>
             {/if}
             {m.docs_maintained_by()}
             <a

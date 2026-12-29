@@ -1,33 +1,48 @@
 <!-- src/routes/data/DividendsTable.svelte -->
 <script lang="ts">
   import { Pencil, Trash2, Plus } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
-  import { db, type DividendRecord } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
-  import { saveDividend, deleteDividend, listDividendWithholding } from '#lib/services/data.js';
-  import { resolveDividendCountry } from '#lib/services/country-overrides.js';
-  import { formatDate } from '#lib/utils/format-date.js';
-  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
-  import DividendForm, { type DividendFormResult } from './DividendForm.svelte';
+
   import { dividendMatchKey } from '../../core/tax/dividends.js';
-  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import DividendForm, { type DividendFormResult } from './DividendForm.svelte';
   import EmptyState from './EmptyState.svelte';
 
-  let { sessionId, sessionYear }: { sessionId: string; sessionYear?: number | undefined } = $props();
+  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
+  import { db, type DividendRecord } from '#lib/db.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { resolveDividendCountry } from '#lib/services/country-overrides.js';
+  import {
+    saveDividend,
+    deleteDividend,
+    listDividendWithholding,
+  } from '#lib/services/data.js';
+  import { formatDate } from '#lib/utils/format-date.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+
+  let {
+    sessionId,
+    sessionYear,
+  }: { sessionId: string; sessionYear?: number | undefined } = $props();
 
   const dividends = useLiveQuery(() =>
     db.dividends.where('sessionId').equals(sessionId).sortBy('date'),
   );
 
-  const withholding = useLiveQuery(() => listDividendWithholding({ sessionId }));
+  const withholding = useLiveQuery(() =>
+    listDividendWithholding({ sessionId }),
+  );
 
   const linked = (id: number | undefined) =>
-    id === undefined ? undefined : withholding.current?.linkedByDividendId.get(id);
+    id === undefined
+      ? undefined
+      : withholding.current?.linkedByDividendId.get(id);
   const isImported = (row: DividendRecord) =>
     withholding.current?.unlinkedKeys.has(dividendMatchKey(row)) ?? false;
-  const isLocked = (key: string) => withholding.current?.unlinkedKeys.has(key) ?? false;
-  const countryOf = (excludeDividendId?: number) => (symbol: string, isin: string) =>
-    resolveDividendCountry({ sessionId, symbol, isin, excludeDividendId });
+  const isLocked = (key: string) =>
+    withholding.current?.unlinkedKeys.has(key) ?? false;
+  const countryOf =
+    (excludeDividendId?: number) => (symbol: string, isin: string) =>
+      resolveDividendCountry({ sessionId, symbol, isin, excludeDividendId });
 
   let showAddForm = $state(false);
   let editingId: number | null = $state(null);
@@ -66,7 +81,13 @@
     </div>
   {:else}
     <div class="mb-3">
-      <DividendForm defaultYear={sessionYear} withholdingLocked={isLocked} resolveCountry={countryOf()} onsave={handleAdd} oncancel={() => (showAddForm = false)} />
+      <DividendForm
+        defaultYear={sessionYear}
+        withholdingLocked={isLocked}
+        resolveCountry={countryOf()}
+        onsave={handleAdd}
+        oncancel={() => (showAddForm = false)}
+      />
     </div>
   {/if}
 
@@ -76,13 +97,17 @@
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead>
-          <tr class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <tr
+            class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400"
+          >
             <th class="px-3 py-2">{m.data_symbol()}</th>
             <th class="px-3 py-2">{m.data_isin()}</th>
             <th class="px-3 py-2">{m.data_date()}</th>
             <th class="px-3 py-2 text-right">{m.data_amount()}</th>
             <th class="px-3 py-2">{m.data_currency()}</th>
-            <th class="px-3 py-2 text-right">{m.data_dividend_withheld_column()}</th>
+            <th class="px-3 py-2 text-right">
+              {m.data_dividend_withheld_column()}
+            </th>
             <th class="px-3 py-2">{m.data_actions()}</th>
           </tr>
         </thead>
@@ -94,18 +119,30 @@
                   {#key editingId}
                     <DividendForm
                       initial={row}
-                      initialWithholding={linked(row.id) ? -(linked(row.id)?.amount ?? 0) : undefined}
+                      initialWithholding={
+                        linked(row.id)
+                          ? -(linked(row.id)?.amount ?? 0)
+                          : undefined
+                      }
                       withholdingLocked={isLocked}
                       resolveCountry={countryOf(row.id)}
-                      onsave={(result) => handleUpdate(row.id as number, result)}
+                      onsave={(result) =>
+                        handleUpdate(row.id as number, result)
+                      }
                       oncancel={() => (editingId = null)}
                     />
                   {/key}
                 </td>
               </tr>
             {:else}
-              <tr class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50">
-                <td class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{row.symbol}</td>
+              <tr
+                class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
+              >
+                <td
+                  class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
+                >
+                  {row.symbol}
+                </td>
                 <td class="px-3 py-2 text-slate-500 dark:text-slate-400">
                   {#if row.isin}
                     {row.isin}
@@ -113,14 +150,26 @@
                     <MissingIsinLookup symbol={row.symbol} />
                   {/if}
                 </td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{formatDate(row.date)}</td>
-                <td class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">{row.amount.toFixed(2)}</td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-400">{row.currency}</td>
-                <td class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                  {formatDate(row.date)}
+                </td>
+                <td
+                  class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
+                >
+                  {row.amount.toFixed(2)}
+                </td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-400">
+                  {row.currency}
+                </td>
+                <td
+                  class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
+                >
                   {#if linked(row.id)}
                     {(-(linked(row.id)?.amount ?? 0)).toFixed(2)}
                   {:else if isImported(row)}
-                    <span class="text-xs text-slate-500 dark:text-slate-400">{m.data_dividend_withheld_imported()}</span>
+                    <span class="text-xs text-slate-500 dark:text-slate-400">
+                      {m.data_dividend_withheld_imported()}
+                    </span>
                   {/if}
                 </td>
                 <td class="px-3 py-2">

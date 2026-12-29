@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { getLocale } from '#lib/paraglide/runtime.js';
-  import { m } from '#lib/paraglide/messages.js';
-  import { pageTitle } from '#lib/state/page-title.svelte.js';
   import {
     directDonationFunds,
     taxSupportFunds,
   } from '#lib/constants/support-funds.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { getLocale } from '#lib/paraglide/runtime.js';
+  import { pageTitle } from '#lib/state/page-title.svelte.js';
 
   const mbankAffiliateCode = 'bemyfellowm1n1on';
   const mbankAffiliateUrl =
@@ -112,7 +112,9 @@
           class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800"
         >
           <div class="mb-3 flex items-start justify-between gap-3">
-            <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <h4
+              class="text-sm font-semibold text-slate-900 dark:text-slate-100"
+            >
               {fund.name}
             </h4>
             <span
@@ -122,12 +124,18 @@
             </span>
           </div>
 
-          <div class="mb-2 rounded-md bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-            <div class="font-medium text-slate-700 dark:text-slate-200">{m.support_payment_description_label()}:</div>
+          <div
+            class="mb-2 rounded-md bg-slate-50 p-2 text-xs text-slate-600 dark:bg-slate-700 dark:text-slate-300"
+          >
+            <div class="font-medium text-slate-700 dark:text-slate-200">
+              {m.support_payment_description_label()}:
+            </div>
             <div class="mt-0.5 italic">{fund.paymentDescription}</div>
           </div>
 
-          <p class="text-sm text-slate-600 dark:text-slate-300">{fund.description()}</p>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            {fund.description()}
+          </p>
 
           <div class="mt-4 flex flex-wrap gap-2">
             <a
@@ -167,8 +175,12 @@
         <article
           class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800"
         >
-          <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100">{fund.name}</h4>
-          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{fund.description()}</p>
+          <h4 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+            {fund.name}
+          </h4>
+          <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            {fund.description()}
+          </p>
 
           <div class="mt-4 flex flex-wrap gap-2">
             <a
@@ -211,13 +223,21 @@
           {m.support_affiliate_mbank_title()}
         </h4>
 
-        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">{m.support_affiliate_intro()}</p>
+        <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+          {m.support_affiliate_intro()}
+        </p>
 
-        <div class="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-700">
-          <div class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-300">
+        <div
+          class="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-700"
+        >
+          <div
+            class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-300"
+          >
             {m.support_affiliate_code_label()}
           </div>
-          <div class="mt-1 break-all font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">
+          <div
+            class="mt-1 break-all font-mono text-sm font-semibold text-slate-900 dark:text-slate-100"
+          >
             {mbankAffiliateCode}
           </div>
         </div>
@@ -233,7 +253,6 @@
           </a>
         </div>
       </article>
-
     </div>
   </section>
 </div>

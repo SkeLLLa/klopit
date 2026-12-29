@@ -10,8 +10,9 @@
 </script>
 
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
   import type { Snippet } from 'svelte';
+
+  import { m } from '#lib/paraglide/messages.js';
 
   let {
     activeTab = $bindable('trades'),

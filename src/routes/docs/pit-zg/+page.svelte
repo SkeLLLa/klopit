@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
+
+  import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
-  import { ArrowRight } from '@lucide/svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
@@ -58,7 +59,11 @@
     <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
       {m.page_pitzg_h1()}
     </h1>
-    <LegalClaim body={m.page_pitzg_intro()} {sources} keys={['pitzgForm', 'art30b']} />
+    <LegalClaim
+      body={m.page_pitzg_intro()}
+      {sources}
+      keys={['pitzgForm', 'art30b']}
+    />
   </header>
 
   <section class="space-y-3">
@@ -105,7 +110,9 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {m.page_pitzg_sec5_title()}
     </h2>
-    <ul class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
       <li>{m.page_pitzg_sec5_b1()}{@render citations(['oecd'])}</li>
       <li>{m.page_pitzg_sec5_b2()}{@render citations(['oecd'])}</li>
       <li>{m.page_pitzg_sec5_b3()}{@render citations(['oecd'])}</li>
@@ -129,7 +136,9 @@
     <h2 class="text-xl font-semibold text-emerald-900 dark:text-emerald-200">
       {m.page_pitzg_sec7_title()}
     </h2>
-    <p class="text-sm leading-relaxed text-emerald-900/80 dark:text-emerald-200/80">
+    <p
+      class="text-sm leading-relaxed text-emerald-900/80 dark:text-emerald-200/80"
+    >
       {m.page_pitzg_sec7_body()}
     </p>
     <a

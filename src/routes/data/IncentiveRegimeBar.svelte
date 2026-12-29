@@ -1,9 +1,10 @@
 <!-- src/routes/data/IncentiveRegimeBar.svelte -->
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
-  import { setIncentiveRegimeForSymbol } from '#lib/services/incentive.js';
   import { isIncentiveBuy } from '../../core/tax/incentive.js';
   import type { IncentiveRegime, Trade } from '../../core/types.js';
+
+  import { m } from '#lib/paraglide/messages.js';
+  import { setIncentiveRegimeForSymbol } from '#lib/services/incentive.js';
 
   let { sessionId, trades }: { sessionId: string; trades: Trade[] } = $props();
 
@@ -45,8 +46,12 @@
           class="rounded-md border border-slate-300 bg-white px-2 py-1 dark:border-slate-600 dark:bg-slate-800"
         >
           <option value="">—</option>
-          <option value="qualifying">{m.data_incentive_regime_qualifying()}</option>
-          <option value="taxed-at-acquisition">{m.data_incentive_regime_taxed()}</option>
+          <option value="qualifying">
+            {m.data_incentive_regime_qualifying()}
+          </option>
+          <option value="taxed-at-acquisition">
+            {m.data_incentive_regime_taxed()}
+          </option>
           <option value="none">{m.data_incentive_regime_clear()}</option>
         </select>
       </label>

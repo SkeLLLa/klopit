@@ -1,11 +1,13 @@
 <script lang="ts">
   import { VisDonut, VisSingleContainer, VisTooltip } from '@unovis/svelte';
   import { Donut } from '@unovis/ts';
+
+  import { dividendBreakdown } from '../../core/tax/aggregates.js';
+  import { TAX_RATE } from '../../core/types.js';
+
+  import type { TaxSummaryRecord, DividendResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln } from '#lib/utils/format-pln.js';
-  import type { TaxSummaryRecord, DividendResultRecord } from '#lib/db.js';
-  import { TAX_RATE } from '../../core/types.js';
-  import { dividendBreakdown } from '../../core/tax/aggregates.js';
 
   interface Props {
     taxSummary: TaxSummaryRecord;
@@ -21,7 +23,9 @@
   }
 
   const totalIncome = $derived(
-    Math.max(taxSummary.capitalGainPln, 0) + taxSummary.totalDividendsPln + taxSummary.totalCreditInterestPln,
+    Math.max(taxSummary.capitalGainPln, 0) +
+      taxSummary.totalDividendsPln +
+      taxSummary.totalCreditInterestPln,
   );
 
   const segments: DonutSegment[] = $derived.by(() => {
@@ -87,7 +91,9 @@
   });
 </script>
 
-<div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+<div
+  class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+>
   <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
     {m.dash_gains_vs_taxes()}
   </h3>
@@ -116,7 +122,9 @@
     <!-- Legend -->
     <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
       {#each segments as seg (seg.label)}
-        <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <div
+          class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+        >
           <span
             class="inline-block h-2.5 w-2.5 rounded-full"
             style="background-color: {seg.color}"

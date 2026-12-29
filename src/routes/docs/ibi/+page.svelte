@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { FileText } from '@lucide/svelte';
+
+  import { navLabels } from '#lib/nav-labels.js';
+  import { navigation } from '#lib/nav.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { navLabels } from '#lib/nav-labels.js';
-  import { navigation } from '#lib/nav.js';
-  import { FileText } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs_ibi());
 
@@ -61,7 +62,9 @@
     {/each}
   </div>
 
-  <p class="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+  <p
+    class="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"
+  >
     {@html m.docs_more_brokers_coming()}
   </p>
 </div>

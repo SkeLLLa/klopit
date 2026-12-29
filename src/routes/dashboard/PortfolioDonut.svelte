@@ -1,9 +1,10 @@
 <script lang="ts">
   import { VisDonut, VisSingleContainer, VisTooltip } from '@unovis/svelte';
   import { Donut } from '@unovis/ts';
+
+  import type { TradeResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln } from '#lib/utils/format-pln.js';
-  import type { TradeResultRecord } from '#lib/db.js';
 
   interface Props {
     tradeResults: TradeResultRecord[];
@@ -18,8 +19,16 @@
   }
 
   const CHART_COLORS = [
-    '#3b82f6', '#8b5cf6', '#06b6d4', '#ec4899', '#14b8a6',
-    '#f43f5e', '#6366f1', '#84cc16', '#0ea5e9', '#a855f7',
+    '#3b82f6',
+    '#8b5cf6',
+    '#06b6d4',
+    '#ec4899',
+    '#14b8a6',
+    '#f43f5e',
+    '#6366f1',
+    '#84cc16',
+    '#0ea5e9',
+    '#a855f7',
   ];
   const OTHER_COLOR = '#94a3b8';
   const MIN_SHARE = 0.02;
@@ -72,9 +81,7 @@
     return result;
   });
 
-  const totalInvested = $derived(
-    segments.reduce((sum, s) => sum + s.value, 0),
-  );
+  const totalInvested = $derived(segments.reduce((sum, s) => sum + s.value, 0));
 
   const value = (d: DonutSegment) => d.value;
   const color = (d: DonutSegment) => d.color;
@@ -83,15 +90,15 @@
     [Donut.selectors.segment]: (arcDatum: { data: DonutSegment }): string => {
       const d = arcDatum.data;
       const pct =
-        totalInvested > 0
-          ? ((d.value / totalInvested) * 100).toFixed(1)
-          : '0';
+        totalInvested > 0 ? ((d.value / totalInvested) * 100).toFixed(1) : '0';
       return `<div class="text-sm"><strong>${d.label}</strong><br/>${formatPln(d.value)} (${pct}%)</div>`;
     },
   });
 </script>
 
-<div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+<div
+  class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+>
   <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
     {m.dash_portfolio()}
   </h3>
@@ -120,7 +127,9 @@
     <!-- Legend -->
     <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1">
       {#each segments as seg (seg.label)}
-        <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+        <div
+          class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+        >
           <span
             class="inline-block h-2.5 w-2.5 rounded-full"
             style="background-color: {seg.color}"

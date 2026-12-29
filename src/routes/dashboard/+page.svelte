@@ -1,26 +1,38 @@
 <script lang="ts">
-  import { AlertCircle, ArrowRight, AlertTriangle, LoaderCircle, RefreshCw } from '@lucide/svelte';
-  import MetricCards from './MetricCards.svelte';
-  import GainsTaxDonut from './GainsTaxDonut.svelte';
-  import PortfolioDonut from './PortfolioDonut.svelte';
+  import {
+    AlertCircle,
+    ArrowRight,
+    AlertTriangle,
+    LoaderCircle,
+    RefreshCw,
+  } from '@lucide/svelte';
+
   import CountryExposureBar from './CountryExposureBar.svelte';
   import CurrencyExposureBar from './CurrencyExposureBar.svelte';
-  import TaxBreakdownBars from './TaxBreakdownBars.svelte';
+  import GainsTaxDonut from './GainsTaxDonut.svelte';
   import InvestedAreaChart from './InvestedAreaChart.svelte';
+  import MetricCards from './MetricCards.svelte';
+  import PortfolioDonut from './PortfolioDonut.svelte';
+  import TaxBreakdownBars from './TaxBreakdownBars.svelte';
   import TaxTransactionsTable from './TaxTransactionsTable.svelte';
+
+  import { db } from '#lib/db.js';
+  import type {
+    TradeResultRecord,
+    DividendResultRecord,
+    CreditInterestResultRecord,
+  } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { sessionState } from '#lib/state/session.svelte.js';
-  import { db } from '#lib/db.js';
-  import type { TradeResultRecord, DividendResultRecord, CreditInterestResultRecord } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
-  import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
-  import { isSessionStale } from '#lib/utils/stale.js';
   import { formatAccount } from '#lib/utils/account.js';
   import { formatDate } from '#lib/utils/format-date.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { isSessionStale } from '#lib/utils/stale.js';
   import { transferHref } from '#lib/utils/transfer-link.js';
-  import { calculateSessionTaxes } from '#lib/services/tax.js';
+  import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
 
   pageTitle.set(m.page_dashboard());
 
@@ -61,7 +73,9 @@
       ? db.creditInterestResults.where('sessionId').equals(sessionId).toArray()
       : [],
   );
-  const creditInterestResults = $derived(creditInterestResultsQuery.current ?? []);
+  const creditInterestResults = $derived(
+    creditInterestResultsQuery.current ?? [],
+  );
 
   // --- Previous year data for YoY ---
   const prevYearData = useLiveQuery(async () => {
@@ -80,15 +94,17 @@
   // --- Rate unavailability warning ---
   const hasRateWarning = $derived(
     (taxSummary?.missingRateCount ?? 0) > 0 ||
-    tradeResults.some((t: TradeResultRecord) => t.rateUnavailable) ||
-    dividendResults.some((d: DividendResultRecord) => d.rateUnavailable) ||
-    creditInterestResults.some((r: CreditInterestResultRecord) => r.rateUnavailable),
+      tradeResults.some((t: TradeResultRecord) => t.rateUnavailable) ||
+      dividendResults.some((d: DividendResultRecord) => d.rateUnavailable) ||
+      creditInterestResults.some(
+        (r: CreditInterestResultRecord) => r.rateUnavailable,
+      ),
   );
 
   // --- Carry-in cost basis warnings ---
   const hasCostBasisMissing = $derived(
     (taxSummary?.missingCostCount ?? 0) > 0 ||
-    tradeResults.some((t: TradeResultRecord) => t.costBasisMissing),
+      tradeResults.some((t: TradeResultRecord) => t.costBasisMissing),
   );
   const carryInWarnings = $derived(taxSummary?.carryInWarnings ?? []);
 
@@ -192,11 +208,15 @@
         role="alert"
         class="flex items-center justify-between gap-3 rounded border border-amber-400 bg-amber-50 px-4 py-2 dark:border-amber-500/60 dark:bg-amber-500/10"
       >
-        <div class="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200">
+        <div
+          class="flex items-center gap-2 text-sm text-amber-800 dark:text-amber-200"
+        >
           <AlertTriangle size={16} aria-hidden="true" />
           <span>{m.tax_stale_banner()}</span>
           {#if recalcError}
-            <p role="alert">{m.data_recalculate_error({ error: recalcError })}</p>
+            <p role="alert">
+              {m.data_recalculate_error({ error: recalcError })}
+            </p>
           {/if}
         </div>
         <button
@@ -205,7 +225,11 @@
           disabled={recalculating}
           class="inline-flex items-center gap-1.5 rounded bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
         >
-          <RefreshCw size={14} class={recalculating ? 'animate-spin' : ''} aria-hidden="true" />
+          <RefreshCw
+            size={14}
+            class={recalculating ? 'animate-spin' : ''}
+            aria-hidden="true"
+          />
           {m.tax_recalculate()}
         </button>
       </div>
@@ -213,25 +237,39 @@
 
     <!-- Rate warning banner -->
     {#if hasRateWarning}
-      <div class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+      <div
+        class="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+      >
         <AlertTriangle size={16} />
         <span>{m.dash_rates_warning()}</span>
-        <a href={localizeHref('/rates')} class="ml-auto font-medium underline">{m.page_rates()}</a>
+        <a href={localizeHref('/rates')} class="ml-auto font-medium underline">
+          {m.page_rates()}
+        </a>
       </div>
     {/if}
 
     <!-- Carry-in cost basis missing banner -->
     {#if hasCostBasisMissing}
-      <div role="alert" class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200">
+      <div
+        role="alert"
+        class="flex items-center gap-2 rounded-lg border border-red-300 bg-red-50 px-4 py-2 text-sm font-medium text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200"
+      >
         <AlertTriangle size={16} />
         <span>{m.dashboard_cost_basis_missing_warning()}</span>
-        <a href={localizeHref('/data#carry-in')} class="ml-auto font-medium underline">{m.data_tab_carry_in()}</a>
+        <a
+          href={localizeHref('/data#carry-in')}
+          class="ml-auto font-medium underline"
+        >
+          {m.data_tab_carry_in()}
+        </a>
       </div>
     {/if}
 
     <!-- Carry-in reconciliation with imported trades -->
     {#if carryInWarnings.length > 0}
-      <div class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+      <div
+        class="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+      >
         <ul class="list-disc space-y-1 pl-5">
           {#each carryInWarnings as warning, i (i)}
             <li>
@@ -250,9 +288,13 @@
                 })}
               {:else if warning.kind === 'account-unassigned'}
                 {#if warning.overlap}
-                  {m.import_warning_account_unassigned_overlap({ symbol: warning.symbol })}
+                  {m.import_warning_account_unassigned_overlap({
+                    symbol: warning.symbol,
+                  })}
                 {:else}
-                  {m.import_warning_account_unassigned({ symbol: warning.symbol })}
+                  {m.import_warning_account_unassigned({
+                    symbol: warning.symbol,
+                  })}
                 {/if}
               {:else if warning.kind === 'account-assumed'}
                 {m.import_warning_account_assumed({
@@ -267,7 +309,12 @@
                   quantity: String(warning.quantity),
                   date: formatDate(warning.before),
                 })}
-                <a href={localizeHref(transferHref(warning))} class="ml-1 font-medium underline">{m.data_add_transfer()}</a>
+                <a
+                  href={localizeHref(transferHref(warning))}
+                  class="ml-1 font-medium underline"
+                >
+                  {m.data_add_transfer()}
+                </a>
               {:else if warning.kind === 'transfer-shortfall'}
                 {m.import_warning_transfer_shortfall({
                   symbol: warning.instrument,
@@ -339,7 +386,12 @@
     </div>
 
     <!-- Invested over time -->
-    <InvestedAreaChart {tradeResults} {dividendResults} {creditInterestResults} year={session?.year ?? 0} />
+    <InvestedAreaChart
+      {tradeResults}
+      {dividendResults}
+      {creditInterestResults}
+      year={session?.year ?? 0}
+    />
 
     <!-- Diversification bars -->
     <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -351,6 +403,10 @@
     <TaxBreakdownBars {taxSummary} {dividendResults} />
 
     <!-- Tax transactions detail table -->
-    <TaxTransactionsTable {tradeResults} {dividendResults} {creditInterestResults} />
+    <TaxTransactionsTable
+      {tradeResults}
+      {dividendResults}
+      {creditInterestResults}
+    />
   </div>
 {/if}

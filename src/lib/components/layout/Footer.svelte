@@ -15,10 +15,15 @@
 <footer
   class="shrink-0 border-t border-slate-200 px-4 py-2.5 dark:border-slate-800"
 >
-  <nav aria-label="Footer" class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+  <nav
+    aria-label="Footer"
+    class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+  >
     {#each keywordLinks as link, i (link.label)}
       {#if i > 0}
-        <span class="text-slate-300 dark:text-slate-700" aria-hidden="true">·</span>
+        <span class="text-slate-300 dark:text-slate-700" aria-hidden="true">
+          ·
+        </span>
       {/if}
       <a
         href={localizeHref(link.href)}

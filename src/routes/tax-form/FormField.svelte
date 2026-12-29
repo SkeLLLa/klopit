@@ -1,11 +1,13 @@
 <script module lang="ts">
   import { createContext } from 'svelte';
+
   import { m } from '#lib/paraglide/messages.js';
   import type { CopyBlock } from '#lib/utils/tax-form-status.js';
 
   /**
    * Set by the tax-form page: while it returns a reason (stale session, or
-   * incomplete results such as unavailable NBP rates) value copying is disabled.
+   * incomplete results such as unavailable NBP rates) value copying is
+   * disabled.
    */
   export const [getCopyBlock, setCopyBlock] = createContext<() => CopyBlock>();
 
@@ -26,8 +28,9 @@
 </script>
 
 <script lang="ts">
-  import { onDestroy } from 'svelte';
   import { Info } from '@lucide/svelte';
+  import { onDestroy } from 'svelte';
+
   import { formatPlnValue } from '#lib/utils/format-pln.js';
 
   let {
@@ -56,8 +59,7 @@
 
   // Whole-złote fields: copied as integers (core already rounds them).
   const fullPlnPositions = new Set([
-    31, 35, 41, 45, 46, 50, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64,
-    65,
+    31, 35, 41, 45, 46, 50, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65,
   ]);
 
   const formattedValue = $derived(
@@ -132,22 +134,30 @@
     type="button"
     onclick={() => void handleCopy()}
     disabled={copyDisabled}
-    class="{typeof value === 'string' ? 'w-52 truncate text-left' : 'w-36 text-right'} shrink-0 rounded border px-3 py-1 font-mono text-sm tabular-nums transition disabled:cursor-not-allowed disabled:opacity-60
+    class="{typeof value === 'string'
+      ? 'w-52 truncate text-left'
+      : 'w-36 text-right'} shrink-0 rounded border px-3 py-1 font-mono text-sm tabular-nums transition disabled:cursor-not-allowed disabled:opacity-60
       {variant === 'placeholder'
       ? 'border-slate-100 bg-slate-50 text-slate-400 hover:border-slate-200 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-600 dark:hover:border-slate-700 dark:hover:bg-slate-800'
       : 'border-slate-200 bg-slate-50 text-slate-900 hover:border-slate-300 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-600 dark:hover:bg-slate-700'}
-      {highlighted ? 'border-blue-300 bg-blue-50 font-semibold text-blue-900 hover:border-blue-400 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-200 dark:hover:border-blue-600 dark:hover:bg-blue-900' : ''}
+      {highlighted
+      ? 'border-blue-300 bg-blue-50 font-semibold text-blue-900 hover:border-blue-400 hover:bg-blue-100 dark:border-blue-700 dark:bg-blue-950 dark:text-blue-200 dark:hover:border-blue-600 dark:hover:bg-blue-900'
+      : ''}
       {copied ? 'ring-2 ring-emerald-400/60 dark:ring-emerald-500/50' : ''}"
-    title={blockReason
-      ? copyBlockMessage(blockReason)
-      : copied
-        ? m.tax_copy_value_done()
-        : m.tax_copy_value_title()}
-    aria-label={blockReason
-      ? copyBlockMessage(blockReason)
-      : copied
-        ? m.tax_copy_value_done()
-        : m.tax_copy_value_title()}
+    title={
+      blockReason
+        ? copyBlockMessage(blockReason)
+        : copied
+          ? m.tax_copy_value_done()
+          : m.tax_copy_value_title()
+    }
+    aria-label={
+      blockReason
+        ? copyBlockMessage(blockReason)
+        : copied
+          ? m.tax_copy_value_done()
+          : m.tax_copy_value_title()
+    }
   >
     {formattedValue}
   </button>

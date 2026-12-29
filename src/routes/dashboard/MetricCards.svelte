@@ -1,9 +1,11 @@
 <script lang="ts">
+  import { TrendingUp, TrendingDown, Minus, Info } from '@lucide/svelte';
+
+  import { TAX_RATE } from '../../core/types.js';
+
+  import type { TaxSummaryRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln } from '#lib/utils/format-pln.js';
-  import type { TaxSummaryRecord } from '#lib/db.js';
-  import { TrendingUp, TrendingDown, Minus, Info } from '@lucide/svelte';
-  import { TAX_RATE } from '../../core/types.js';
 
   interface Props {
     taxSummary: TaxSummaryRecord;
@@ -25,20 +27,27 @@
     taxSummary.totalProceedsPln - taxSummary.totalCostPln,
   );
 
-  const creditInterestTax = $derived(taxSummary.totalCreditInterestPln * TAX_RATE);
+  const creditInterestTax = $derived(
+    taxSummary.totalCreditInterestPln * TAX_RATE,
+  );
 
   const taxOwed = $derived(
-    taxSummary.capitalGainTaxPostLcfPln + taxSummary.dividendTaxOwedPln + creditInterestTax,
+    taxSummary.capitalGainTaxPostLcfPln +
+      taxSummary.dividendTaxOwedPln +
+      creditInterestTax,
   );
 
   const prevCreditInterestTax = $derived(
-    prevYearSummary ? (prevYearSummary.totalCreditInterestPln ?? 0) * TAX_RATE : 0,
+    prevYearSummary
+      ? (prevYearSummary.totalCreditInterestPln ?? 0) * TAX_RATE
+      : 0,
   );
 
   const prevTaxOwed = $derived(
     prevYearSummary
       ? prevYearSummary.capitalGainTaxPostLcfPln +
-          prevYearSummary.dividendTaxOwedPln + prevCreditInterestTax
+          prevYearSummary.dividendTaxOwedPln +
+          prevCreditInterestTax
       : undefined,
   );
 
@@ -69,7 +78,9 @@
       color: 'blue',
       prevValue: prevTaxOwed,
       lowerIsBetter: true,
-      info: taxOwedSubtitle ? m.dash_tax_owed_pit38_difference_info() : undefined,
+      info: taxOwedSubtitle
+        ? m.dash_tax_owed_pit38_difference_info()
+        : undefined,
     },
     {
       label: m.dash_capital_gains(),
@@ -125,10 +136,14 @@
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
   {#each cards as card (card.label)}
     <div
-      class="rounded-lg border bg-white p-4 dark:bg-slate-900 {colorClasses[card.color]}"
+      class="rounded-lg border bg-white p-4 dark:bg-slate-900 {colorClasses[
+        card.color
+      ]}"
     >
       <div class="flex items-center gap-1.5">
-        <p class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
+        <p
+          class="text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400"
+        >
           {card.label}
         </p>
         {#if card.info}
@@ -153,7 +168,13 @@
         {@const delta = card.value - card.prevValue}
         {@const favorable = card.lowerIsBetter ? delta < 0 : delta > 0}
         {@const neutral = card.color === 'amber'}
-        <p class="mt-1 flex items-center gap-1 text-xs {neutral ? 'text-slate-500 dark:text-slate-400' : favorable ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}">
+        <p
+          class="mt-1 flex items-center gap-1 text-xs {neutral
+            ? 'text-slate-500 dark:text-slate-400'
+            : favorable
+              ? 'text-emerald-600 dark:text-emerald-400'
+              : 'text-red-600 dark:text-red-400'}"
+        >
           {#if delta > 0}
             <TrendingUp size={12} />
           {:else if delta < 0}
