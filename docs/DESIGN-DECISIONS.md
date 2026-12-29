@@ -12,9 +12,9 @@ This document explains the _why_ behind kloPIT's design — the thinking that go
 
 ### Why This Matters
 
-1. **Privacy**: Your broker statements and tax data never leave your browser
+1. **Privacy**: Your broker statements, amounts and results never leave your browser. Two requests go out: NBP gets a currency and dates, and GLEIF gets one ISIN when you click "Check issuer"
 2. **Simplicity**: No server to maintain, no authentication system, no payment processing
-3. **Reliability**: No backend to go down. Needs the network only to fetch NBP rates that are not cached yet (there is no service worker, so the site itself is not installable offline)
+3. **Reliability**: No backend to go down. Needs the network only to fetch NBP rates that are not cached yet and for an issuer lookup you ask for (there is no service worker, so the site itself is not installable offline)
 4. **Speed**: No network latency. Calculations run instantly
 
 ### What This Means for Design
@@ -562,6 +562,23 @@ Can't use progressive tax brackets (which would require income info outside scop
 
 ---
 
+## Design Decision: Issuer Lookup at GLEIF, Only on a Click
+
+**Problem:** a US ISIN does not show that a share is an ADR of a foreign company. Without a country from the statement the US cap of 15% applies, so the credit for a TSM dividend is too high.
+
+**Decision:** Country Mapping can ask GLEIF who issued one ISIN and suggest that country for dividends.
+
+- **The registered seat is evidence, not the answer.** Treaties follow tax residence (OECD Model art. 4 and 10), which can be the place of management. A suggestion needs the same country for seat, head office and governing law.
+- **No suggestion without a treaty rate.** Companies registered in KY or HK often operate, and may be tax resident, elsewhere. Accepting such a country would also raise the cap from 15% to 19%.
+- **The broker's evidence comes first.** The button is hidden when the statement names an ADR country, even if two statements disagree: an override would silence that warning.
+- **Dividends only.** Gains and PIT/ZG keep the ISIN country, as above.
+- **Only on a click, one ISIN at a time.** The request tells GLEIF which security the user holds, their IP address and, through `Origin`, that they use a tax calculator. That must be their choice, so nothing is looked up on load, on import or during a calculation. There is no "check all" button.
+- **Nothing is cached in the database.** Only an accepted country is stored, as an ordinary override that the user can edit or clear.
+
+**Rejected:** a bundled ISIN list from GLEIF's files (it ages silently and needs a multi-gigabyte build step) and lookups by ticker or company name (they do not prove identity).
+
+---
+
 ## Design Decision: PIT/ZG required only when foreign tax is credited
 
 **Problem:** `buildPitZg` produced a PIT/ZG for every country with sell trades, implying one attachment per country.
@@ -864,7 +881,7 @@ Dashboard re-renders as you edit trades (real-time reaction).
 
 ## Design Decision: Content-Security-Policy and Static Hosting
 
-GitHub Pages cannot send response headers, so SvelteKit's `kit.csp` (hash mode, `vite.config.ts`) writes the policy as a `<meta>` tag into every prerendered page. The policy allows only the site itself plus `https://api.nbp.pl` for `connect-src`, so data cannot leave the browser except as NBP rate requests. `'unsafe-inline'` is allowed for styles only (Unovis injects `<style>` elements). The directive list and its verification are in HOW-IT-WORKS ("Content-Security-Policy").
+GitHub Pages cannot send response headers, so SvelteKit's `kit.csp` (hash mode, `vite.config.ts`) writes the policy as a `<meta>` tag into every prerendered page. The policy allows only the site itself plus `https://api.nbp.pl` and `https://api.gleif.org` for `connect-src`, so the only outside requests are NBP rates and the issuer lookup a user clicks. `'unsafe-inline'` is allowed for styles only (Unovis injects `<style>` elements). The directive list and its verification are in HOW-IT-WORKS ("Content-Security-Policy").
 
 The app runs on SvelteKit 3 with the static adapter. Internal imports use the `#lib/*` alias from `package.json` `imports` (not `$lib`) for everything under `src/lib`; core code in `src/core` does not import from `src/lib`.
 

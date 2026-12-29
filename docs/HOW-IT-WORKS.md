@@ -532,9 +532,14 @@ Rows from every imported year take part in matching, and the tax period is appli
 - **19% withheld:** the dividend is left out with the notice `polish-dividend-withheld`. A tax up to PLN 0.60 below 19% counts as full, because payers round base and tax to full PLN (art. 63 § 1 OP). If the tax was withheld for an omnibus account (art. 30a ust. 2a), enter the dividend yourself in poz. 65 (art. 45 ust. 3c).
 - **Partly withheld:** the missing part goes into poz. 46 and the form is a draft (`polish-dividend`).
 
-**Dividend country (ADRs and payments in lieu).** Art. 30a ust. 9 updof limits the credit by the treaty with the _source state_ of the dividend:
+**Dividend country (ADRs and payments in lieu).** Art. 30a ust. 9 updof limits the credit to 19%. The lower limit comes from ust. 2 together with the treaty with the _source state_ of the dividend:
 
 - **ADR ordinary dividends:** for IBKR instruments whose Financial Instrument Information `Type` column is `ADR` (the column is optional; absent means not an ADR), the issuer country is read from the ordinary-dividend withholding description suffix (`TSM(US8740391003) Cash Dividend ... - TW Tax` → `TW`; only a trailing uppercase 2-letter code is accepted). It replaces the ISIN country for dividends only, but a user override always wins. If the suffixes disagree (within a statement or across statements) no country is learned: the ISIN country is kept and the user is warned. Without a suffix on a withholding row the ISIN country is kept and an import warning asks the user to set the issuer country on the country mapping page. The W-8BEN lapse warning is suppressed for ADR rows whose resolved country is not US.
+- **Check issuer (GLEIF):** a hand-entered ADR dividend, or one whose statement names no country, uses the US prefix of its ISIN. TSM shows the effect: on a dividend of PLN 1,000 with 21% withheld, the US cap credits 150 and leaves 40 to pay, while Taiwan's 10% credits 100 and leaves 90. For such a symbol the Country Mapping table offers a "Check issuer" button. It asks [GLEIF](https://www.gleif.org/), the global register of company identifiers, who issued the ISIN.
+  - The button appears only for a valid US ISIN with an ordinary dividend, no override, no ADR country from the statement and one ISIN for the symbol.
+  - kloPIT offers the country only when the registered seat, the head office and the governing law agree and it has a treaty rate for that country. Otherwise it shows what GLEIF returned and asks for the country that withheld the tax. BABA (seat KY, head office HK) and ZTO (KY and KY) therefore get no suggestion.
+  - Accepting stores an override for dividends only. Capital gains and PIT/ZG keep the ISIN country. If the rows changed after the check, nothing is saved.
+  - Compare the answer with your broker's report: a registered seat is not proof of tax residence, and a record whose LEI registration has lapsed can hold an old address. About one US ISIN in four has no record, funds more often than companies.
 - **Payment in lieu of dividend:** rows whose description contains "Payment in Lieu of Dividend" are separate events (`kind` is part of the grouping key), never feed ADR learning, and take their country from the `- XX Tax` suffix of their matched withholding row (US gives the US 15% cap); with no withholding they fall back to the ISIN country. **A user override always wins, except for payments in lieu, whose country is the state that withheld the tax** (crediting US-withheld tax under another treaty's cap would be contestable on audit). The dashboard names that country in the event's warning, and the country mapping page notes it under the treaty rate. Rows imported before `kind` existed are treated as ordinary dividends; re-import the statement to separate legacy payment-in-lieu rows. They never get the W-8BEN warning: withholding above the treaty rate is flagged as "the excess is not credited", and every such event carries an informational note that a payment in lieu is a substitute payment, not an issuer dividend, so its tax treatment should be checked.
 
 **Step 2 — Net amounts and convert each event to PLN.**
@@ -1219,6 +1224,15 @@ The app supports **three languages:**
 - All calculated tax results
 - All exchange rates
 
+### What leaves your computer
+
+| Request to      | When                                                 | What it contains                                     |
+| --------------- | ---------------------------------------------------- | ---------------------------------------------------- |
+| `api.nbp.pl`    | A calculation or the rates page needs uncached rates | Currency code and dates                              |
+| `api.gleif.org` | You click "Check issuer"                             | One ISIN, without cookies or the address of the page |
+
+Both services also see your IP address and, from the `Origin` header that browsers add, that the request came from kloPIT. No amounts, quantities, account numbers or results are sent. Results of an issuer check are kept until you leave the page; only a country you accept is stored.
+
 ### What's never saved
 
 - Your password or login credentials (never entered)
@@ -1235,12 +1249,12 @@ The app supports **three languages:**
 GitHub Pages cannot set response headers, so SvelteKit's `kit.csp` (hash mode, configured in `vite.config.ts`) writes the policy as a `<meta http-equiv>` tag into every prerendered page and hashes its own inline bootstrap script:
 
 ```
-default-src 'self'; worker-src 'self'; connect-src 'self' https://api.nbp.pl;
+default-src 'self'; worker-src 'self'; connect-src 'self' https://api.nbp.pl https://api.gleif.org;
 font-src 'self'; img-src 'self' data: blob:; object-src 'none'; script-src 'self' 'sha256-…';
 style-src 'self' 'unsafe-inline'; base-uri 'self'; form-action 'self'
 ```
 
-- Data cannot leave the browser except to `api.nbp.pl` (exchange rates). Clickjacking stays unmitigated: `frame-ancestors`, `report-uri` and `sandbox` cannot be set through a meta tag and GitHub Pages sends no headers.
+- The browser blocks requests to any host other than the site itself, `api.nbp.pl` (exchange rates) and `api.gleif.org` (issuer lookup after a click). Clickjacking stays unmitigated: `frame-ancestors`, `report-uri` and `sandbox` cannot be set through a meta tag and GitHub Pages sends no headers.
 - The theme/sidebar pre-paint script lives in `static/theme-init.js` and loads via `<script src>`, so scripts need no `'unsafe-inline'`.
 - `'unsafe-inline'` stays for styles only: Unovis (emotion) injects `<style>` elements at runtime. Fonts are never inlined as `data:` URIs (`build.assetsInlineLimit` in `vite.config.ts`), so `font-src` is `'self'`.
 - unpdf (pdf.js) parses PDFs on the main thread (no `Worker` is created) and needs neither `worker-src blob:` nor `'wasm-unsafe-eval'`. pdf.js registers the PDF's embedded fonts through the `FontFace` API, including a `data:` font URL; headless Firefox 158 reported no violation for that, and text extraction does not depend on the fonts. If a browser enforces `font-src` there, expect at most a console message, not a failed import.

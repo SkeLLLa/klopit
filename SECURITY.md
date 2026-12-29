@@ -15,6 +15,7 @@ Only the version live on <https://klopit.co.pl> and the latest release get fixes
 
 ## Scope
 
-kloPIT runs in your browser and keeps data in IndexedDB. The only outside host it contacts is
-`api.nbp.pl`, for exchange rates. Anything that sends, exposes or destroys user data is in scope.
+kloPIT runs in your browser and keeps data in IndexedDB. It contacts two outside hosts:
+`api.nbp.pl` for exchange rates (currency and dates) and, only after a click on "Check issuer",
+`api.gleif.org` with one ISIN. Anything that sends, exposes or destroys user data is in scope.
 A wrong tax result is a normal bug: open an issue with anonymised data.
