@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { after, describe, it } from 'node:test';
+
+import {
+  sectionGForeignFlatTax,
+  sumDeductibleWithholding,
+  sumDividendIncome,
+} from '../src/core/tax/aggregates.js';
+import { calculateDividends } from '../src/core/tax/dividends.js';
+import { TREATY_DIVIDEND_RATE_MAP } from '../src/core/tax/treaty-rates.js';
+import type { DividendCreditCap } from '../src/core/types.js';
+import { load } from '../src/routes/docs/dividends/treaty-rates/+page.js';
+
+import { getLocale, overwriteGetLocale } from '#lib/paraglide/runtime.js';
+
+const root = resolve(import.meta.dirname, '..');
+const LOCALES = ['en', 'pl', 'uk'] as const;
+
+const originalGetLocale = getLocale;
+after(() => {
+  overwriteGetLocale(originalGetLocale);
+});
+
+function pageData(locale: (typeof LOCALES)[number]) {
+  overwriteGetLocale(() => locale);
+  return load();
+}
+
+/** The PwC-only codes named in HOW-IT-WORKS. */
+function pwcOnlyCodes(): string[] {
+  const doc = readFileSync(resolve(root, 'docs/HOW-IT-WORKS.md'), 'utf8');
+  const match =
+    /(\d+) were matched only to \[PwC[^\n]*?scans: ((?:[A-Z]{2}(?:, )?)+)\./.exec(
+      doc,
+    );
+  assert.ok(match, 'PwC list not found in docs/HOW-IT-WORKS.md');
+  const codes = match[2].split(', ');
+  assert.equal(codes.length, Number(match[1]));
+  return codes;
+}
+
+/** 1,000 PLN from the US with 300 PLN withheld. */
+function example(dividendCreditCap: DividendCreditCap) {
+  const row = {
+    symbol: 'AAPL',
+    currency: 'USD',
+    date: new Date(2026, 2, 2),
+    exchangeRate: 1,
+    rateUnavailable: false,
+  };
+  const rows = calculateDividends({
+    dividends: [{ ...row, amount: 1000 }],
+    withholdingTaxes: [{ ...row, amount: -300 }],
+    taxPeriod: {
+      year: 2026,
+      from: new Date(2026, 0, 1),
+      to: new Date(2026, 11, 31),
+    },
+    symbolCountryMap: new Map([['AAPL', 'US']]),
+    dividendCreditCap,
+  });
+  const income = sumDividendIncome({ rows });
+  const credit = sumDeductibleWithholding({ rows });
+  const sectionG = sectionGForeignFlatTax({
+    dividendIncomePln: income,
+    dividendDeductiblePln: credit,
+    interestIncomePln: 0,
+    interestForeignTaxPln: 0,
+  });
+  const withheld = rows[0].withholdingTaxPln;
+  return [
+    income,
+    withheld,
+    sectionG.poz47,
+    sectionG.poz48,
+    sectionG.poz49,
+    withheld - credit,
+  ];
+}
+
+void describe('treaty rates guide', () => {
+  void it('the example gives 150 credited and 40 due, or 190 and 0', () => {
+    assert.deepEqual(example('treaty'), [1000, 300, 190, 150, 40, 150]);
+    assert.deepEqual(example('domestic19'), [1000, 300, 190, 190, 0, 110]);
+  });
+
+  for (const locale of LOCALES) {
+    void it(`${locale}: the example table shows the calculated amounts`, () => {
+      const { rows } = pageData(locale).content.exampleTable;
+      const column = (index: number) =>
+        rows.map((row) => Number(row[index].replaceAll(/\D/g, '')));
+      assert.deepEqual(column(1), example('treaty'));
+      assert.deepEqual(column(2), example('domestic19'));
+    });
+
+    void it(`${locale}: the table has every mapped rate, with its first year`, () => {
+      const { rows } = pageData(locale).content.ratesTable;
+      assert.deepEqual(
+        rows.map((row) => row.code).toSorted(),
+        [...TREATY_DIVIDEND_RATE_MAP.keys()].toSorted(),
+      );
+      for (const { code, name, limit } of rows) {
+        const entry = TREATY_DIVIDEND_RATE_MAP.get(code);
+        assert.ok(entry);
+        assert.notEqual(name, code);
+        assert.ok(limit.startsWith(`${(entry.rate * 100).toFixed(0)}%`), code);
+        if (entry.fromYear === undefined) {
+          assert.match(limit, /^\d+%$/, code);
+        } else {
+          assert.ok(limit.includes(String(entry.fromYear)), code);
+          assert.ok(limit.includes('19%'), code);
+        }
+      }
+    });
+
+    void it(`${locale}: exactly the rates checked only against PwC are marked`, () => {
+      const { rows } = pageData(locale).content.ratesTable;
+      const marked = rows.filter((row) => row.unverified !== undefined);
+      assert.deepEqual(
+        marked.map((row) => row.code).toSorted(),
+        pwcOnlyCodes(),
+      );
+      for (const row of rows) {
+        assert.equal(row.checked.includes('PwC'), marked.includes(row));
+      }
+      for (const code of ['GE', 'MY']) {
+        const row = rows.find((candidate) => candidate.code === code);
+        assert.match(row?.checked ?? '', /2024/, code);
+      }
+    });
+
+    void it(`${locale}: title, description and answer have the agreed length`, () => {
+      const { content, meta } = pageData(locale);
+      assert.ok(meta.title.length <= 60, meta.title);
+      assert.ok(meta.description.length <= 158, meta.description);
+      const words = content.intro.split(/\s+/).length;
+      assert.ok(words >= 40 && words <= 60, `${String(words)} words`);
+    });
+
+    void it(`${locale}: same sections, paragraphs and items as in English`, () => {
+      const shape = (data: ReturnType<typeof pageData>) => ({
+        sections: data.sections.map(({ id, body, items }) => {
+          const section = data.content.sections[id];
+          // Every paragraph and item has its own (possibly empty) source list.
+          assert.equal(section.body.length, body.length, id);
+          assert.equal(section.items?.length, items?.length, id);
+          return [id, section.body.length, section.items?.length];
+        }),
+        faq: data.content.faqPairs.length,
+        example: data.content.exampleTable.rows.length,
+        links: data.content.relatedLinks.map((link) => link.href),
+      });
+      assert.deepEqual(shape(pageData(locale)), shape(pageData('en')));
+    });
+
+    void it(`${locale}: the built page marks each unverified rate in its row`, (t) => {
+      const prefix = locale === 'en' ? '' : `${locale}/`;
+      const file = resolve(
+        root,
+        `build/${prefix}docs/dividends/treaty-rates/index.html`,
+      );
+      if (!existsSync(file)) {
+        t.skip('page not built — run `pnpm build` first');
+        return;
+      }
+      const label = pageData(locale).content.ratesTable.rows.find(
+        (row) => row.unverified,
+      )?.unverified;
+      assert.ok(label);
+      const marked = [
+        ...readFileSync(file, 'utf8').matchAll(/<tr[\s\S]*?<\/tr>/g),
+      ]
+        .map((match) => match[0])
+        .filter((row) => row.includes(label))
+        .map((row) => /\(([A-Z]{2})\)/.exec(row)?.[1]);
+      assert.equal(marked.length, pwcOnlyCodes().length);
+      assert.deepEqual(new Set(marked), new Set(pwcOnlyCodes()));
+    });
+  }
+});
