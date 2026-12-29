@@ -5,12 +5,16 @@ import { fileURLToPath } from 'node:url';
 
 import { supportedBrokers } from '../src/core/parsers/registry.js';
 import { FAQ_ITEMS } from '../src/lib/constants/faq.js';
+import { pit38Edition } from '../src/lib/utils/pit38-edition.js';
 
 const SITE_URL = 'https://klopit.co.pl';
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const agentSkillsDir = 'static/.well-known/agent-skills';
 const agentSkillName = 'klopit-tax-calculator';
 const agentSkillPath = `${agentSkillsDir}/${agentSkillName}/SKILL.md`;
+
+/** Tax years whose PIT-38 edition was checked in the official form. */
+const TAX_YEARS = [2021, 2022, 2023, 2024, 2025, 2026];
 
 type JsonObject = Record<string, unknown>;
 type Messages = Record<string, string>;
@@ -168,17 +172,21 @@ await writeJson('static/ai/service.json', {
   'availableLanguage': ['English', 'Polish', 'Ukrainian'],
   'dataResidency': 'Browser IndexedDB; no server processing',
   'legalBasis': [
-    'Ustawa o PIT art. 30b ust. 1 (zyski kapitalowe, 19%)',
-    'Ustawa o PIT art. 30b ust. 5a-5b (odliczenie podatku zaplaconego za granica)',
-    'Ustawa o PIT art. 30b ust. 6 (zeznanie PIT-38 wg art. 45 ust. 1a pkt 1)',
-    'Ustawa o PIT art. 45 ust. 1 i ust. 1a pkt 1 (termin 15 lutego - 30 kwietnia, odrebne zeznanie)',
-    'Ustawa o PIT art. 30a ust. 1 pkt 4 (dywidendy, ryczalt 19%)',
+    'Ustawa o PIT art. 30b ust. 1 (zyski kapitałowe, 19%)',
+    'Ustawa o PIT art. 30b ust. 5a–5b (odliczenie podatku zapłaconego za granicą)',
+    'Ustawa o PIT art. 30b ust. 6 (zeznanie PIT-38 według art. 45 ust. 1a pkt 1)',
+    'Ustawa o PIT art. 45 ust. 1 i ust. 1a pkt 1 (termin 15 lutego – 30 kwietnia, odrębne zeznanie)',
+    'Ustawa o PIT art. 30a ust. 1 pkt 3 (odsetki od środków na rachunku, ryczałt 19%)',
+    'Ustawa o PIT art. 30a ust. 1 pkt 4 (dywidendy, ryczałt 19%)',
+    'Ustawa o PIT art. 30a ust. 2 (stosowanie umów o unikaniu podwójnego opodatkowania; podstawa domyślnego limitu odliczenia według stawki z umowy)',
     'Ustawa o PIT art. 30a ust. 9 (odliczenie podatku zagranicznego od dywidend, limit 19%)',
-    'Ustawa o PIT art. 17 ust. 1ab pkt 1 (przychod w dniu przeniesienia wlasnosci papierow)',
-    'Ustawa o PIT art. 11a ust. 1-2 (kurs sredni NBP z ostatniego dnia roboczego poprzedzajacego)',
-    'Ustawa o PIT art. 24 ust. 10 (FIFO, odrebnie dla kazdego rachunku papierow wartosciowych)',
-    'Ustawa o PIT art. 9 ust. 3 (rozliczenie strat: 50% rocznie albo jednorazowo do 5 mln zl)',
-    'Ordynacja podatkowa art. 63 par. 1a (zaokraglenia)',
+    'Ustawa o PIT art. 17 ust. 1ab pkt 1 (przychód w dniu przeniesienia własności papierów)',
+    'Ustawa o PIT art. 11a ust. 1–2 (kurs średni NBP z ostatniego dnia roboczego poprzedzającego dzień uzyskania przychodu lub poniesienia kosztu)',
+    'Ustawa o PIT art. 24 ust. 10 (FIFO, odrębnie dla każdego rachunku papierów wartościowych)',
+    'Ustawa o PIT art. 24 ust. 13–14 (krótka sprzedaż: dochód w dniu zwrotu lub odkupu pożyczonych papierów)',
+    'Ustawa o PIT art. 9 ust. 3 (rozliczenie strat: do 50% rocznie albo jednorazowo do 5 mln zł)',
+    'Ordynacja podatkowa art. 63 § 1 (zaokrąglanie podstawy i podatku do pełnych złotych)',
+    'Ordynacja podatkowa art. 63 § 1a (zaokrąglanie w górę do pełnych groszy, tylko przychody z art. 30a ust. 1 pkt 1–3, np. odsetki)',
     'OECD MTC art. 13 (capital gains)',
   ],
   'serviceOutput': ['PIT-38 field values', 'PIT/ZG country breakdown'],
@@ -187,7 +195,11 @@ await writeJson('static/ai/service.json', {
     'name': broker.name,
     'fileFormat': broker.fileExtensions.join(', '),
   })),
-  'taxForms': ['PIT-38(18)', 'PIT/ZG'],
+  'taxForms': [
+    ...new Set(TAX_YEARS.map((year) => `PIT-38(${pit38Edition({ year })})`)),
+    'PIT/ZG',
+  ],
+  'taxYears': TAX_YEARS,
   'taxRates': {
     capitalGains: '19%',
     creditInterest: '19%',
