@@ -1,5 +1,6 @@
 <script lang="ts">
   import { page } from '$app/state';
+
   import { m } from '#lib/paraglide/messages.js';
   import { getLocale, localizeHref } from '#lib/paraglide/runtime.js';
 
@@ -13,7 +14,9 @@
 </script>
 
 <section class="mx-auto max-w-xl py-12 text-center">
-  <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">{page.status}</p>
+  <p class="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+    {page.status}
+  </p>
   {#if isNotFound}
     <h1 class="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">
       {m.error_404_title()}

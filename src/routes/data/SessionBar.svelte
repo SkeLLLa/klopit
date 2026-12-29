@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Plus, Trash2 } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
+
   import type { SessionRecord } from '#lib/db.js';
+  import { m } from '#lib/paraglide/messages.js';
 
   let {
     sessions,
@@ -37,7 +38,10 @@
 </script>
 
 <div class="flex items-center gap-3">
-  <label for="session-select" class="text-sm font-medium text-slate-700 dark:text-slate-300">
+  <label
+    for="session-select"
+    class="text-sm font-medium text-slate-700 dark:text-slate-300"
+  >
     {m.data_session_label()}
   </label>
 

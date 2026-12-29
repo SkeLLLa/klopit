@@ -1,15 +1,16 @@
 <!-- src/routes/data/CarryInTable.svelte -->
 <script lang="ts">
   import { AlertTriangle, Pencil, Plus, Trash2 } from '@lucide/svelte';
-  import { m } from '#lib/paraglide/messages.js';
+
+  import type { CarryInPosition } from '../../core/types.js';
+  import AccountField from './AccountField.svelte';
+  import EmptyState from './EmptyState.svelte';
+
+  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type CarryInPositionRecord } from '#lib/db.js';
-  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
-  import { formatDate } from '#lib/utils/format-date.js';
-  import {
-    addCarryInPosition,
-    updateCarryInPosition,
-    deleteCarryInPosition,
-  } from '#lib/services/data.js';
+  import { m } from '#lib/paraglide/messages.js';
+  import { listSessionAccounts } from '#lib/services/accounts.js';
   import {
     CarryInValidationError,
     isCarryInCostMissing,
@@ -17,15 +18,17 @@
     parseDecimalInput,
     type CarryInValidationCode,
   } from '#lib/services/carry-in.js';
-  import { listSessionAccounts } from '#lib/services/accounts.js';
-  import AccountField from './AccountField.svelte';
+  import {
+    addCarryInPosition,
+    updateCarryInPosition,
+    deleteCarryInPosition,
+  } from '#lib/services/data.js';
   import { formatAccount } from '#lib/utils/account.js';
-  import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
-  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
-  import EmptyState from './EmptyState.svelte';
-  import type { CarryInPosition } from '../../core/types.js';
+  import { formatDate } from '#lib/utils/format-date.js';
+  import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
-  let { sessionId, sessionYear }: { sessionId: string; sessionYear: number } = $props();
+  let { sessionId, sessionYear }: { sessionId: string; sessionYear: number } =
+    $props();
   const uid = $props.id();
   const errorId = `${uid}-error`;
 
@@ -40,7 +43,10 @@
 
   // Currencies offered for the cost basis: PLN plus every session trade currency.
   const sessionCurrencies = useLiveQuery(async () => {
-    const trades = await db.trades.where('sessionId').equals(sessionId).toArray();
+    const trades = await db.trades
+      .where('sessionId')
+      .equals(sessionId)
+      .toArray();
     const set = new Set<string>(['PLN']);
     for (const t of trades) set.add(t.currency.toUpperCase());
     return [...set].toSorted();
@@ -55,7 +61,9 @@
   let editAcquisitionDate = $state('');
   let editCostBasis = $state('');
   let editCurrency = $state('');
-  const showAccount = $derived((accounts.current?.length ?? 0) > 0 || editingId !== null);
+  const showAccount = $derived(
+    (accounts.current?.length ?? 0) > 0 || editingId !== null,
+  );
   let editZeroConfirmed = $state(false);
   let editAccount: string | undefined = $state(undefined);
   let editError = $state('');
@@ -65,7 +73,9 @@
 
   const currencyOptions = $derived.by(() => {
     const options = sessionCurrencies.current ?? ['PLN'];
-    return editCurrency && !options.includes(editCurrency) ? [...options, editCurrency] : options;
+    return editCurrency && !options.includes(editCurrency)
+      ? [...options, editCurrency]
+      : options;
   });
 
   function toDateInput(d: Date | undefined): string {
@@ -111,7 +121,9 @@
       isin: editIsin.trim() || undefined,
       quantity: parseDecimalInput(editQuantity) ?? Number.NaN,
       year: Number(editYear.trim() || Number.NaN),
-      acquisitionDate: editAcquisitionDate ? new Date(`${editAcquisitionDate}T00:00:00`) : undefined,
+      acquisitionDate: editAcquisitionDate
+        ? new Date(`${editAcquisitionDate}T00:00:00`)
+        : undefined,
       costBasis,
       currency: editCurrency || undefined,
       // Normalized server-side: a cost (or PLN override) makes it 'user'.
@@ -143,7 +155,8 @@
   }
 
   function errorMessage(e: unknown): string {
-    if (!(e instanceof CarryInValidationError)) return e instanceof Error ? e.message : String(e);
+    if (!(e instanceof CarryInValidationError))
+      return e instanceof Error ? e.message : String(e);
     switch (e.code) {
       case 'symbol-required':
         return m.data_carry_in_error_symbol_required();
@@ -152,7 +165,9 @@
       case 'year-invalid':
         return m.data_carry_in_error_year_invalid();
       case 'year-not-prior':
-        return m.data_carry_in_error_year_not_prior({ year: String(sessionYear) });
+        return m.data_carry_in_error_year_not_prior({
+          year: String(sessionYear),
+        });
       case 'date-after-year':
         return m.data_carry_in_error_date_after_year();
       case 'cost-invalid':
@@ -174,7 +189,8 @@
       editingId = null;
     } catch (e) {
       editError = errorMessage(e);
-      editErrorField = e instanceof CarryInValidationError ? ERROR_FIELDS[e.code] : null;
+      editErrorField =
+        e instanceof CarryInValidationError ? ERROR_FIELDS[e.code] : null;
     }
   }
 
@@ -195,39 +211,127 @@
 
 {#snippet editorRow()}
   <tr class="border-b border-slate-100 dark:border-slate-800">
-    <td class="px-3 py-2"><input type="text" aria-label={m.data_symbol()} {...invalidAttrs('symbol')} bind:value={editSymbol} onkeydown={handleKeydown} class={inputClass} {@attach focusOnMount} /></td>
-    <td class="px-3 py-2"><input type="text" aria-label={m.data_isin()} bind:value={editIsin} onkeydown={handleKeydown} class={inputClass} /></td>
-    <td class="px-3 py-2"><input type="text" inputmode="decimal" aria-label={m.data_quantity()} {...invalidAttrs('quantity')} bind:value={editQuantity} onkeydown={handleKeydown} class="{inputClass} text-right" /></td>
-    <td class="px-3 py-2"><input type="text" inputmode="numeric" aria-label={m.data_year()} {...invalidAttrs('year')} bind:value={editYear} onkeydown={handleKeydown} class="{inputClass} w-24" /></td>
-    <td class="px-3 py-2"><input type="date" aria-label={m.data_acquisition_date()} {...invalidAttrs('date')} bind:value={editAcquisitionDate} onkeydown={handleKeydown} class={inputClass} /></td>
-    <td class="px-3 py-2"><input type="text" inputmode="decimal" aria-label={m.data_cost_basis()} {...invalidAttrs('cost')} bind:value={editCostBasis} onkeydown={handleKeydown} class="{inputClass} text-right" /></td>
     <td class="px-3 py-2">
-      <select aria-label={m.data_currency()} bind:value={editCurrency} class={inputClass}>
+      <input
+        type="text"
+        aria-label={m.data_symbol()}
+        {...invalidAttrs('symbol')}
+        bind:value={editSymbol}
+        onkeydown={handleKeydown}
+        class={inputClass}
+        {@attach focusOnMount}
+      />
+    </td>
+    <td class="px-3 py-2">
+      <input
+        type="text"
+        aria-label={m.data_isin()}
+        bind:value={editIsin}
+        onkeydown={handleKeydown}
+        class={inputClass}
+      />
+    </td>
+    <td class="px-3 py-2">
+      <input
+        type="text"
+        inputmode="decimal"
+        aria-label={m.data_quantity()}
+        {...invalidAttrs('quantity')}
+        bind:value={editQuantity}
+        onkeydown={handleKeydown}
+        class="{inputClass} text-right"
+      />
+    </td>
+    <td class="px-3 py-2">
+      <input
+        type="text"
+        inputmode="numeric"
+        aria-label={m.data_year()}
+        {...invalidAttrs('year')}
+        bind:value={editYear}
+        onkeydown={handleKeydown}
+        class="{inputClass} w-24"
+      />
+    </td>
+    <td class="px-3 py-2">
+      <input
+        type="date"
+        aria-label={m.data_acquisition_date()}
+        {...invalidAttrs('date')}
+        bind:value={editAcquisitionDate}
+        onkeydown={handleKeydown}
+        class={inputClass}
+      />
+    </td>
+    <td class="px-3 py-2">
+      <input
+        type="text"
+        inputmode="decimal"
+        aria-label={m.data_cost_basis()}
+        {...invalidAttrs('cost')}
+        bind:value={editCostBasis}
+        onkeydown={handleKeydown}
+        class="{inputClass} text-right"
+      />
+    </td>
+    <td class="px-3 py-2">
+      <select
+        aria-label={m.data_currency()}
+        bind:value={editCurrency}
+        class={inputClass}
+      >
         {#each currencyOptions as currency (currency)}
           <option value={currency}>{currency}</option>
         {/each}
       </select>
     </td>
     {#if showAccount}
-      <td class="px-3 py-2"><AccountField id="carry-in-account" accounts={accounts.current ?? []} value={editAccount} onchange={(v) => (editAccount = v)} compact /></td>
+      <td class="px-3 py-2">
+        <AccountField
+          id="carry-in-account"
+          accounts={accounts.current ?? []}
+          value={editAccount}
+          onchange={(v) => (editAccount = v)}
+          compact
+        />
+      </td>
     {/if}
     <td class="px-3 py-2">
-      <label class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300" title={m.data_cost_zero_hint()}>
+      <label
+        class="flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300"
+        title={m.data_cost_zero_hint()}
+      >
         <input type="checkbox" bind:checked={editZeroConfirmed} />
         {m.data_cost_zero_confirmed()}
       </label>
     </td>
     <td class="px-3 py-2">
       <div class="flex gap-1">
-        <button onclick={() => void saveEdit()} class="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700">{m.data_save()}</button>
-        <button onclick={() => (editingId = null)} class="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700">{m.data_cancel()}</button>
+        <button
+          onclick={() => void saveEdit()}
+          class="rounded bg-blue-600 px-2 py-1 text-xs text-white hover:bg-blue-700"
+        >
+          {m.data_save()}
+        </button>
+        <button
+          onclick={() => (editingId = null)}
+          class="rounded px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700"
+        >
+          {m.data_cancel()}
+        </button>
       </div>
     </td>
   </tr>
   {#if editError}
     <tr class="border-b border-slate-100 dark:border-slate-800">
       <td colspan="10" class="px-3 pb-2">
-        <p id={errorId} role="alert" class="text-xs text-red-600 dark:text-red-400">{editError}</p>
+        <p
+          id={errorId}
+          role="alert"
+          class="text-xs text-red-600 dark:text-red-400"
+        >
+          {editError}
+        </p>
       </td>
     </tr>
   {/if}
@@ -250,13 +354,17 @@
     {/if}
   </div>
 
-  {#if (!records.current || records.current.length === 0) && editingId !== 'new'}
+  {#if
+    (!records.current || records.current.length === 0) && editingId !== 'new'
+  }
     <EmptyState message={m.data_empty_carry_in()} />
   {:else}
     <div class="overflow-x-auto">
       <table class="w-full text-left text-sm">
         <thead>
-          <tr class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400">
+          <tr
+            class="border-b border-slate-200 text-xs font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400"
+          >
             <th class="px-3 py-2">{m.data_symbol()}</th>
             <th class="px-3 py-2">{m.data_isin()}</th>
             <th class="px-3 py-2 text-right">{m.data_quantity()}</th>
@@ -277,10 +385,21 @@
             {#if editingId === row.id}
               {@render editorRow()}
             {:else}
-              {@const ignored = isCarryInIgnored(row, carryInWarnings.current ?? [])}
+              {@const ignored = isCarryInIgnored(
+                row,
+                carryInWarnings.current ?? [],
+              )}
               {@const costMissing = !ignored && isCarryInCostMissing(row)}
-              <tr class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 {costMissing ? 'bg-amber-50 dark:bg-amber-900/20' : ''}">
-                <td class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100">{row.symbol}</td>
+              <tr
+                class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 {costMissing
+                  ? 'bg-amber-50 dark:bg-amber-900/20'
+                  : ''}"
+              >
+                <td
+                  class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
+                >
+                  {row.symbol}
+                </td>
                 <td class="px-3 py-2 text-slate-500 dark:text-slate-400">
                   {#if row.isin}
                     {row.isin}
@@ -288,32 +407,74 @@
                     <MissingIsinLookup symbol={row.symbol} />
                   {/if}
                 </td>
-                <td class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">{row.quantity}</td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{row.year}</td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{row.acquisitionDate ? formatDate(row.acquisitionDate) : '—'}</td>
-                <td class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300">{row.costBasisPln ?? row.costBasis ?? '—'}</td>
-                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{row.costBasisPln === undefined ? (row.currency ?? '—') : 'PLN'}</td>
+                <td
+                  class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
+                >
+                  {row.quantity}
+                </td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                  {row.year}
+                </td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                  {row.acquisitionDate ? formatDate(row.acquisitionDate) : '—'}
+                </td>
+                <td
+                  class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
+                >
+                  {row.costBasisPln ?? row.costBasis ?? '—'}
+                </td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                  {row.costBasisPln === undefined
+                    ? (row.currency ?? '—')
+                    : 'PLN'}
+                </td>
                 {#if showAccount}
-                  <td class="px-3 py-2 text-slate-600 dark:text-slate-300">{row.account ? formatAccount(row.account) : ''}</td>
+                  <td class="px-3 py-2 text-slate-600 dark:text-slate-300">
+                    {row.account ? formatAccount(row.account) : ''}
+                  </td>
                 {/if}
                 <td class="px-3 py-2 text-xs">
                   {#if ignored}
-                    <span class="text-slate-500 dark:text-slate-400">{m.data_cost_status_ignored()}</span>
+                    <span class="text-slate-500 dark:text-slate-400">
+                      {m.data_cost_status_ignored()}
+                    </span>
                   {:else if costMissing}
-                    <span class="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300">
+                    <span
+                      class="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-300"
+                    >
                       <AlertTriangle size={12} />
                       {m.data_cost_status_missing()}
                     </span>
-                  {:else if row.costBasisSource === 'zero-confirmed' && row.costBasis === undefined && row.costBasisPln === undefined}
-                    <span class="text-slate-600 dark:text-slate-300">{m.data_cost_zero_confirmed()}</span>
+                  {:else if
+                    row.costBasisSource === 'zero-confirmed' &&
+                    row.costBasis === undefined &&
+                    row.costBasisPln === undefined
+                  }
+                    <span class="text-slate-600 dark:text-slate-300">
+                      {m.data_cost_zero_confirmed()}
+                    </span>
                   {:else}
-                    <span class="text-green-700 dark:text-green-400">{m.data_cost_status_ok()}</span>
+                    <span class="text-green-700 dark:text-green-400">
+                      {m.data_cost_status_ok()}
+                    </span>
                   {/if}
                 </td>
                 <td class="px-3 py-2">
                   <div class="flex gap-1">
-                    <button onclick={() => startEdit(row)} class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300" aria-label={m.data_edit()}><Pencil size={14} /></button>
-                    <button onclick={() => (deleteTarget = row)} class="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400" aria-label={m.data_delete()}><Trash2 size={14} /></button>
+                    <button
+                      onclick={() => startEdit(row)}
+                      class="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-700 dark:hover:text-slate-300"
+                      aria-label={m.data_edit()}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                    <button
+                      onclick={() => (deleteTarget = row)}
+                      class="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/20 dark:hover:text-red-400"
+                      aria-label={m.data_delete()}
+                    >
+                      <Trash2 size={14} />
+                    </button>
                   </div>
                 </td>
               </tr>

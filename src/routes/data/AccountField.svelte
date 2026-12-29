@@ -33,9 +33,7 @@
   function handleSelect(event: Event) {
     const selected = (event.currentTarget as HTMLSelectElement).value;
     creating = selected === NEW;
-    onchange(
-      creating ? manualAccount(label, accounts) : selected || undefined,
-    );
+    onchange(creating ? manualAccount(label, accounts) : selected || undefined);
   }
 
   function handleLabel() {
@@ -49,15 +47,28 @@
   );
 </script>
 
-  <div class="flex flex-col gap-1">
-    <select {id} aria-label={m.data_account()} value={creating ? NEW : (value ?? '')} onchange={handleSelect} class={inputClass}>
-      {#if accounts.length !== 1}<option value="">—</option>{/if}
-      {#each options as account (account)}
-        <option value={account}>{formatAccount(account)}</option>
-      {/each}
-      <option value={NEW}>{m.data_account_new()}</option>
-    </select>
-    {#if creating}
-      <input type="text" aria-label={m.data_account_label()} placeholder={m.data_account_label()} bind:value={label} oninput={handleLabel} class={inputClass} />
-    {/if}
-  </div>
+<div class="flex flex-col gap-1">
+  <select
+    {id}
+    aria-label={m.data_account()}
+    value={creating ? NEW : (value ?? '')}
+    onchange={handleSelect}
+    class={inputClass}
+  >
+    {#if accounts.length !== 1}<option value="">—</option>{/if}
+    {#each options as account (account)}
+      <option value={account}>{formatAccount(account)}</option>
+    {/each}
+    <option value={NEW}>{m.data_account_new()}</option>
+  </select>
+  {#if creating}
+    <input
+      type="text"
+      aria-label={m.data_account_label()}
+      placeholder={m.data_account_label()}
+      bind:value={label}
+      oninput={handleLabel}
+      class={inputClass}
+    />
+  {/if}
+</div>

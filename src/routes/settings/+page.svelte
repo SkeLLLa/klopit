@@ -1,8 +1,10 @@
 <script lang="ts">
   import { Info } from '@lucide/svelte';
+
   import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     BackupError,
     exportBackup,
@@ -11,17 +13,16 @@
     type BackupFile,
     type BackupErrorCode,
   } from '#lib/services/backup.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
-  import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { calculateSessionTaxes } from '#lib/services/tax.js';
-  import { sessionState } from '#lib/state/session.svelte.js';
   import { updateSession } from '#lib/services/session.js';
-  import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
+  import { calculateSessionTaxes } from '#lib/services/tax.js';
   import {
     LOG_LEVELS,
     loggerState,
     type LogLevel,
   } from '#lib/state/logger.svelte.js';
+  import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { sessionState } from '#lib/state/session.svelte.js';
+  import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
 
   pageTitle.set(m.settings_title());
 
@@ -219,7 +220,9 @@
       >
         <div class="space-y-3">
           <div>
-            <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3
+              class="text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
               {m.settings_pitzg_title()}
             </h3>
             <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -235,7 +238,9 @@
               disabled={saving}
               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800"
             />
-            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
+            <span
+              class="text-sm font-medium text-slate-800 dark:text-slate-200"
+            >
               {m.settings_pitzg_toggle_label()}
             </span>
           </label>
@@ -280,7 +285,9 @@
       >
         <div class="space-y-3">
           <div>
-            <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3
+              class="text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
               {m.settings_adr_fees_title()}
             </h3>
             <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -296,7 +303,9 @@
               disabled={saving}
               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800"
             />
-            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
+            <span
+              class="text-sm font-medium text-slate-800 dark:text-slate-200"
+            >
               {m.settings_adr_fees_toggle_label()}
             </span>
           </label>
@@ -323,7 +332,9 @@
       >
         <div class="space-y-3">
           <div>
-            <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+            <h3
+              class="text-base font-semibold text-slate-900 dark:text-slate-100"
+            >
               {m.settings_trade_rates_title()}
             </h3>
             <p class="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
@@ -339,7 +350,9 @@
               disabled={saving}
               class="mt-0.5 h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500 dark:border-slate-600 dark:bg-slate-800"
             />
-            <span class="text-sm font-medium text-slate-800 dark:text-slate-200">
+            <span
+              class="text-sm font-medium text-slate-800 dark:text-slate-200"
+            >
               {m.settings_trade_rates_toggle_label()}
             </span>
           </label>
@@ -375,10 +388,14 @@
     >
       <div class="space-y-3">
         <div>
-          <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3
+            class="text-base font-semibold text-slate-900 dark:text-slate-100"
+          >
             {m.settings_backup_title()}
           </h3>
-          <p class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p
+            class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+          >
             {m.settings_backup_description()}
           </p>
         </div>
@@ -413,7 +430,9 @@
 
         <div role="status" aria-live="polite">
           {#if backupMessage}
-            <p class="text-xs text-green-700 dark:text-green-400">{backupMessage}</p>
+            <p class="text-xs text-green-700 dark:text-green-400">
+              {backupMessage}
+            </p>
           {/if}
         </div>
         {#if backupError}
@@ -436,10 +455,14 @@
     >
       <div class="space-y-3">
         <div>
-          <h3 class="text-base font-semibold text-slate-900 dark:text-slate-100">
+          <h3
+            class="text-base font-semibold text-slate-900 dark:text-slate-100"
+          >
             {m.settings_logging_title()}
           </h3>
-          <p class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+          <p
+            class="mt-0.5 text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+          >
             {m.settings_logging_description()}
           </p>
         </div>

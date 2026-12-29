@@ -1,7 +1,4 @@
 <script lang="ts">
-  import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
-  import { pageTitle } from '#lib/state/page-title.svelte.js';
   import {
     ArrowRight,
     BarChart3,
@@ -12,16 +9,23 @@
     Table,
     Upload,
   } from '@lucide/svelte';
-  import GitHubIcon from '#lib/components/ui/GitHubIcon.svelte';
-  import WhyPillars from '#lib/components/home/WhyPillars.svelte';
-  import HowItWorks from '#lib/components/home/HowItWorks.svelte';
+
   import FaqTeaser from '#lib/components/home/FaqTeaser.svelte';
+  import HowItWorks from '#lib/components/home/HowItWorks.svelte';
+  import WhyPillars from '#lib/components/home/WhyPillars.svelte';
+  import GitHubIcon from '#lib/components/ui/GitHubIcon.svelte';
+  import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { pageTitle } from '#lib/state/page-title.svelte.js';
 
   pageTitle.set(m.nav_home());
 
   const filingYear = new Date().getFullYear() - 1;
   const deadline = `30.04.${filingYear + 1}`;
-  const deadlineLine = m.home_trust_deadline({ year: String(filingYear), deadline });
+  const deadlineLine = m.home_trust_deadline({
+    year: String(filingYear),
+    deadline,
+  });
 
   const featureCards = [
     {
@@ -73,7 +77,9 @@
   <h1 class="mb-3 text-3xl font-extrabold text-slate-900 dark:text-slate-100">
     {m.home_welcome()}
   </h1>
-  <p class="mb-4 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+  <p
+    class="mb-4 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300"
+  >
     {m.home_description()}
   </p>
   <p
@@ -113,7 +119,9 @@
         >
           {m.home_cta_heading()}
         </h2>
-        <p class="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">
+        <p
+          class="text-[13px] leading-relaxed text-slate-600 dark:text-slate-300"
+        >
           {m.home_cta()}
         </p>
       </div>
@@ -151,50 +159,70 @@
     </h2>
     <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {#each featureCards as card (card.title)}
-      {#if card.href !== null}
-        <a
-          href={card.href.startsWith('http') ? card.href : localizeHref(card.href)}
-          target={card.href.startsWith('http') ? '_blank' : undefined}
-          rel={card.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-          class="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-white/[0.03] dark:hover:border-emerald-500/45"
-        >
-          <div class="mb-2 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
+        {#if card.href !== null}
+          <a
+            href={
+              card.href.startsWith('http') ? card.href : localizeHref(card.href)
+            }
+            target={card.href.startsWith('http') ? '_blank' : undefined}
+            rel={
+              card.href.startsWith('http') ? 'noopener noreferrer' : undefined
+            }
+            class="group rounded-xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:border-slate-800 dark:bg-white/[0.03] dark:hover:border-emerald-500/45"
+          >
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <div
+                  class="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-500/12"
+                >
+                  <card.icon
+                    size={14}
+                    class="text-emerald-500 dark:text-emerald-400"
+                  />
+                </div>
+                <span
+                  class="text-xs font-semibold text-slate-900 dark:text-slate-100"
+                >
+                  {card.title}
+                </span>
+              </div>
+              <ArrowRight
+                size={14}
+                class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500 dark:group-hover:text-emerald-400"
+              />
+            </div>
+            <p
+              class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
+            >
+              {card.description}
+            </p>
+          </a>
+        {:else}
+          <div
+            class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-white/[0.03]"
+          >
+            <div class="mb-2 flex items-center gap-2">
               <div
                 class="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-500/12"
               >
-                <card.icon size={14} class="text-emerald-500 dark:text-emerald-400" />
+                <card.icon
+                  size={14}
+                  class="text-emerald-500 dark:text-emerald-400"
+                />
               </div>
-              <span class="text-xs font-semibold text-slate-900 dark:text-slate-100"
-                >{card.title}</span
+              <span
+                class="text-xs font-semibold text-slate-900 dark:text-slate-100"
               >
+                {card.title}
+              </span>
             </div>
-            <ArrowRight
-              size={14}
-              class="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-500 dark:group-hover:text-emerald-400"
-            />
-          </div>
-          <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-            {card.description}
-          </p>
-        </a>
-      {:else}
-        <div
-          class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-white/[0.03]"
-        >
-          <div class="mb-2 flex items-center gap-2">
-            <div
-              class="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-50 dark:bg-emerald-500/12"
+            <p
+              class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400"
             >
-              <card.icon size={14} class="text-emerald-500 dark:text-emerald-400" />
-            </div>
-            <span class="text-xs font-semibold text-slate-900 dark:text-slate-100">{card.title}</span>
+              {card.description}
+            </p>
           </div>
-          <p class="text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
-            {card.description}
-          </p>
-        </div>
-      {/if}
+        {/if}
       {/each}
     </div>
   </section>

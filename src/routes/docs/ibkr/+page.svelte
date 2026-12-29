@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
+
+  import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { ArrowRight } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs_ib());
 
@@ -86,7 +87,9 @@
     <ArrowRight size={16} class="text-blue-600 dark:text-blue-400" />
   </a>
 
-  <p class="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
+  <p
+    class="border-t border-slate-200 pt-4 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400"
+  >
     {@html m.docs_more_brokers_coming()}
   </p>
 </div>

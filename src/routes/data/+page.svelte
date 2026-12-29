@@ -1,41 +1,45 @@
 <script lang="ts">
+  import type { ImportWarning } from '../../core/types.js';
+  import ActionBar from './ActionBar.svelte';
+  import CarryInTable from './CarryInTable.svelte';
+  import CorporateActionsTable from './CorporateActionsTable.svelte';
+  import CountryMappingTable from './CountryMappingTable.svelte';
+  import CreditInterestTable from './CreditInterestTable.svelte';
+  import DataTabs, { type TabId } from './DataTabs.svelte';
+  import DividendsTable from './DividendsTable.svelte';
+  import EmptyState from './EmptyState.svelte';
+  import SessionBar from './SessionBar.svelte';
+  import SessionInfo from './SessionInfo.svelte';
+  import SkippedTable from './SkippedTable.svelte';
+  import TradesTable from './TradesTable.svelte';
+  import WithholdingTable from './WithholdingTable.svelte';
+
+  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import { db, type SessionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import {
+    isCarryInCostMissing,
+    isCarryInIgnored,
+  } from '#lib/services/carry-in.js';
   import {
     deriveImportWarnings,
     mergeImportWarnings,
   } from '#lib/services/import.js';
-  import { isCarryInCostMissing, isCarryInIgnored } from '#lib/services/carry-in.js';
   import {
     needsSchwabFmvNotice,
     symbolsMissingIncentiveRegime,
   } from '#lib/services/incentive.js';
   import { updateSession } from '#lib/services/session.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { sessionState } from '#lib/state/session.svelte.js';
   import { skippedRowsStore } from '#lib/state/skipped-rows.svelte.js';
-  import { db, type SessionRecord } from '#lib/db.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import {
     parseTransferPrefill,
     TRANSFER_HASH,
     type TransferPrefill,
   } from '#lib/utils/transfer-link.js';
-  import { sessionState } from '#lib/state/session.svelte.js';
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
-  import type { ImportWarning } from '../../core/types.js';
-  import SessionBar from './SessionBar.svelte';
-  import SessionInfo from './SessionInfo.svelte';
-  import ActionBar from './ActionBar.svelte';
-  import DataTabs, { type TabId } from './DataTabs.svelte';
-  import SkippedTable from './SkippedTable.svelte';
-  import TradesTable from './TradesTable.svelte';
-  import DividendsTable from './DividendsTable.svelte';
-  import WithholdingTable from './WithholdingTable.svelte';
-  import CorporateActionsTable from './CorporateActionsTable.svelte';
-  import CarryInTable from './CarryInTable.svelte';
-  import CreditInterestTable from './CreditInterestTable.svelte';
-  import CountryMappingTable from './CountryMappingTable.svelte';
-  import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
-  import EmptyState from './EmptyState.svelte';
 
   pageTitle.set(m.page_data());
 
@@ -91,16 +95,29 @@
         carryIn: 0,
       };
     }
-    const [trades, dividends, withholding, corporateActions, creditInterest, carryIn] =
-      await Promise.all([
-        db.trades.where('sessionId').equals(activeSessionId).count(),
-        db.dividends.where('sessionId').equals(activeSessionId).count(),
-        db.withholdingTaxes.where('sessionId').equals(activeSessionId).count(),
-        db.corporateActions.where('sessionId').equals(activeSessionId).count(),
-        db.creditInterests.where('sessionId').equals(activeSessionId).count(),
-        db.carryInPositions.where('sessionId').equals(activeSessionId).count(),
-      ]);
-    return { trades, dividends, withholding, corporateActions, creditInterest, carryIn };
+    const [
+      trades,
+      dividends,
+      withholding,
+      corporateActions,
+      creditInterest,
+      carryIn,
+    ] = await Promise.all([
+      db.trades.where('sessionId').equals(activeSessionId).count(),
+      db.dividends.where('sessionId').equals(activeSessionId).count(),
+      db.withholdingTaxes.where('sessionId').equals(activeSessionId).count(),
+      db.corporateActions.where('sessionId').equals(activeSessionId).count(),
+      db.creditInterests.where('sessionId').equals(activeSessionId).count(),
+      db.carryInPositions.where('sessionId').equals(activeSessionId).count(),
+    ]);
+    return {
+      trades,
+      dividends,
+      withholding,
+      corporateActions,
+      creditInterest,
+      carryIn,
+    };
   });
   // Carry-ins without an acquisition cost (imported from MTM or legacy rows),
   // except rows the last calculation did not use.
@@ -114,7 +131,10 @@
     return [
       ...new Set(
         rows
-          .filter((row) => isCarryInCostMissing(row) && !isCarryInIgnored(row, warnings))
+          .filter(
+            (row) =>
+              isCarryInCostMissing(row) && !isCarryInIgnored(row, warnings),
+          )
           .map((row) => row.symbol),
       ),
     ];
@@ -132,11 +152,16 @@
     if (!session || session.schwabFmvNoticeDismissed) return false;
     return needsSchwabFmvNotice({
       files: session.files,
-      trades: await db.trades.where('sessionId').equals(activeSessionId).toArray(),
+      trades: await db.trades
+        .where('sessionId')
+        .equals(activeSessionId)
+        .toArray(),
     });
   });
   const inMemorySkippedRows = $derived(
-    activeSessionId ? skippedRowsStore.getSkippedRows({ sessionId: activeSessionId }) : [],
+    activeSessionId
+      ? skippedRowsStore.getSkippedRows({ sessionId: activeSessionId })
+      : [],
   );
   // Merge on read to tolerate pre-fix persisted data that may contain duplicate
   // (section, kind) entries from multiple file imports. Merge is idempotent.
@@ -223,9 +248,17 @@
           class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-200"
         >
           <summary class="cursor-pointer font-medium">
-            {m.data_skipped_banner()} - {m.data_skipped_banner_detail({
-              count: String(importWarnings.reduce((sum, warning) => sum + warning.rowCount, 0)),
-              sectionCount: String(new Set(importWarnings.map((warning) => warning.section)).size),
+            {m.data_skipped_banner()} -
+            {m.data_skipped_banner_detail({
+              count: String(
+                importWarnings.reduce(
+                  (sum, warning) => sum + warning.rowCount,
+                  0,
+                ),
+              ),
+              sectionCount: String(
+                new Set(importWarnings.map((warning) => warning.section)).size,
+              ),
             })}
           </summary>
           <ul class="mt-2 list-disc space-y-1 pl-5 text-xs">
@@ -268,7 +301,8 @@
               updateSession({
                 id: activeSession.id,
                 changes: { perAccountFifoNoticePending: false },
-              })}
+              })
+            }
             class="shrink-0 rounded-md px-2 py-1 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-800/40"
           >
             {m.data_per_account_fifo_dismiss()}
@@ -286,7 +320,8 @@
               updateSession({
                 id: activeSession.id,
                 changes: { schwabFmvNoticeDismissed: true },
-              })}
+              })
+            }
             class="shrink-0 rounded-md px-2 py-1 text-xs font-medium hover:bg-blue-100 dark:hover:bg-blue-800/40"
           >
             {m.data_incentive_dismiss()}
@@ -297,7 +332,10 @@
       <DataTabs bind:activeTab={dataTab} {counts}>
         {#snippet children(tab)}
           {#if tab === 'trades'}
-            <TradesTable sessionId={activeSession.id} sessionYear={activeSession.year} />
+            <TradesTable
+              sessionId={activeSession.id}
+              sessionYear={activeSession.year}
+            />
           {:else if tab === 'dividends'}
             <DividendsTable sessionId={activeSession.id} />
           {:else if tab === 'interest'}
@@ -312,7 +350,10 @@
               onprefillused={clearTransferLink}
             />
           {:else if tab === 'carryIn'}
-            <CarryInTable sessionId={activeSession.id} sessionYear={activeSession.year} />
+            <CarryInTable
+              sessionId={activeSession.id}
+              sessionYear={activeSession.year}
+            />
           {:else if tab === 'skipped'}
             <SkippedTable sessionId={activeSession.id} />
           {/if}

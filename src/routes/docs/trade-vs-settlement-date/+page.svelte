@@ -21,7 +21,11 @@
     <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
       {content.h1}
     </h1>
-    <LegalClaim body={content.intro} sources={content.sources} keys={['art17', 'art7']} />
+    <LegalClaim
+      body={content.intro}
+      sources={content.sources}
+      keys={['art17', 'art7']}
+    />
   </header>
 
   <section class="space-y-3">
@@ -34,8 +38,12 @@
     <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">
       {content.currentUsageTitle}
     </h3>
-    <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
+    <div
+      class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
+    >
+      <table
+        class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700"
+      >
         <thead
           class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400"
         >
@@ -50,8 +58,12 @@
         >
           {#each content.currentUsageRows as row, index (row.area)}
             <tr>
-              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{row.area}</td>
-              <td class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
+                {row.area}
+              </td>
+              <td
+                class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100"
+              >
                 {row.dateUsed}
               </td>
               <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
@@ -168,8 +180,12 @@
       {content.yearEndCalendarNote}
       {@render citations(['siiT2'])}
     </p>
-    <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
+    <div
+      class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
+    >
+      <table
+        class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700"
+      >
         <thead
           class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400"
         >
@@ -184,11 +200,15 @@
         >
           {#each content.yearEndRows as row (row.tradeDate)}
             <tr>
-              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{row.tradeDate}</td>
+              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
+                {row.tradeDate}
+              </td>
               <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
                 {row.settlementDate}
               </td>
-              <td class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+              <td
+                class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100"
+              >
                 {row.settlementYear}
               </td>
               <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
@@ -335,8 +355,12 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {content.matrixTitle}
     </h2>
-    <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
+    <div
+      class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
+    >
+      <table
+        class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700"
+      >
         <thead
           class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400"
         >
@@ -351,8 +375,12 @@
         >
           {#each content.matrixRows as row, index (row.scenario)}
             <tr>
-              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">{row.scenario}</td>
-              <td class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100">
+              <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
+                {row.scenario}
+              </td>
+              <td
+                class="px-4 py-3 font-semibold text-slate-900 dark:text-slate-100"
+              >
                 {row.date}
               </td>
               <td class="px-4 py-3 text-slate-600 dark:text-slate-400">

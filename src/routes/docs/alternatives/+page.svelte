@@ -1,8 +1,9 @@
 <script lang="ts">
+  import { ArrowRight } from '@lucide/svelte';
+
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { ArrowRight } from '@lucide/svelte';
 
   pageTitle.set(m.page_docs_alternatives());
 
@@ -77,9 +78,15 @@
     <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
       {m.docs_alt_table_title()}
     </h2>
-    <div class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700">
-      <table class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700">
-        <thead class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+    <div
+      class="overflow-x-auto rounded-lg border border-slate-200 dark:border-slate-700"
+    >
+      <table
+        class="min-w-full divide-y divide-slate-200 text-left text-sm dark:divide-slate-700"
+      >
+        <thead
+          class="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+        >
           <tr>
             <th class="px-4 py-3">{m.docs_alt_col_criterion()}</th>
             {#each columns as column (column)}
@@ -87,14 +94,18 @@
             {/each}
           </tr>
         </thead>
-        <tbody class="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900/40">
+        <tbody
+          class="divide-y divide-slate-100 bg-white dark:divide-slate-800 dark:bg-slate-900/40"
+        >
           {#each rows as row (row[0])}
             <tr class="align-top">
               {#each row as cell, index (cell)}
                 <td
-                  class={index === 0
-                    ? 'px-4 py-3 font-medium text-slate-900 dark:text-slate-100'
-                    : 'px-4 py-3 text-slate-700 dark:text-slate-300'}
+                  class={
+                    index === 0
+                      ? 'px-4 py-3 font-medium text-slate-900 dark:text-slate-100'
+                      : 'px-4 py-3 text-slate-700 dark:text-slate-300'
+                  }
                 >
                   {cell()}
                 </td>

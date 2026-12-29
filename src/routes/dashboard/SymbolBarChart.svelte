@@ -6,9 +6,10 @@
     VisTooltip,
   } from '@unovis/svelte';
   import { GroupedBar, Orientation } from '@unovis/ts';
+
+  import type { TradeResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln, formatPlnValue } from '#lib/utils/format-pln.js';
-  import type { TradeResultRecord } from '#lib/db.js';
 
   interface Props {
     tradeResults: TradeResultRecord[];
@@ -28,10 +29,7 @@
 
   const barData: BarDatum[] = $derived.by(() => {
     // Aggregate by symbol (sell trades only)
-    const bySymbol = new Map<
-      string,
-      { proceeds: number; cost: number }
-    >();
+    const bySymbol = new Map<string, { proceeds: number; cost: number }>();
     for (const trade of tradeResults) {
       if (trade.type !== 'sell') continue;
       const current = bySymbol.get(trade.symbol) ?? {
@@ -96,7 +94,8 @@
     // Each bar within a group gets the same datum (the BarDatum object)
     [GroupedBar.selectors.bar]: (datum: BarDatum | undefined): string => {
       if (!datum) return '';
-      const gainClass = datum.gainLoss >= 0 ? 'color: #10b981' : 'color: #ef4444';
+      const gainClass =
+        datum.gainLoss >= 0 ? 'color: #10b981' : 'color: #ef4444';
       const sign = datum.gainLoss >= 0 ? '+' : '';
       return `<div class="text-sm">
         <strong>${datum.symbol}</strong><br/>
@@ -108,7 +107,9 @@
   });
 </script>
 
-<div class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+<div
+  class="rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+>
   <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
     {m.dash_symbol_chart()}
   </h3>
@@ -149,11 +150,15 @@
 
     <!-- Legend -->
     <div class="mt-3 flex gap-4">
-      <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+      <div
+        class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+      >
         <span class="inline-block h-2.5 w-2.5 rounded-full bg-blue-500"></span>
         {m.dash_proceeds()}
       </div>
-      <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+      <div
+        class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+      >
         <span class="inline-block h-2.5 w-2.5 rounded-full bg-slate-400"></span>
         {m.dash_cost_basis()}
       </div>
@@ -164,7 +169,13 @@
       {#each barData as item (item.symbol)}
         <div class="flex items-center justify-between text-xs">
           <span class="text-slate-600 dark:text-slate-400">{item.symbol}</span>
-          <span class={item.gainLoss >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+          <span
+            class={
+              item.gainLoss >= 0
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-red-600 dark:text-red-400'
+            }
+          >
             {item.gainLoss >= 0 ? '+' : ''}{formatPln(item.gainLoss)}
           </span>
         </div>

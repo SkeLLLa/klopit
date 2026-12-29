@@ -1,11 +1,12 @@
 <script lang="ts">
+  import { ArrowRight, ExternalLink } from '@lucide/svelte';
+
+  import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
-  import { ArrowRight, ExternalLink } from '@lucide/svelte';
 
   pageTitle.set(m.page_pit38());
 
@@ -112,7 +113,9 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {m.page_pit38_sec2_title()}
     </h2>
-    <ul class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
       <li>{m.page_pit38_sec2_b1()}</li>
       <li>{m.page_pit38_sec2_b2()}</li>
       <li>{m.page_pit38_sec2_b3()}</li>
@@ -134,9 +137,13 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {m.page_pit38_sec4_title()}
     </h2>
-    <ul class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
       <li>{@html m.page_pit38_sec4_c()}{@render citations(['art30b'])}</li>
-      <li>{@html m.page_pit38_sec4_d()}{@render citations(['art30b', 'art9'])}</li>
+      <li>
+        {@html m.page_pit38_sec4_d()}{@render citations(['art30b', 'art9'])}
+      </li>
       <li>{@html m.page_pit38_sec4_g()}{@render citations(['art30a'])}</li>
       <li>{@html m.page_pit38_sec4_j()}</li>
       <li>{@html m.page_pit38_sec4_pitzg()}</li>
@@ -177,10 +184,14 @@
             class="mt-0.5 shrink-0 text-slate-400 transition-colors group-hover:text-emerald-500 dark:text-slate-500"
           />
           <div>
-            <span class="block text-sm font-semibold text-slate-900 dark:text-slate-100">
+            <span
+              class="block text-sm font-semibold text-slate-900 dark:text-slate-100"
+            >
               {link.title}
             </span>
-            <span class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+            <span
+              class="mt-1 block text-xs leading-relaxed text-slate-500 dark:text-slate-400"
+            >
               {link.desc}
             </span>
           </div>
@@ -196,7 +207,9 @@
     <h2 class="text-xl font-semibold text-emerald-900 dark:text-emerald-200">
       {m.page_pit38_sec7_title()}
     </h2>
-    <p class="text-sm leading-relaxed text-emerald-900/80 dark:text-emerald-200/80">
+    <p
+      class="text-sm leading-relaxed text-emerald-900/80 dark:text-emerald-200/80"
+    >
       {m.page_pit38_sec7_body()}
     </p>
     <a
@@ -212,7 +225,9 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {m.page_pit38_sec8_title()}
     </h2>
-    <ul class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
       <li>{m.page_pit38_sec8_item1()}</li>
       <li>{m.page_pit38_sec8_item2()}</li>
       <li>{m.page_pit38_sec8_item3()}</li>

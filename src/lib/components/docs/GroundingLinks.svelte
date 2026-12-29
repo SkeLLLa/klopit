@@ -1,6 +1,6 @@
 <script lang="ts">
-  import GroundingLink from './GroundingLink.svelte';
   import type { GroundingSource } from './grounding';
+  import GroundingLink from './GroundingLink.svelte';
 
   interface Props {
     sources: GroundingSource[];
@@ -18,7 +18,8 @@
     class: className = '',
   }: Props = $props();
 
-  const sourceByKey = (key: string) => sources.find((source) => source.key === key);
+  const sourceByKey = (key: string) =>
+    sources.find((source) => source.key === key);
 
   const sourceNumber = (source: GroundingSource) =>
     sources.findIndex((candidate) => candidate.key === source.key) + 1;
@@ -28,13 +29,13 @@
       ? keys
           .map(sourceByKey)
           .filter((source): source is GroundingSource => source !== undefined)
-      : sources
+      : sources,
   );
 
   const wrapperClass = $derived(
     variant === 'inline'
       ? `ml-1 inline-flex max-w-full flex-wrap items-center gap-1 align-baseline text-[0.72rem] leading-none ${className}`
-      : `grid gap-2 text-sm text-slate-700 sm:grid-cols-2 dark:text-slate-300 ${className}`
+      : `grid gap-2 text-sm text-slate-700 sm:grid-cols-2 dark:text-slate-300 ${className}`,
   );
 
   const ariaLabel = (source: GroundingSource) => {

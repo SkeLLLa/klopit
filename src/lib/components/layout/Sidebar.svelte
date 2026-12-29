@@ -1,10 +1,12 @@
 <script lang="ts">
   import { PanelLeftClose, PanelLeft } from '@lucide/svelte';
-  import { sidebar } from '#lib/state/sidebar.svelte.js';
-  import { navigation } from '#lib/nav.js';
+
+  import LanguagePicker from '../ui/LanguagePicker.svelte';
   import Logo from '../ui/Logo.svelte';
   import NavGroup from '../ui/NavGroup.svelte';
-  import LanguagePicker from '../ui/LanguagePicker.svelte';
+
+  import { navigation } from '#lib/nav.js';
+  import { sidebar } from '#lib/state/sidebar.svelte.js';
 </script>
 
 <!-- Mobile overlay backdrop -->
@@ -25,7 +27,9 @@
   aria-label="Main navigation"
 >
   <!-- Logo -->
-  <div class="overflow-hidden border-b border-slate-200 p-4 dark:border-slate-800">
+  <div
+    class="overflow-hidden border-b border-slate-200 p-4 dark:border-slate-800"
+  >
     <Logo collapsed={sidebar.collapsed} />
   </div>
 
@@ -46,7 +50,9 @@
   <nav class="flex-1 overflow-y-auto p-2">
     {#each navigation as section, i (section.labelKey)}
       {#if i > 0}
-        <div class="mx-1 my-2.5 border-t border-slate-200 dark:border-slate-800"></div>
+        <div
+          class="mx-1 my-2.5 border-t border-slate-200 dark:border-slate-800"
+        ></div>
       {/if}
       <NavGroup {section} />
     {/each}

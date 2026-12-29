@@ -7,10 +7,15 @@
     VisCrosshair,
     VisTooltip,
   } from '@unovis/svelte';
+
+  import type {
+    TradeResultRecord,
+    DividendResultRecord,
+    CreditInterestResultRecord,
+  } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { formatPln } from '#lib/utils/format-pln.js';
   import { formatDate } from '#lib/utils/format-date.js';
-  import type { TradeResultRecord, DividendResultRecord, CreditInterestResultRecord } from '#lib/db.js';
+  import { formatPln } from '#lib/utils/format-pln.js';
 
   interface Props {
     tradeResults: TradeResultRecord[];
@@ -19,7 +24,8 @@
     year: number;
   }
 
-  let { tradeResults, dividendResults, creditInterestResults, year }: Props = $props();
+  let { tradeResults, dividendResults, creditInterestResults, year }: Props =
+    $props();
 
   interface DataPoint {
     date: Date;
@@ -112,7 +118,9 @@
   }
 </script>
 
-<div class="invested-area-chart rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+<div
+  class="invested-area-chart rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900"
+>
   <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-300">
     {m.dash_invested_over_time()}
   </h3>
@@ -135,21 +143,11 @@
             curveType="stepAfter"
           />
           <!-- @ts-expect-error Unovis Svelte 4 components used in Svelte 5 -->
-          <VisLine
-            {x}
-            y={yInvested}
-            color="#3b82f6"
-            curveType="stepAfter"
-          />
+          <VisLine {x} y={yInvested} color="#3b82f6" curveType="stepAfter" />
         {/if}
         {#if hasGains}
           <!-- @ts-expect-error Unovis Svelte 4 components used in Svelte 5 -->
-          <VisLine
-            {x}
-            y={yGains}
-            color="#10b981"
-            curveType="stepAfter"
-          />
+          <VisLine {x} y={yGains} color="#10b981" curveType="stepAfter" />
         {/if}
         <!-- @ts-expect-error Unovis Svelte 4 components used in Svelte 5 -->
         <VisAxis
@@ -177,12 +175,18 @@
 
     <!-- Legend -->
     <div class="mt-3 flex gap-4">
-      <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
+      <div
+        class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+      >
         <span class="inline-block h-2.5 w-2.5 rounded-full bg-blue-500"></span>
         {m.dash_total_invested()}
       </div>
-      <div class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
-        <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"></span>
+      <div
+        class="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400"
+      >
+        <span
+          class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-500"
+        ></span>
         {m.dash_capital_gains()}
       </div>
     </div>

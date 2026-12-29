@@ -2,18 +2,24 @@
   import { Calendar } from '@lucide/svelte';
   import { untrack } from 'svelte';
   import SveltyPicker from 'svelty-picker';
+
+  import { dividendMatchKey } from '../../core/tax/dividends.js';
+  import { getDividendCreditCapRate } from '../../core/tax/treaty-rates.js';
+  import type { RawDividend } from '../../core/types.js';
+
   import { m } from '#lib/paraglide/messages.js';
-  import { formatDate, parseDate, datePlaceholder } from '#lib/utils/format-date.js';
+  import type { DividendCountryInfo } from '#lib/services/country-overrides.js';
   import {
     validateDividendInput,
     parseWithholding,
     type DividendInputError,
     type DividendInputField,
   } from '#lib/utils/dividend-input.js';
-  import type { DividendCountryInfo } from '#lib/services/country-overrides.js';
-  import { dividendMatchKey } from '../../core/tax/dividends.js';
-  import { getDividendCreditCapRate } from '../../core/tax/treaty-rates.js';
-  import type { RawDividend } from '../../core/types.js';
+  import {
+    formatDate,
+    parseDate,
+    datePlaceholder,
+  } from '#lib/utils/format-date.js';
 
   export interface DividendFormResult {
     dividend: RawDividend;
@@ -110,7 +116,8 @@
   );
   // Without a resolver the country is not asked for.
   const countryKnown = $derived(
-    resolveCountry === undefined || (countryInfo !== null && countryInfo.source !== 'unknown'),
+    resolveCountry === undefined ||
+      (countryInfo !== null && countryInfo.source !== 'unknown'),
   );
   const countryInputShown = $derived(
     resolveCountry !== undefined &&
@@ -216,71 +223,197 @@
   }
 </script>
 
-<form onsubmit={handleSubmit} class="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+<form
+  onsubmit={handleSubmit}
+  class="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800/50"
+>
   <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
     <div>
-      <label for="dividend-symbol" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_symbol()}</label>
-      <input id="dividend-symbol" type="text" bind:value={symbol} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-      {#if errors.symbol}<span class="text-xs text-red-500">{errors.symbol}</span>{/if}
+      <label
+        for="dividend-symbol"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_symbol()}
+      </label>
+      <input
+        id="dividend-symbol"
+        type="text"
+        bind:value={symbol}
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
+      {#if errors.symbol}
+        <span class="text-xs text-red-500">{errors.symbol}</span>
+      {/if}
     </div>
     <div>
-      <label for="dividend-isin" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_isin()}</label>
-      <input id="dividend-isin" type="text" bind:value={isin} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
+      <label
+        for="dividend-isin"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_isin()}
+      </label>
+      <input
+        id="dividend-isin"
+        type="text"
+        bind:value={isin}
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
     </div>
     <div>
-      <label for="dividend-date" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_date()}</label>
+      <label
+        for="dividend-date"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_date()}
+      </label>
       <div class="flex gap-1">
-        <input id="dividend-date" type="text" bind:value={dateText} oninput={handleDateInput} placeholder={datePlaceholder()} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-        <SveltyPicker bind:value={pickerValue} onChange={handlePickerChange} format={PICKER_FORMAT} mode="date" inputClasses="sdt-hidden-input">
-          <button type="button" class="flex h-full shrink-0 items-center justify-center rounded border border-slate-300 px-2 py-1.5 text-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700" title={m.data_dividend_date()}>
+        <input
+          id="dividend-date"
+          type="text"
+          bind:value={dateText}
+          oninput={handleDateInput}
+          placeholder={datePlaceholder()}
+          class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        />
+        <SveltyPicker
+          bind:value={pickerValue}
+          onChange={handlePickerChange}
+          format={PICKER_FORMAT}
+          mode="date"
+          inputClasses="sdt-hidden-input"
+        >
+          <button
+            type="button"
+            class="flex h-full shrink-0 items-center justify-center rounded border border-slate-300 px-2 py-1.5 text-slate-500 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-400 dark:hover:bg-slate-700"
+            title={m.data_dividend_date()}
+          >
             <Calendar size={16} />
           </button>
         </SveltyPicker>
       </div>
-      {#if errors.date}<span class="text-xs text-red-500">{errors.date}</span>{/if}
+      {#if errors.date}
+        <span class="text-xs text-red-500">{errors.date}</span>
+      {/if}
     </div>
     <div>
-      <label for="dividend-amount" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_amount()}</label>
-      <input id="dividend-amount" type="number" step="any" min="0" bind:value={amount} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-      {#if errors.amount}<span class="text-xs text-red-500">{errors.amount}</span>{/if}
+      <label
+        for="dividend-amount"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_amount()}
+      </label>
+      <input
+        id="dividend-amount"
+        type="number"
+        step="any"
+        min="0"
+        bind:value={amount}
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
+      {#if errors.amount}
+        <span class="text-xs text-red-500">{errors.amount}</span>
+      {/if}
     </div>
     <div>
-      <label for="dividend-currency" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_currency()}</label>
-      <input id="dividend-currency" type="text" bind:value={currency} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-      {#if errors.currency}<span class="text-xs text-red-500">{errors.currency}</span>{/if}
+      <label
+        for="dividend-currency"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_currency()}
+      </label>
+      <input
+        id="dividend-currency"
+        type="text"
+        bind:value={currency}
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
+      {#if errors.currency}
+        <span class="text-xs text-red-500">{errors.currency}</span>
+      {/if}
     </div>
     <div>
-      <label for="dividend-withholding" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_withholding()}</label>
-      <input id="dividend-withholding" type="number" step="any" min="0" bind:value={withholding} disabled={locked} aria-describedby="dividend-withholding-note" class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-      {#if errors.withholding}<span class="text-xs text-red-500">{errors.withholding}</span>{/if}
+      <label
+        for="dividend-withholding"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.data_dividend_withholding()}
+      </label>
+      <input
+        id="dividend-withholding"
+        type="number"
+        step="any"
+        min="0"
+        bind:value={withholding}
+        disabled={locked}
+        aria-describedby="dividend-withholding-note"
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm disabled:opacity-60 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
+      {#if errors.withholding}
+        <span class="text-xs text-red-500">{errors.withholding}</span>
+      {/if}
     </div>
     {#if countryInputShown}
       <div>
-        <label for="dividend-country" class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">{m.data_dividend_country()}</label>
-        <input id="dividend-country" type="text" maxlength="2" bind:value={country} placeholder={m.data_country_override_placeholder()} class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm uppercase dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200" />
-        {#if errors.country}<span class="text-xs text-red-500">{errors.country}</span>{/if}
+        <label
+          for="dividend-country"
+          class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+        >
+          {m.data_dividend_country()}
+        </label>
+        <input
+          id="dividend-country"
+          type="text"
+          maxlength="2"
+          bind:value={country}
+          placeholder={m.data_country_override_placeholder()}
+          class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm uppercase dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+        />
+        {#if errors.country}
+          <span class="text-xs text-red-500">{errors.country}</span>
+        {/if}
       </div>
     {/if}
   </div>
-  <div id="dividend-withholding-note" class="space-y-1 text-xs text-slate-500 dark:text-slate-400">
-    <p>{locked ? m.data_dividend_withholding_imported() : m.data_dividend_withholding_hint()}</p>
+  <div
+    id="dividend-withholding-note"
+    class="space-y-1 text-xs text-slate-500 dark:text-slate-400"
+  >
+    <p>
+      {locked
+        ? m.data_dividend_withholding_imported()
+        : m.data_dividend_withholding_hint()}
+    </p>
     {#if countryInfo && countryInfo.source !== 'unknown'}
       <p>
-        {m.data_dividend_country_known({ country: countryInfo.country, rate: `${(getDividendCreditCapRate({ country: countryInfo.country }) * 100).toFixed(0)}%` })}
+        {m.data_dividend_country_known({
+          country: countryInfo.country,
+          rate: `${(getDividendCreditCapRate({ country: countryInfo.country }) * 100).toFixed(0)}%`,
+        })}
         {#if countryInfo.source === 'override'}
-          {m.data_dividend_country_hint({ symbol: symbol.trim().toUpperCase() })}
+          {m.data_dividend_country_hint({
+            symbol: symbol.trim().toUpperCase(),
+          })}
         {/if}
       </p>
     {:else if countryGainsOnly}
       <p>{m.data_dividend_country_gains_only()}</p>
     {/if}
-    {#if errors.country && !countryInputShown}<p class="text-red-500">{errors.country}</p>{/if}
+    {#if errors.country && !countryInputShown}
+      <p class="text-red-500">{errors.country}</p>
+    {/if}
   </div>
   <div class="flex justify-end gap-2">
-    <button type="button" onclick={oncancel} class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700">
+    <button
+      type="button"
+      onclick={oncancel}
+      class="rounded-md px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
+    >
       {m.data_cancel()}
     </button>
-    <button type="submit" class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700">
+    <button
+      type="submit"
+      class="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+    >
       {m.data_save()}
     </button>
   </div>

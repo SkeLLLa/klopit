@@ -1,5 +1,6 @@
 <script lang="ts">
   import { ExternalLink } from '@lucide/svelte';
+
   import type { GroundingLinkVariant } from './grounding';
 
   interface Props {
@@ -30,7 +31,7 @@
 
 {#if variant === 'inlineCitation'}
   <a
-    href={href}
+    {href}
     target={external ? '_blank' : undefined}
     rel={external ? 'noopener noreferrer' : undefined}
     aria-label={resolvedAriaLabel}
@@ -52,7 +53,7 @@
   </a>
 {:else if variant === 'sourceTile'}
   <a
-    href={href}
+    {href}
     target={external ? '_blank' : undefined}
     rel={external ? 'noopener noreferrer' : undefined}
     aria-label={resolvedAriaLabel}
@@ -78,7 +79,7 @@
   </a>
 {:else}
   <a
-    href={href}
+    {href}
     target={external ? '_blank' : undefined}
     rel={external ? 'noopener noreferrer' : undefined}
     aria-label={resolvedAriaLabel}

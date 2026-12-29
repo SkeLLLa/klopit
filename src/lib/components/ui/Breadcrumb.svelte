@@ -1,8 +1,9 @@
 <script lang="ts">
   import { page } from '$app/state';
+  import { ChevronRight } from '@lucide/svelte';
+
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref, getLocale } from '#lib/paraglide/runtime.js';
-  import { ChevronRight } from '@lucide/svelte';
 
   const BASE_URL = 'https://klopit.co.pl';
 
@@ -26,7 +27,10 @@
     },
     '/docs/faq': { label: () => m.nav_faq(), linkable: true },
     '/docs/ibkr': { label: () => m.nav_docs_ib(), linkable: true },
-    '/docs/ibkr/w8ben': { label: () => m.nav_docs_ibkr_w8ben(), linkable: true },
+    '/docs/ibkr/w8ben': {
+      label: () => m.nav_docs_ibkr_w8ben(),
+      linkable: true,
+    },
     '/docs/ibi': { label: () => m.nav_docs_ibi(), linkable: true },
     '/docs/ibi/espp': { label: () => m.nav_docs_ibi_espp(), linkable: true },
     '/docs/ibi/rsu': { label: () => m.nav_docs_ibi_rsu(), linkable: true },
@@ -59,13 +63,19 @@
     if (stripped === '/') return [];
 
     const segments = stripped.split('/').filter(Boolean);
-    const result: Crumb[] = [{ label: m.nav_home(), href: '/', linkable: true }];
+    const result: Crumb[] = [
+      { label: m.nav_home(), href: '/', linkable: true },
+    ];
 
     for (let i = 0; i < segments.length; i++) {
       const path = '/' + segments.slice(0, i + 1).join('/');
       const route = routes[path];
       if (route) {
-        result.push({ label: route.label(), href: path, linkable: route.linkable });
+        result.push({
+          label: route.label(),
+          href: path,
+          linkable: route.linkable,
+        });
       }
     }
 
@@ -76,23 +86,27 @@
     if (crumbs.length === 0) return '';
     const items = crumbs.map((crumb, i) => ({
       '@type': 'ListItem',
-      position: i + 1,
-      name: crumb.label,
-      item: `${BASE_URL}${withTrailingSlash(localizeHref(crumb.href, { locale }))}`,
+      'position': i + 1,
+      'name': crumb.label,
+      'item': `${BASE_URL}${withTrailingSlash(localizeHref(crumb.href, { locale }))}`,
     }));
     return `<script type="application/ld+json">${JSON.stringify({
       '@context': 'https://schema.org',
       '@type': 'BreadcrumbList',
-      itemListElement: items,
+      'itemListElement': items,
     })}${'</'}script>`;
   });
 </script>
 
-<svelte:head>{@html jsonLd}</svelte:head>
+<svelte:head>
+  {@html jsonLd}
+</svelte:head>
 
 {#if crumbs.length > 0}
   <nav aria-label="Breadcrumb" class="mb-4">
-    <ol class="flex flex-wrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+    <ol
+      class="flex flex-wrap items-center gap-1 text-xs text-slate-500 dark:text-slate-400"
+    >
       {#each crumbs as crumb, i (crumb.href)}
         {#if i > 0}
           <li aria-hidden="true" class="flex items-center">
@@ -101,7 +115,10 @@
         {/if}
         <li>
           {#if i === crumbs.length - 1}
-            <span class="font-medium text-slate-700 dark:text-slate-200" aria-current="page">
+            <span
+              class="font-medium text-slate-700 dark:text-slate-200"
+              aria-current="page"
+            >
               {crumb.label}
             </span>
           {:else if crumb.linkable}

@@ -1,9 +1,10 @@
 <script lang="ts">
+  import { dividendBreakdown } from '../../core/tax/aggregates.js';
+  import { TAX_RATE } from '../../core/types.js';
+
+  import type { TaxSummaryRecord, DividendResultRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
   import { formatPln } from '#lib/utils/format-pln.js';
-  import type { TaxSummaryRecord, DividendResultRecord } from '#lib/db.js';
-  import { TAX_RATE } from '../../core/types.js';
-  import { dividendBreakdown } from '../../core/tax/aggregates.js';
 
   interface Props {
     taxSummary: TaxSummaryRecord;
@@ -94,9 +95,7 @@
     </p>
 
     {#if capitalGainsSegments.length === 0}
-      <div
-        class="flex h-16 items-center justify-center text-sm text-slate-400"
-      >
+      <div class="flex h-16 items-center justify-center text-sm text-slate-400">
         {m.dash_no_income()}
       </div>
     {:else}
@@ -104,8 +103,14 @@
         {#each capitalGainsSegments as seg (seg.label)}
           <div
             class="relative min-w-[2px]"
-            style="width: {pct(seg.value, capitalGainsTotal)}%; background-color: {seg.color}"
-            title="{seg.label}: {formatPln(seg.value)} ({pct(seg.value, capitalGainsTotal)}%)"
+            style="width: {pct(
+              seg.value,
+              capitalGainsTotal,
+            )}%; background-color: {seg.color}"
+            title="{seg.label}: {formatPln(seg.value)} ({pct(
+              seg.value,
+              capitalGainsTotal,
+            )}%)"
           ></div>
         {/each}
       </div>
@@ -146,9 +151,7 @@
     </p>
 
     {#if dividendSegments.length === 0}
-      <div
-        class="flex h-16 items-center justify-center text-sm text-slate-400"
-      >
+      <div class="flex h-16 items-center justify-center text-sm text-slate-400">
         {m.dash_no_income()}
       </div>
     {:else}
@@ -156,8 +159,14 @@
         {#each dividendSegments as seg (seg.label)}
           <div
             class="relative min-w-[2px]"
-            style="width: {pct(seg.value, dividendBarTotal)}%; background-color: {seg.color}"
-            title="{seg.label}: {formatPln(seg.value)} ({pct(seg.value, dividendBarTotal)}%)"
+            style="width: {pct(
+              seg.value,
+              dividendBarTotal,
+            )}%; background-color: {seg.color}"
+            title="{seg.label}: {formatPln(seg.value)} ({pct(
+              seg.value,
+              dividendBarTotal,
+            )}%)"
           ></div>
         {/each}
       </div>
@@ -198,9 +207,7 @@
     </p>
 
     {#if creditInterestSegments.length === 0}
-      <div
-        class="flex h-16 items-center justify-center text-sm text-slate-400"
-      >
+      <div class="flex h-16 items-center justify-center text-sm text-slate-400">
         {m.dash_no_income()}
       </div>
     {:else}
@@ -208,8 +215,14 @@
         {#each creditInterestSegments as seg (seg.label)}
           <div
             class="relative min-w-[2px]"
-            style="width: {pct(seg.value, creditInterestTotal)}%; background-color: {seg.color}"
-            title="{seg.label}: {formatPln(seg.value)} ({pct(seg.value, creditInterestTotal)}%)"
+            style="width: {pct(
+              seg.value,
+              creditInterestTotal,
+            )}%; background-color: {seg.color}"
+            title="{seg.label}: {formatPln(seg.value)} ({pct(
+              seg.value,
+              creditInterestTotal,
+            )}%)"
           ></div>
         {/each}
       </div>
