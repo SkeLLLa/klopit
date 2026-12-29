@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { FAQ_ITEMS } from '../src/lib/constants/faq.js';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..');
+const buildDir = resolve(root, 'build');
+const SKIP_REASON = 'build/ not found — run `pnpm build` first';
+const MAX_TITLE_LENGTH = 60;
 
 const LOCALES = ['en', 'pl', 'uk'] as const;
 
@@ -98,14 +103,27 @@ for (const locale of LOCALES) {
     }
   });
 
-  void test(`${locale}: meta_title includes all four pillar signals`, () => {
-    const title = messages['meta_title'].toLowerCase();
+  void test(`${locale}: home title, H1 and description carry all four pillar signals`, () => {
+    const text = ['meta_title', 'home_welcome', 'meta_description']
+      .map((key) => messages[key])
+      .join(' ')
+      .toLowerCase();
     for (const word of PILLAR_WORDS[locale]) {
-      assert.ok(
-        title.includes(word),
-        `${locale}.json meta_title missing "${word}": ${messages['meta_title']}`,
-      );
+      assert.ok(text.includes(word), `${locale}.json home misses "${word}"`);
     }
+  });
+
+  void test(`${locale}: messages name PIT/ZG and the calculated sections correctly`, () => {
+    for (const [key, text] of Object.entries(messages)) {
+      // Sections E and F (crypto) are not calculated; "noindex" is our jargon.
+      assert.doesNotMatch(text, /PIT-ZG|\bC\s?[-–]\s?G\b|noindex/i, key);
+    }
+  });
+
+  void test(`${locale}: ESPP cost depends on the regime`, () => {
+    const tip = messages['docs_ibi_tip2'];
+    assert.match(tip, /24 (?:ust\.|ч\.) 11–12b/, 'qualifying plan');
+    assert.match(tip, /PIT-11.*22 (?:ust\.|ч\.) 1d/, 'taxed at purchase');
   });
 
   void test(`${locale}: meta_description fits 158 chars`, () => {
@@ -176,3 +194,41 @@ for (const locale of LOCALES) {
     );
   });
 }
+
+void test(`titles of indexable pages fit ${String(MAX_TITLE_LENGTH)} characters`, (t) => {
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP_REASON);
+    return;
+  }
+
+  const failures: string[] = [];
+  let checked = 0;
+  for (const path of globSync('**/index.html', { cwd: buildDir })) {
+    const html = readFileSync(resolve(buildDir, path), 'utf8');
+    const robots = /<meta\s[^>]*name="robots"[^>]*>/i.exec(html)?.[0] ?? '';
+    const title = /<title>([^<]*)<\/title>/i.exec(html)?.[1];
+    if (robots.includes('noindex') || title === undefined) continue;
+    checked++;
+    const { length } = title.replaceAll('&amp;', '&');
+    if (length > MAX_TITLE_LENGTH) {
+      failures.push(`${path}: ${String(length)} characters`);
+    }
+  }
+  assert.ok(checked > 40, `only ${String(checked)} indexable pages found`);
+  assert.deepEqual(failures, []);
+});
+
+void test('every FAQ question is a heading inside its summary', (t) => {
+  if (!existsSync(buildDir)) {
+    t.skip(SKIP_REASON);
+    return;
+  }
+
+  for (const prefix of ['', 'pl/', 'uk/']) {
+    const file = resolve(buildDir, `${prefix}docs/faq/index.html`);
+    const html = readFileSync(file, 'utf8');
+    const headings = html.match(/<summary\b[^>]*>(?:<!--.*?-->|\s)*<h2\b/g);
+    assert.equal(headings?.length, FAQ_ITEMS.length, file);
+  }
+  assert.equal(FAQ_ITEMS.length, 13);
+});

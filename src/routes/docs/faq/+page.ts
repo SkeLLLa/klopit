@@ -6,8 +6,8 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 const SITE_URL = 'https://klopit.co.pl';
 const localeTags = {
   en: 'en',
-  pl: 'pl-PL',
-  uk: 'uk-UA',
+  pl: 'pl',
+  uk: 'uk',
 } as const;
 
 function localizedUrl(

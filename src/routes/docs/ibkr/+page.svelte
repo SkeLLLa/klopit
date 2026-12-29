@@ -34,6 +34,10 @@
     {m.page_docs_ib()}
   </h1>
 
+  <p class="leading-relaxed text-slate-700 dark:text-slate-300">
+    {m.docs_ib_intro()}
+  </p>
+
   <section class="space-y-3">
     <h2 class="text-xl font-semibold text-slate-800 dark:text-slate-200">
       {m.docs_ib_export_title()}

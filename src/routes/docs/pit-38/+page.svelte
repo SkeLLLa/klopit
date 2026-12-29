@@ -26,12 +26,21 @@
     return msg.replace('<a>', `<a href="${href}" class="${linkClass}">`);
   }
 
-  const steps: { msg: string; href: string; cite?: string[] }[] = [
+  const steps: {
+    msg: string;
+    href: string;
+    cite?: string[];
+    guide?: { href: string; label: string };
+  }[] = [
     { msg: m.page_pit38_sec5_step1(), href: pageHref('/data') },
     {
       msg: m.page_pit38_sec5_step2(),
       href: pageHref('/rates'),
       cite: ['art11a'],
+      guide: {
+        href: '/docs/trade-vs-settlement-date',
+        label: m.nav_docs_trade_settlement(),
+      },
     },
     {
       msg: m.page_pit38_sec5_step3(),
@@ -97,6 +106,10 @@
   <GroundingLinks {sources} {keys} />
 {/snippet}
 
+{#snippet guideLink(href: string, label: string)}
+  <a href={pageHref(href)} class={linkClass}>{label}</a>
+{/snippet}
+
 <article class="space-y-8">
   <header class="space-y-3">
     <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
@@ -105,7 +118,7 @@
     <LegalClaim
       body={m.page_pit38_intro()}
       {sources}
-      keys={['art30b', 'art45']}
+      keys={['art30b', 'art30a', 'art45']}
     />
   </header>
 
@@ -159,9 +172,16 @@
       <li>
         {@html m.page_pit38_sec4_d()}{@render citations(['art30b', 'art9'])}
       </li>
-      <li>{@html m.page_pit38_sec4_g()}{@render citations(['art30a'])}</li>
+      <li>
+        {@html m.page_pit38_sec4_g()}
+        {@render guideLink('/docs/dividends/us-15-or-19', m.nav_docs_div_usa())}
+        {@render citations(['art30a'])}
+      </li>
       <li>{@html m.page_pit38_sec4_j()}{@render citations(['art45c'])}</li>
-      <li>{@html m.page_pit38_sec4_pitzg()}</li>
+      <li>
+        {@html m.page_pit38_sec4_pitzg()}
+        {@render guideLink('/docs/pit-zg', m.nav_docs_pitzg())}
+      </li>
     </ul>
   </section>
 
@@ -175,6 +195,9 @@
       {#each steps as step, i (i)}
         <li>
           {@html linkify(step.msg, step.href)}
+          {#if step.guide}
+            {@render guideLink(step.guide.href, step.guide.label)}
+          {/if}
           {#if step.cite}{@render citations(step.cite)}{/if}
         </li>
       {/each}

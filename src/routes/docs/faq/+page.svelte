@@ -36,16 +36,20 @@
       'art9',
       'art22',
       'mfBrochure2026',
+      'kis716620',
+      'art30h',
+      'du2026-1098',
     ],
   });
 
   const citationKeysByFaqId: Record<string, string[]> = {
-    'nbp-rates': ['art11a', 'art17'],
+    'nbp-rates': ['art11a', 'art17', 'kis716620'],
     'fifo': ['art24'],
     'pln-conversion': ['art11a', 'art17'],
     'withholding-tax': ['art30a', 'kis709525', 'nsa1171-22'],
     'pit38-pitzg': ['art30b', 'art30a', 'mfBrochure2026'],
     'rounding': ['op63'],
+    'placeholders': ['art30h', 'du2026-1098'],
     'capital-loss': ['art9'],
     'rsu-espp-cost': ['art24', 'art22'],
   };
@@ -71,11 +75,11 @@
         <summary
           class="group/summary flex cursor-pointer list-none items-center gap-3 rounded-xl p-4 transition-colors hover:bg-emerald-50/50 group-open:rounded-b-none dark:hover:bg-emerald-500/10 [&::-webkit-details-marker]:hidden"
         >
-          <span
+          <h2
             class="min-w-0 flex-1 text-sm font-semibold text-slate-900 dark:text-slate-100"
           >
             {@html question()}
-          </span>
+          </h2>
           <ChevronDown
             size={16}
             class="shrink-0 text-slate-400 transition-[transform,color] group-open:rotate-180 group-hover/summary:text-emerald-500 dark:text-slate-500"
