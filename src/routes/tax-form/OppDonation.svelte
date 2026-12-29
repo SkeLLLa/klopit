@@ -13,10 +13,10 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { taxSupportFunds } from '#lib/constants/support-funds.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { updateSession } from '#lib/services/session.js';
   import { debounce } from '#lib/utils/debounce.js';
   import { formatPlnValue } from '#lib/utils/format-pln.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import { pit38Position } from '#lib/utils/pit38-edition.js';
   import { DOCS } from '#lib/utils/tax-form-status.js';
 
@@ -156,7 +156,7 @@
   </div>
   <div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <a
-      href={localizeHref(DOCS.pit38.path)}
+      href={pageHref(DOCS.pit38.path)}
       class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
     >
       {DOCS.pit38.label()}

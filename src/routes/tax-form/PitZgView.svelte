@@ -8,7 +8,7 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import { pitZgPosition } from '#lib/utils/pit38-edition.js';
   import { DOCS } from '#lib/utils/tax-form-status.js';
 
@@ -30,7 +30,7 @@
   </h2>
   <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
     <a
-      href={localizeHref(DOCS.pitZg.path)}
+      href={pageHref(DOCS.pitZg.path)}
       class="text-slate-600 underline underline-offset-2 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
     >
       {DOCS.pitZg.label()}

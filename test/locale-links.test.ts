@@ -51,3 +51,35 @@ for (const locale of LOCALES) {
     assert.deepEqual([...new Set(offenders)].toSorted(), []);
   });
 }
+
+for (const locale of ['en', ...LOCALES]) {
+  void test(`build (${locale}): every internal page link ends with a slash`, (t) => {
+    const dir = locale === 'en' ? buildDir : join(buildDir, locale);
+    if (!existsSync(dir)) {
+      t.skip('build/ not present; run `pnpm build` first');
+      return;
+    }
+    const files = collectHtml(dir).filter(
+      (file) =>
+        locale !== 'en' ||
+        !LOCALES.some((loc) => relative(buildDir, file).startsWith(`${loc}/`)),
+    );
+    let checked = 0;
+    const offenders: string[] = [];
+    for (const file of files) {
+      const html = readFileSync(file, 'utf8');
+      for (const match of html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g)) {
+        const href = match[1];
+        if (!href.startsWith('/') || href.startsWith('//')) continue;
+        const pathname = href.replace(/[?#].*$/s, '');
+        // Static files such as /llms.txt have no trailing slash.
+        if (/\.[a-z0-9]+$/i.test(pathname)) continue;
+        checked++;
+        if (!pathname.endsWith('/'))
+          offenders.push(`${relative(buildDir, file)}: ${href}`);
+      }
+    }
+    assert.ok(checked > 0, 'no internal page links found');
+    assert.deepEqual([...new Set(offenders)].toSorted(), []);
+  });
+}

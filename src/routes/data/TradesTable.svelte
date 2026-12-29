@@ -15,7 +15,6 @@
   import { db } from '#lib/db.js';
   import type { TradeRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { listSessionAccounts } from '#lib/services/accounts.js';
   import { addTrade, updateTrade, deleteTrade } from '#lib/services/data.js';
   import {
@@ -25,6 +24,7 @@
   import { describeEntryError } from '#lib/utils/dividend-input.js';
   import { formatDatetime } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let {
     sessionId,
@@ -108,13 +108,13 @@
     class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
   >
     <a
-      href={localizeHref('/docs/trade-vs-settlement-date')}
+      href={pageHref('/docs/trade-vs-settlement-date')}
       class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
     >
       {m.nav_docs_trade_settlement()}
     </a>
     <a
-      href={localizeHref('/docs/pit-zg')}
+      href={pageHref('/docs/pit-zg')}
       class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
     >
       {m.nav_docs_pitzg()}

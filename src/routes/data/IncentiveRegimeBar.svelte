@@ -6,8 +6,8 @@
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { setIncentiveRegimeForSymbol } from '#lib/services/incentive.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let { sessionId, trades }: { sessionId: string; trades: Trade[] } = $props();
 
@@ -40,7 +40,7 @@
       <p>{m.data_incentive_help_check()}</p>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <a
-          href={localizeHref('/docs/ibi/rsu')}
+          href={pageHref('/docs/ibi/rsu')}
           class="underline underline-offset-2"
         >
           {m.nav_docs_ibi_rsu()}

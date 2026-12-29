@@ -17,9 +17,9 @@
   import WhyPillars from '#lib/components/home/WhyPillars.svelte';
   import GitHubIcon from '#lib/components/ui/GitHubIcon.svelte';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { getFilingYear } from '#lib/utils/filing-year.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.nav_home());
 
@@ -117,7 +117,7 @@
       <div class="max-w-xl">
         <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
           <a
-            href={localizeHref('/docs/pit-38')}
+            href={pageHref('/docs/pit-38')}
             class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/70 bg-white/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 transition hover:border-emerald-400 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
           >
             <CalendarClock size={11} />
@@ -144,7 +144,7 @@
 
       <div class="flex flex-col items-start gap-2 sm:items-end">
         <a
-          href={localizeHref('/data')}
+          href={pageHref('/data')}
           class="group inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-emerald-500/25 transition hover:bg-emerald-600 hover:shadow-emerald-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 dark:shadow-emerald-500/10 dark:focus-visible:ring-offset-slate-900"
         >
           {m.home_cta_primary()}
@@ -154,7 +154,7 @@
           />
         </a>
         <a
-          href={localizeHref('/docs/pit-38')}
+          href={pageHref('/docs/pit-38')}
           class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700 hover:underline dark:text-emerald-300"
         >
           {m.nav_docs_pit38()}
@@ -178,7 +178,7 @@
         {#if card.href !== null}
           <a
             href={
-              card.href.startsWith('http') ? card.href : localizeHref(card.href)
+              card.href.startsWith('http') ? card.href : pageHref(card.href)
             }
             target={card.href.startsWith('http') ? '_blank' : undefined}
             rel={

@@ -14,7 +14,6 @@
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type CorporateActionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { listSessionAccounts } from '#lib/services/accounts.js';
   import {
     addTransfer,
@@ -31,6 +30,7 @@
   } from '#lib/utils/dividend-input.js';
   import { formatDatetime, toDatetimeLocal } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import type { TransferPrefill } from '#lib/utils/transfer-link.js';
 
   let {
@@ -284,7 +284,7 @@
         <p>{m.merger_guide_taxable()}</p>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <a
-            href={`${localizeHref('/docs/ibkr')}#mergers`}
+            href={`${pageHref('/docs/ibkr')}#mergers`}
             class="underline underline-offset-2"
           >
             {m.docs_legal_merger_title()}
@@ -491,7 +491,7 @@
                         </select>
                       </label>
                       <a
-                        href={`${localizeHref('/docs/ibkr')}#mergers`}
+                        href={`${pageHref('/docs/ibkr')}#mergers`}
                         class="self-start text-xs underline underline-offset-2"
                       >
                         {m.merger_guide_summary()}

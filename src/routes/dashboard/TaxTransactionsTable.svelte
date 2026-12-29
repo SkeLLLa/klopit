@@ -14,10 +14,10 @@
     CreditInterestResultRecord,
   } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { formatDatetime, formatDate } from '#lib/utils/format-date.js';
   import { formatPlnValue } from '#lib/utils/format-pln.js';
   import { mergeBadges, type WarningBadge } from '#lib/utils/merge-badges.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let {
     tradeResults,
@@ -646,7 +646,7 @@
                 >
                   {#if hasWhtLapse}
                     <a
-                      href={localizeHref('/docs/ibkr/w8ben')}
+                      href={pageHref('/docs/ibkr/w8ben')}
                       class="cursor-help text-amber-600 underline decoration-dotted hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
                       title={warningText}
                       aria-label={warningText}

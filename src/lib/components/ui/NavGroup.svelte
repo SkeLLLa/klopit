@@ -5,8 +5,8 @@
 
   import { navLabels } from '#lib/nav-labels.js';
   import type { NavSection } from '#lib/nav.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { sidebar } from '#lib/state/sidebar.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   let { section }: { section: NavSection } = $props();
 
@@ -19,11 +19,11 @@
 
   function isActive(href: string): boolean {
     if (href === '/') {
-      const localizedRoot = localizeHref('/').replace(/\/$/, '');
+      const localizedRoot = pageHref('/').replace(/\/$/, '');
       const normalized = currentPath.replace(/\/$/, '');
       return normalized === '' || normalized === localizedRoot;
     }
-    return currentPath.startsWith(localizeHref(href));
+    return currentPath.startsWith(pageHref(href));
   }
 
   function toggleExpand(key: string) {
@@ -44,9 +44,9 @@
     href={
       item.children
         ? sidebar.collapsed
-          ? localizeHref(item.href)
+          ? pageHref(item.href)
           : '#'
-        : localizeHref(item.href)
+        : pageHref(item.href)
     }
     label={t(item.labelKey)}
     iconName={item.icon}
@@ -65,7 +65,7 @@
     <div class="mb-0.5 pl-7">
       {#each item.children as child (child.labelKey)}
         <a
-          href={localizeHref(child.href)}
+          href={pageHref(child.href)}
           class="block rounded-md px-2.5 py-1.5 text-[11px] transition-colors
             {isActive(child.href)
             ? 'text-emerald-600 dark:text-emerald-400'

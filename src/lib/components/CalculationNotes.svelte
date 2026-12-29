@@ -10,7 +10,6 @@
 
   import { db, type SessionRecord, type TaxSummaryRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
     assignBoundarySales,
     resolveCalculationOptions,
@@ -24,6 +23,7 @@
   import { formatDate } from '#lib/utils/format-date.js';
   import { formatPlnValue } from '#lib/utils/format-pln.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
   import {
     DOCS,
     NOTICE_CONTENT,
@@ -394,11 +394,11 @@
 
     <p class="flex flex-wrap gap-x-4 gap-y-1">
       {#if content.fix}
-        <a href={localizeHref(content.fix)} class={linkClass}>
+        <a href={pageHref(content.fix)} class={linkClass}>
           {m.tax_go_to_data()} <ArrowRight size={12} aria-hidden="true" />
         </a>
       {/if}
-      <a href={localizeHref(content.docs.path)} class={linkClass}>
+      <a href={pageHref(content.docs.path)} class={linkClass}>
         {content.docs.label()}
       </a>
     </p>
@@ -426,7 +426,7 @@
             ? m.calc_rules_basis_rate_only()
             : m.calc_rules_basis()}
           <a
-            href={localizeHref(DOCS.tradeDates.path)}
+            href={pageHref(DOCS.tradeDates.path)}
             class="underline underline-offset-2"
           >
             {DOCS.tradeDates.label()}
@@ -545,7 +545,7 @@
           {m.calc_options_title()}
         </h3>
         <a
-          href={localizeHref('/settings')}
+          href={pageHref('/settings')}
           class="font-medium text-blue-600 hover:underline dark:text-blue-400"
         >
           {m.calc_options_change()}
@@ -556,7 +556,7 @@
           <div>
             <dt>
               <a
-                href={localizeHref(option.docs.path)}
+                href={pageHref(option.docs.path)}
                 class="text-slate-600 underline decoration-dotted underline-offset-2 dark:text-slate-400"
               >
                 {option.label}

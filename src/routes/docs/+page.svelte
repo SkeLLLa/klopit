@@ -4,8 +4,8 @@
   import { navLabels } from '#lib/nav-labels.js';
   import { navigation, type NavItem } from '#lib/nav.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_docs());
 
@@ -97,7 +97,7 @@
         class="mb-4 break-inside-avoid rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
       >
         <a
-          href={localizeHref(child.href)}
+          href={pageHref(child.href)}
           class="group flex gap-4 p-5 transition-colors hover:bg-emerald-50/50 dark:hover:bg-emerald-500/10 {child
             .children?.length
             ? 'rounded-t-lg'
@@ -135,7 +135,7 @@
                 {@const subDesc = getDescription(sub)}
                 <li>
                   <a
-                    href={localizeHref(sub.href)}
+                    href={pageHref(sub.href)}
                     class="group flex items-start gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-white dark:hover:bg-slate-700/50"
                   >
                     {#if SubIcon}

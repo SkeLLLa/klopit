@@ -2,8 +2,8 @@
   import { ArrowRight } from '@lucide/svelte';
 
   import { m } from '#lib/paraglide/messages.js';
-  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { pageHref } from '#lib/utils/page-href.js';
 
   pageTitle.set(m.page_docs_alternatives());
 
@@ -146,7 +146,7 @@
       {m.docs_related_title()}
     </h2>
     <a
-      href={localizeHref('/docs/brokers')}
+      href={pageHref('/docs/brokers')}
       class="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
     >
       <div>
