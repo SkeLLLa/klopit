@@ -1,4 +1,4 @@
-const NBP_BASE_URL = 'https://api.nbp.pl/api/exchangerates/rates/a';
+const NBP_BASE_URL = 'https://api.nbp.pl/api/exchangerates/rates';
 const MAX_RANGE_DAYS = 93;
 
 export class NbpFetchError extends Error {
@@ -20,10 +20,17 @@ export class NbpFetchError extends Error {
 }
 
 /**
- * The NBP rate needed for a lookup does not exist yet: the candidate day is
- * today (table A is published around midday Warsaw time) or in the future (e.g.
- * an estimated T+2 settlement date). Art. 11a updof requires the rate of that
- * exact business day, so walking back to an older rate would be wrong.
+ * NBP tables with average rates. Table A holds the main currencies and appears
+ * every business day. Table B holds the others (e.g. TWD, AED) and appears once
+ * a week, on Wednesday or the last business day before it.
+ */
+export type NbpTable = 'A' | 'B';
+
+/**
+ * The NBP rate needed for a lookup may not exist yet: the candidate day is
+ * today (tables A and B are published around midday Warsaw time) or in the
+ * future (e.g. an estimated T+2 settlement date). Art. 11a updof requires the
+ * last rate before the event, so walking back to an older one could be wrong.
  */
 export class NbpRateNotYetPublishedError extends Error {
   readonly currency: string;
@@ -120,15 +127,17 @@ function splitIntoChunks(
   return chunks;
 }
 
-async function fetchChunk(
-  currency: string,
-  startDate: string,
-  endDate: string,
-): Promise<NbpApiResponse | undefined> {
+async function fetchChunk(args: {
+  currency: string;
+  table: NbpTable;
+  start: string;
+  end: string;
+}): Promise<NbpApiResponse | undefined> {
+  const base = `${NBP_BASE_URL}/${args.table.toLowerCase()}/${args.currency}`;
   const url =
-    startDate === endDate
-      ? `${NBP_BASE_URL}/${currency}/${startDate}/?format=json`
-      : `${NBP_BASE_URL}/${currency}/${startDate}/${endDate}/?format=json`;
+    args.start === args.end
+      ? `${base}/${args.start}/?format=json`
+      : `${base}/${args.start}/${args.end}/?format=json`;
 
   let response: Response;
   try {
@@ -183,6 +192,8 @@ function buildPlnMap(startDate: string, endDate: string): NbpRateMap {
 
 export async function fetchRates(args: {
   currency: string;
+  /** Default: table A. */
+  table?: NbpTable | undefined;
   startDate: string;
   endDate: string;
 }): Promise<NbpRateMap> {
@@ -194,7 +205,13 @@ export async function fetchRates(args: {
 
   const chunks = splitIntoChunks(args.startDate, args.endDate);
   const responses = await Promise.all(
-    chunks.map((chunk) => fetchChunk(upperCurrency, chunk.start, chunk.end)),
+    chunks.map((chunk) =>
+      fetchChunk({
+        currency: upperCurrency,
+        table: args.table ?? 'A',
+        ...chunk,
+      }),
+    ),
   );
 
   const ratesByDate = new Map<string, NbpRate>();
