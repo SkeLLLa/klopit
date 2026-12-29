@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   applyMerger,
   applyStockSplit,
+  insertLots,
   type FifoLot,
 } from '../src/core/tax/corporate-actions.js';
 
@@ -14,6 +15,25 @@ function totalCost(lots: FifoLot[]): number {
     0,
   );
 }
+
+const treated = (overrides: Partial<Parameters<typeof applyMerger>[0]> = {}) =>
+  applyMerger({
+    lots: [
+      {
+        quantity: 10,
+        costPerSharePln: 100,
+        commissionPerSharePln: 0,
+        acquiredAt: new Date(2025, 0, 2),
+      },
+    ],
+    conversionRatio: 1,
+    cashPerShare: 50,
+    cashCurrency: 'PLN',
+    cashExchangeRate: 1,
+    newSharesValue: 1500,
+    mergedAt: new Date(2026, 2, 1),
+    ...overrides,
+  });
 
 void describe('applyStockSplit', () => {
   void it('applies forward split 10:1', () => {
@@ -239,10 +259,20 @@ void describe('applyMerger', () => {
     assert.equal(result.cashProceeds, 0);
   });
 
-  void it('handles multiple lots merged into single new lot', () => {
+  void it('keeps one new lot per old lot, with its own cost and date', () => {
     const lots: FifoLot[] = [
-      { quantity: 20, costPerSharePln: 100, commissionPerSharePln: 1 },
-      { quantity: 30, costPerSharePln: 80, commissionPerSharePln: 0.5 },
+      {
+        quantity: 20,
+        costPerSharePln: 100,
+        commissionPerSharePln: 1,
+        acquiredAt: new Date(2024, 0, 2),
+      },
+      {
+        quantity: 30,
+        costPerSharePln: 80,
+        commissionPerSharePln: 0.5,
+        acquiredAt: new Date(2024, 0, 5),
+      },
     ];
     const result = applyMerger({
       lots,
@@ -252,13 +282,81 @@ void describe('applyMerger', () => {
       cashExchangeRate: 4.0,
     });
 
-    // Total old qty = 50, total cost = 20*101 + 30*80.5 = 2020 + 2415 = 4435
-    // New qty = 25, cost per share = 4435/25 = 177.4
-    assert.equal(result.newLots.length, 1);
-    assert.equal(result.newLots[0].quantity, 25);
-    assert.ok(
-      Math.abs(result.newLots[0].costPerSharePln - 177.4) < 1e-10,
-      `Cost per share: ${String(result.newLots[0].costPerSharePln)}`,
+    // 20 * 101 = 2020 on 10 new shares; 30 * 80.5 = 2415 on 15 new shares.
+    assert.deepEqual(
+      result.newLots.map((lot) => [
+        lot.quantity,
+        lot.costPerSharePln,
+        lot.acquiredAt,
+      ]),
+      [
+        [10, 202, new Date(2024, 0, 2)],
+        [15, 161, new Date(2024, 0, 5)],
+      ],
+    );
+  });
+
+  void it('neutral: allocates no cost to the cash (art. 24 ust. 8, 30a ust. 6)', () => {
+    const result = treated({ treatment: 'neutral' });
+    assert.equal(result.cashProceeds, 500);
+    assert.equal(result.cashCostPln, 0);
+    assert.equal(result.gainPln, 0);
+    assert.equal(totalCost(result.newLots), 1000);
+    assert.deepEqual(result.newLots[0].acquiredAt, new Date(2025, 0, 2));
+  });
+
+  void it('taxable: the value above cost is a gain and the new cost (art. 24 ust. 5 pkt 7a, 22 ust. 1ga)', () => {
+    const result = treated({ treatment: 'taxable' });
+    assert.equal(result.cashProceeds, 500);
+    assert.equal(result.cashCostPln, 0);
+    assert.equal(result.gainPln, 500);
+    assert.equal(totalCost(result.newLots), 1500);
+    assert.deepEqual(result.newLots[0].acquiredAt, new Date(2026, 2, 1));
+  });
+
+  void it('taxable: an exchange below cost creates no loss', () => {
+    const result = treated({
+      treatment: 'taxable',
+      cashPerShare: 0,
+      newSharesValue: 800,
+    });
+    assert.equal(result.gainPln, 0);
+    assert.equal(totalCost(result.newLots), 800);
+  });
+
+  void it('taxable: keeps the old cost while the value is unknown', () => {
+    const result = treated({
+      treatment: 'taxable',
+      newSharesValue: undefined,
+    });
+    assert.equal(result.gainPln, 0);
+    assert.equal(result.cashCostPln, 0);
+    assert.equal(totalCost(result.newLots), 1000);
+  });
+
+  void it('treats a cash-only buyout as a sale whatever the treatment', () => {
+    for (const treatment of ['neutral', 'taxable'] as const) {
+      const result = treated({ treatment, conversionRatio: 0 });
+      assert.equal(result.cashCostPln, 1000);
+      assert.deepEqual(result.newLots, []);
+    }
+  });
+});
+
+const lotOfDay = (quantity: number, day?: number): FifoLot => ({
+  quantity,
+  costPerSharePln: 1,
+  commissionPerSharePln: 0,
+  ...(day ? { acquiredAt: new Date(2026, 0, day) } : {}),
+});
+
+void describe('insertLots', () => {
+  void it('orders lots by acquisition date, after equal dates', () => {
+    const queue = [lotOfDay(1, 2), lotOfDay(2, 5)];
+    insertLots({ queue, lots: [lotOfDay(3, 2), lotOfDay(4, 9), lotOfDay(5)] });
+    assert.deepEqual(
+      queue.map((l) => l.quantity),
+      [5, 1, 3, 2, 4],
     );
   });
 });
@@ -295,7 +393,10 @@ void describe('missing rate propagation', () => {
       cashExchangeRate: 4.0,
     });
     assert.equal(result.costRateUnavailable, true);
-    assert.equal(result.newLots[0].rateUnavailable, true);
+    assert.deepEqual(
+      result.newLots.map((lot) => lot.rateUnavailable),
+      [false, true],
+    );
   });
 
   void it('applyMerger leaves costRateUnavailable false for fully-rated lots', () => {

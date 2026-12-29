@@ -4,8 +4,10 @@ import { describe, it } from 'node:test';
 import {
   calculateCapitalGains,
   type CarryInWarning,
+  type FlatRateIncome,
 } from '../src/core/tax/capital-gains.js';
 import type {
+  CalculationNotice,
   EnrichedCarryInPosition,
   EnrichedCorporateAction,
   EnrichedTrade,
@@ -1080,6 +1082,68 @@ void describe('per-account FIFO: unstamped rows whose account holds only the mer
     });
     assert.deepEqual(assumedAccounts(warnings), []);
     assert.ok(isDraft(warnings));
+  });
+});
+
+void describe('per-account FIFO: merger totals', () => {
+  void it('shares the totals of an unscoped merger out by shares held', () => {
+    const income: FlatRateIncome[] = [];
+    const notices: CalculationNotice[] = [];
+    // A holds 10 old shares at 50, B 30 at 200. Together they get 4,000 worth of
+    // new shares and 404 in cash (the rounded rate gives 400).
+    const results = calculateCapitalGains({
+      trades: [
+        priced(50, new Date(2022, 0, 1), { account: A }),
+        priced(200, new Date(2022, 0, 1), { account: B, quantity: 30 }),
+        { ...sell(10, new Date(2024, 8, 1), A), symbol: 'NEW', isin: 'N1' },
+        { ...sell(30, new Date(2024, 8, 1), B), symbol: 'NEW', isin: 'N1' },
+      ],
+      corporateActions: [
+        merger({
+          datetime: new Date(2024, 5, 1),
+          mergerTreatment: 'taxable',
+          conversionRatio: 1,
+          cashPerShare: 10,
+          cashTotalProceeds: 404,
+          newSharesValue: 4000,
+          targetIsin: 'N1',
+        }),
+      ],
+      carryInPositions: [],
+      taxPeriod,
+      onFlatRateIncome: (row) => income.push(row),
+      onNotice: (notice) => notices.push(notice),
+    });
+    // The gain is computed per account: A gains 1,000 - 500, B has no loss to
+    // set against it (3,000 - 6,000).
+    assert.deepEqual(
+      income.map((r) => [r.account, r.kind, r.amountPln]),
+      [
+        [A, 'merger-cash', 101],
+        [A, 'merger-gain', 500],
+        [B, 'merger-cash', 303],
+      ],
+    );
+    assert.deepEqual(
+      results.filter((r) => r.type === 'sell').map((r) => r.costPln),
+      [1000, 3000],
+    );
+    assert.deepEqual(notices, []);
+  });
+
+  void it('reports a merger once despite the dry runs for unstamped rows', () => {
+    const notices: CalculationNotice[] = [];
+    calculateCapitalGains({
+      trades: [oldBuy, newBuy(10), newSell(20), trade(OTHER)],
+      corporateActions: [merger()],
+      carryInPositions: [],
+      taxPeriod,
+      onNotice: (notice) => notices.push(notice),
+    });
+    assert.deepEqual(
+      notices.map((n) => [n.code, n.count]),
+      [['merger-unclassified', 1]],
+    );
   });
 });
 

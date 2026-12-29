@@ -5,9 +5,13 @@ import { describe, it } from 'node:test';
 import { parseIbiText } from '../src/core/parsers/ibi/index.js';
 import {
   calculateCapitalGains,
+  type CalculateCapitalGainsArgs,
   type CarryInWarning,
+  type FlatRateIncome,
 } from '../src/core/tax/capital-gains.js';
+import { resolveSettlementDate } from '../src/core/tax/settlement.js';
 import type {
+  CalculationNotice,
   EnrichedCarryInPosition,
   EnrichedCorporateAction,
   EnrichedTrade,
@@ -2207,5 +2211,449 @@ void describe('carry-in snapshots (regressions)', () => {
     const overlap = warnings.find((w) => w.kind === 'carry-in-overlap');
     assert.ok(overlap?.kind === 'carry-in-overlap');
     assert.equal(overlap.coveredQuantity, 5);
+  });
+});
+
+const yearPeriod = (year: number): TaxPeriod => ({
+  year,
+  from: new Date(year, 0, 1),
+  to: new Date(year, 11, 31),
+});
+
+/** A PLN trade without commission; `unit` is the price per share. */
+const plnRow = (
+  type: 'buy' | 'sell',
+  datetime: Date,
+  unit: number,
+  overrides: Partial<EnrichedTrade> = {},
+): EnrichedTrade => {
+  const quantity = overrides.quantity ?? 1;
+  return makeTrade({
+    symbol: 'OLD',
+    type,
+    datetime,
+    quantity,
+    price: unit,
+    proceeds: type === 'sell' ? unit * quantity : 0,
+    currency: 'PLN',
+    commission: 0,
+    commissionCurrency: 'PLN',
+    exchangeRate: 1,
+    commissionExchangeRate: 1,
+    ...overrides,
+  });
+};
+
+/** Run with every callback connected. */
+function runGains(
+  args: Partial<CalculateCapitalGainsArgs> & { trades: EnrichedTrade[] },
+) {
+  const notices: CalculationNotice[] = [];
+  const income: FlatRateIncome[] = [];
+  const results = calculateCapitalGains({
+    corporateActions: [],
+    carryInPositions: [],
+    taxPeriod: yearPeriod(2026),
+    onNotice: (notice) => notices.push(notice),
+    onFlatRateIncome: (row) => income.push(row),
+    ...args,
+  });
+  return {
+    results,
+    sells: results.filter((r) => r.type === 'sell'),
+    notices,
+    codes: notices.map((n) => n.code),
+    income,
+  };
+}
+
+/** What the service does under the settlement-date basis. */
+const withTaxDate = (trade: EnrichedTrade): EnrichedTrade => {
+  const { date, estimated } = resolveSettlementDate({ trade });
+  return { ...trade, taxDate: date, taxDateEstimated: estimated };
+};
+
+void describe('calculateCapitalGains: year of a sale (art. 17 ust. 1ab pkt 1)', () => {
+  // Bought for PLN 100; sold on 31 December 2026 for USD 1,000 at 4.00. A US
+  // trade of that day settles on 4 January 2027.
+  const buy = plnRow('buy', new Date(2026, 0, 5), 100);
+  const sale = makeTrade({
+    symbol: 'OLD',
+    type: 'sell',
+    datetime: new Date(2026, 11, 31, 15),
+    quantity: 1,
+    price: 1000,
+    proceeds: 1000,
+    commission: 0,
+  });
+  const settled = [buy, sale].map(withTaxDate);
+
+  void it('counts a sale in the year it settles', () => {
+    const y2026 = runGains({ trades: settled });
+    assert.deepEqual(y2026.sells, []);
+    assert.deepEqual(y2026.codes, [
+      'settlement-estimated-year-end',
+      'settles-next-year',
+    ]);
+    assert.deepEqual(y2026.notices[1].details, [
+      {
+        symbol: 'OLD',
+        isin: undefined,
+        date: sale.datetime,
+        taxDate: new Date(2027, 0, 4),
+        quantity: 1,
+        amount: 1000,
+        currency: 'USD',
+        amountPln: 4000,
+      },
+    ]);
+
+    const { sells } = runGains({
+      trades: settled,
+      taxPeriod: yearPeriod(2027),
+      boundarySales: 'this-year',
+    });
+    assert.equal(sells.length, 1);
+    assert.equal(sells[0].proceedsPln, 4000);
+    assert.equal(sells[0].costPln, 100);
+    assert.deepEqual(sells[0].taxDate, new Date(2027, 0, 4));
+    assert.equal(sells[0].taxDateEstimated, true);
+    assert.deepEqual(sells[0].datetime, sale.datetime);
+  });
+
+  void it('uses the execution year without a tax date', () => {
+    const y2026 = runGains({ trades: [buy, sale] });
+    assert.equal(y2026.sells[0].proceedsPln, 4000);
+    assert.equal('taxDate' in y2026.sells[0], false);
+    assert.deepEqual(y2026.codes, []);
+    assert.deepEqual(
+      runGains({ trades: [buy, sale], taxPeriod: yearPeriod(2027) }).results,
+      [],
+    );
+  });
+
+  void it('does not call a reported settlement date an estimate', () => {
+    const { codes } = runGains({
+      trades: [
+        withTaxDate(buy),
+        withTaxDate({ ...sale, settlementDate: new Date(2027, 0, 4) }),
+      ],
+    });
+    assert.deepEqual(codes, ['settles-next-year']);
+  });
+
+  const boundary = (
+    boundarySales: CalculateCapitalGainsArgs['boundarySales'],
+  ) =>
+    runGains({
+      // The second share is sold in March 2027, for PLN 500.
+      trades: [
+        ...settled,
+        withTaxDate(plnRow('buy', new Date(2026, 1, 5), 300)),
+        withTaxDate(plnRow('sell', new Date(2027, 2, 1), 500)),
+      ],
+      taxPeriod: yearPeriod(2027),
+      boundarySales,
+    });
+
+  void it('undecided: counted, and the form stays a draft', () => {
+    const { sells, notices } = boundary(undefined);
+    assert.deepEqual(
+      sells.map((r) => r.proceedsPln),
+      [4000, 500],
+    );
+    const notice = notices.find((n) => n.code === 'boundary-sales-undecided');
+    assert.equal(notice?.severity, 'draft');
+    assert.equal(notice.count, 1);
+    assert.deepEqual(notice.symbols, ['OLD']);
+  });
+
+  void it('this-year: counted, with an info notice', () => {
+    const { sells, notices } = boundary('this-year');
+    assert.equal(sells.length, 2);
+    const notice = notices.find((n) => n.code === 'boundary-sales-counted');
+    assert.equal(notice?.severity, 'info');
+    assert.ok(notices.every((n) => n.severity === 'info'));
+  });
+
+  void it('previous-year: no result, but the lot is consumed', () => {
+    const { sells, notices } = boundary('previous-year');
+    assert.equal(sells.length, 1);
+    // The share bought for 100 is gone, so the March sale costs 300.
+    assert.equal(sells[0].costPln, 300);
+    const notice = notices.find((n) => n.code === 'boundary-sales-excluded');
+    assert.equal(notice?.severity, 'info');
+    assert.equal(notice.details?.[0].amountPln, 4000);
+  });
+});
+
+const mergerRow = (
+  overrides: Partial<EnrichedCorporateAction> = {},
+): EnrichedCorporateAction => ({
+  type: 'merger',
+  symbol: 'OLD',
+  datetime: new Date(2026, 2, 1),
+  numerator: 1,
+  denominator: 1,
+  targetSymbol: 'NEW',
+  conversionRatio: 1,
+  cashPerShare: 50,
+  cashCurrency: 'PLN',
+  newSharesValue: 1500,
+  cashExchangeRate: 1,
+  cashRateUnavailable: false,
+  ...overrides,
+});
+const oldShares = plnRow('buy', new Date(2025, 0, 10), 100, { quantity: 10 });
+const newSale = (year: number) =>
+  plnRow('sell', new Date(year, 5, 1), 200, { symbol: 'NEW', quantity: 10 });
+/** Ten shares cost 1,000; new shares worth 1,500 and 500 in cash. */
+const merge = (
+  overrides: Partial<EnrichedCorporateAction>,
+  args: Partial<CalculateCapitalGainsArgs> = {},
+) =>
+  runGains({
+    trades: [oldShares, newSale(2026)],
+    corporateActions: [mergerRow(overrides)],
+    ...args,
+  });
+
+const mergerCodes = (saleYear: number, year: number) =>
+  merge(
+    {},
+    {
+      trades: [oldShares, newSale(saleYear)],
+      taxPeriod: yearPeriod(year),
+    },
+  ).codes;
+
+const mergeForCash = (cashTotalProceeds: number) =>
+  runGains({
+    trades: [plnRow('buy', new Date(2025, 0, 10), 100, { quantity: 3 })],
+    corporateActions: [
+      mergerRow({
+        mergerTreatment: 'neutral',
+        cashPerShare: 1.666667,
+        cashTotalProceeds,
+      }),
+    ],
+  });
+
+void describe('calculateCapitalGains: merger treatments', () => {
+  void it('neutral: no sale, cash at a flat rate, cost kept (art. 24 ust. 8, ust. 5 pkt 6)', () => {
+    const { sells, income, codes } = merge({ mergerTreatment: 'neutral' });
+    assert.deepEqual(income, [
+      {
+        kind: 'merger-cash',
+        symbol: 'OLD',
+        isin: undefined,
+        date: new Date(2026, 2, 1),
+        currency: 'PLN',
+        amount: 500,
+        exchangeRate: 1,
+        amountPln: 500,
+        rateUnavailable: false,
+      },
+    ]);
+    assert.deepEqual(
+      sells.map((r) => [r.symbol, r.costPln]),
+      [['NEW', 1000]],
+    );
+    assert.deepEqual(codes, []);
+  });
+
+  void it('taxable: gain and cash at a flat rate, value as new cost (art. 24 ust. 5 pkt 7a, 22 ust. 1ga)', () => {
+    const { sells, income, codes } = merge({ mergerTreatment: 'taxable' });
+    assert.deepEqual(
+      income.map((r) => [r.kind, r.amountPln, r.currency]),
+      [
+        ['merger-cash', 500, 'PLN'],
+        ['merger-gain', 500, 'PLN'],
+      ],
+    );
+    assert.deepEqual(
+      sells.map((r) => [r.symbol, r.costPln]),
+      [['NEW', 1500]],
+    );
+    assert.deepEqual(codes, []);
+  });
+
+  void it('taxable below cost: no income and no loss', () => {
+    const { sells, income } = merge({
+      mergerTreatment: 'taxable',
+      cashPerShare: 0,
+      newSharesValue: 800,
+    });
+    assert.deepEqual(income, []);
+    assert.deepEqual(
+      sells.map((r) => r.costPln),
+      [800],
+    );
+  });
+
+  void it('taxable without a value: draft, also when the new shares are sold later', () => {
+    const overrides = {
+      mergerTreatment: 'taxable',
+      newSharesValue: undefined,
+    } as const;
+    const { notices, income } = merge(overrides);
+    assert.deepEqual(
+      notices.map((n) => [n.code, n.severity, n.count]),
+      [['merger-value-missing', 'draft', 1]],
+    );
+    assert.deepEqual(
+      income.map((r) => r.kind),
+      ['merger-cash'],
+    );
+    const later = merge(overrides, {
+      trades: [oldShares, newSale(2027)],
+      taxPeriod: yearPeriod(2027),
+    });
+    assert.deepEqual(later.codes, ['merger-value-missing']);
+    assert.deepEqual(later.income, []);
+  });
+
+  void it('taxable without an NBP rate reports the income as incomplete', () => {
+    // Shares only: the row has no cash, so nothing fetched a rate for it.
+    const { income } = merge({
+      mergerTreatment: 'taxable',
+      cashPerShare: 0,
+      cashExchangeRate: 0,
+    });
+    assert.deepEqual(
+      income.map((r) => [r.kind, r.amountPln, r.rateUnavailable]),
+      [['merger-gain', 0, true]],
+    );
+  });
+
+  void it('unclassified: the cash stays a partial sale, as a draft', () => {
+    const { sells, income, notices } = merge({});
+    assert.deepEqual(income, []);
+    assert.deepEqual(
+      sells.map((r) => [r.symbol, r.proceedsPln, r.costPln]),
+      [
+        ['OLD', 500, 250],
+        ['NEW', 2000, 750],
+      ],
+    );
+    assert.deepEqual(
+      notices.map((n) => [n.code, n.severity, n.count]),
+      [['merger-unclassified', 'draft', 1]],
+    );
+  });
+
+  void it('raises the draft only when the merger can change the year', () => {
+    assert.deepEqual(mergerCodes(2027, 2025), []);
+    assert.deepEqual(mergerCodes(2027, 2026), ['merger-unclassified']);
+    assert.deepEqual(mergerCodes(2027, 2027), ['merger-unclassified']);
+    // Sold in 2027, so nothing of it is left in 2028.
+    assert.deepEqual(mergerCodes(2027, 2028), []);
+  });
+
+  void it('without a receiver for flat-rate income the treatment is not applied', () => {
+    const { sells, codes } = merge(
+      { mergerTreatment: 'neutral' },
+      { onFlatRateIncome: undefined },
+    );
+    assert.deepEqual(
+      sells.map((r) => [r.symbol, r.proceedsPln, r.costPln]),
+      [
+        ['OLD', 500, 250],
+        ['NEW', 2000, 750],
+      ],
+    );
+    assert.deepEqual(codes, ['merger-unclassified']);
+  });
+
+  void it('a cash-only buyout is an ordinary sale', () => {
+    const { sells, income, codes } = merge({
+      conversionRatio: 0,
+      newSharesValue: undefined,
+      targetSymbol: undefined,
+    });
+    assert.deepEqual(
+      sells
+        .filter((r) => r.symbol === 'OLD')
+        .map((r) => [r.proceedsPln, r.costPln]),
+      [[500, 1000]],
+    );
+    assert.deepEqual(income, []);
+    assert.deepEqual(codes, []);
+  });
+
+  void it('keeps each old lot in FIFO order among the target shares', () => {
+    const trades = [
+      plnRow('buy', new Date(2026, 0, 2), 100),
+      plnRow('buy', new Date(2026, 0, 5), 300),
+      plnRow('sell', new Date(2026, 5, 1), 1200, { symbol: 'NEW' }),
+    ];
+    const corporateActions = [
+      mergerRow({ cashPerShare: 0, mergerTreatment: 'neutral' }),
+    ];
+    const plain = runGains({ trades, corporateActions });
+    assert.equal(plain.sells[0].costPln, 100);
+
+    const withNewShare = runGains({
+      trades: [
+        ...trades,
+        plnRow('buy', new Date(2026, 0, 3), 900, { symbol: 'NEW' }),
+        plnRow('sell', new Date(2026, 5, 2), 1200, { symbol: 'NEW' }),
+      ],
+      corporateActions,
+    });
+    assert.deepEqual(
+      withNewShare.sells.map((r) => r.costPln),
+      [100, 900],
+    );
+  });
+
+  void it('uses the cash total of the statement when it fits the rate', () => {
+    const exact = mergeForCash(5.04);
+    assert.ok(Math.abs(exact.income[0].amount - 5.04) < 1e-9);
+    assert.deepEqual(exact.codes, []);
+
+    // 3 x 1.666667 = 5.000001, more than 1% below 6.
+    const off = mergeForCash(6);
+    assert.ok(Math.abs(off.income[0].amount - 5.000001) < 1e-9);
+    assert.deepEqual(
+      off.notices.map((n) => [n.code, n.severity, n.details?.[0].amount]),
+      [['merger-cash-mismatch', 'info', 6]],
+    );
+  });
+});
+
+const snapshot = (acquisitionDate: Date): EnrichedCarryInPosition => ({
+  symbol: 'OLD',
+  quantity: 1,
+  year: 2025,
+  acquisitionDate,
+  costBasisPln: 900,
+  costPln: 900,
+  costMissing: false,
+  rateUnavailable: false,
+});
+
+// Bought on Friday 6 June 2025: settles on Tuesday 10 June.
+const datedBuy = plnRow('buy', new Date(2025, 5, 6, 10), 100);
+const carryInCodes = (acquired: Date, saleYear = 2026) =>
+  runGains({
+    trades: [datedBuy, plnRow('sell', new Date(saleYear, 2, 1), 1200)],
+    carryInPositions: [snapshot(acquired)],
+  }).codes;
+
+void describe('calculateCapitalGains: dated carry-ins explained by imports', () => {
+  void it('drafts a sale of the lot when no buy has the row date (art. 24 ust. 10)', () => {
+    assert.deepEqual(carryInCodes(new Date(2024, 3, 1)), [
+      'carry-in-date-conflict',
+    ]);
+  });
+
+  void it('accepts the trade day and the settlement day', () => {
+    assert.deepEqual(carryInCodes(new Date(2025, 5, 6)), []);
+    assert.deepEqual(carryInCodes(new Date(2025, 5, 10)), []);
+  });
+
+  void it('stays silent until the lot is sold', () => {
+    assert.deepEqual(carryInCodes(new Date(2024, 3, 1), 2027), []);
   });
 });
