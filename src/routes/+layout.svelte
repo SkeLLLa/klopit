@@ -33,11 +33,6 @@
   const ORGANIZATION_ID = `${SITE_URL}/#organization`;
   const WEB_APP_ID = `${SITE_URL}/#webapplication`;
   const WEBSITE_ID = `${SITE_URL}/#website`;
-  const localeTags: Record<string, string> = {
-    en: 'en',
-    pl: 'pl-PL',
-    uk: 'uk-UA',
-  };
   const ogLocaleTags: Record<string, string> = {
     en: 'en_US',
     pl: 'pl_PL',
@@ -45,7 +40,6 @@
   };
 
   const locale = $derived(getLocale());
-  const localeTag = $derived(localeTags[locale] ?? locale);
   const currentPath = $derived(page.url.pathname);
   const normalizedPath = $derived(stripLocalePrefix(currentPath));
   const canonicalUrl = $derived(`${SITE_URL}${currentPath}`);
@@ -60,7 +54,8 @@
   const robots = $derived(
     isError ? 'noindex, follow' : (pageMetaData?.robots ?? 'index, follow'),
   );
-  const metaLanguage = $derived(pageMetaData?.language ?? localeTag);
+  const metaLanguage = $derived(pageMetaData?.language ?? locale);
+  const isIndexable = $derived(!robots.includes('noindex'));
   const isDocsArticle = $derived(
     !isError &&
       normalizedPath.startsWith('/docs/') &&
@@ -108,7 +103,7 @@
     'name': 'kloPIT',
     'alternateName': 'klopit',
     'description': m.seo_site_description(),
-    'inLanguage': ['en', 'pl-PL', 'uk-UA'],
+    'inLanguage': locales,
     'publisher': { '@id': ORGANIZATION_ID },
     'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
   });
@@ -152,11 +147,11 @@
         'browserRequirements': 'Requires JavaScript',
         'isAccessibleForFree': true,
         'license': 'https://www.gnu.org/licenses/agpl-3.0.html',
-        'codeRepository': 'https://github.com/SkeLLLa/klopit',
         'softwareVersion': __APP_VERSION__,
         'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'PLN' },
         'featureList': [
           'CSV import (Interactive Brokers)',
+          'CSV import (Charles Schwab equity awards)',
           'PDF import (IBI Capital)',
           'FIFO capital gains calculation',
           'NBP exchange rates (Table A)',
@@ -164,11 +159,6 @@
           'PIT/ZG attachment',
           'Loss carryforward (5 years)',
           'Foreign dividend withholding credit',
-        ],
-        'availableLanguage': [
-          { '@type': 'Language', 'name': 'English', 'alternateName': 'en' },
-          { '@type': 'Language', 'name': 'Polish', 'alternateName': 'pl' },
-          { '@type': 'Language', 'name': 'Ukrainian', 'alternateName': 'uk' },
         ],
         'inLanguage': metaLanguage,
         'author': { '@id': ORGANIZATION_ID },
@@ -183,9 +173,9 @@
 
     if (isDocsArticle) {
       graph.push({
-        '@type': 'TechArticle',
+        '@type': 'Article',
         '@id': `${canonicalUrl}#article`,
-        'headline': metaTitle,
+        'headline': metaTitle.replace(/ \| kloPIT$/, ''),
         'description': metaDescription,
         'mainEntityOfPage': canonicalUrl,
         'isPartOf': { '@id': WEBSITE_ID },
@@ -224,7 +214,7 @@
     {#each alternateLocales as loc (loc)}
       <link
         rel="alternate"
-        hreflang={localeTags[loc] ?? loc}
+        hreflang={loc}
         href="{SITE_URL}{withTrailingSlash(
           localizeHref(normalizedPath, { locale: loc }),
         )}"
@@ -237,6 +227,11 @@
         localizeHref(normalizedPath, { locale: xDefaultLocale }),
       )}"
     />
+  {/if}
+  {#if isIndexable}
+    <!-- Markdown mirrors are written after the build by generate-llms-full.ts -->
+    <link rel="alternate" type="text/markdown" href="{canonicalUrl}index.md" />
+    <link rel="describedby" href="/llms.txt" />
   {/if}
 
   <!-- Open Graph -->

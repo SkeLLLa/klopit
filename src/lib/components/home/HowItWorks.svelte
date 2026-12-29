@@ -23,23 +23,7 @@
       desc: m.home_how_step3_desc(),
     },
   ];
-
-  const jsonLd = `<script type="application/ld+json">${JSON.stringify({
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    'name': m.home_how_title(),
-    'step': steps.map((s) => ({
-      '@type': 'HowToStep',
-      'position': s.n,
-      'name': s.title,
-      'text': s.desc,
-    })),
-  })}${'</'}script>`;
 </script>
-
-<svelte:head>
-  {@html jsonLd}
-</svelte:head>
 
 <section aria-labelledby="how-it-works" class="mb-5">
   <h2
