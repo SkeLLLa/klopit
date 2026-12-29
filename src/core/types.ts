@@ -14,6 +14,103 @@ export const BrokerId = {
 export type BrokerId = (typeof BrokerId)[keyof typeof BrokerId];
 
 // ---------------------------------------------------------------------------
+// Calculation options (one set per session)
+// ---------------------------------------------------------------------------
+
+/**
+ * Date that decides the NBP rate and the tax year of securities trades.
+ *
+ * - `settlement` — ownership passes at settlement (art. 17 ust. 1ab pkt 1, art.
+ *   11a ust. 1-2, art. 24 ust. 13 updof; KIS 716620, KIS 351.2024).
+ * - `trade` — the trade day, for brokers whose terms transfer ownership then, or
+ *   to stay consistent with returns already filed.
+ * - `settlement-rate-only` — settlement date for the rate, trade date for the
+ *   year. Only the migrated value of the pre-v18 switch; never offered.
+ */
+export type TradeDateBasis = 'settlement' | 'trade' | 'settlement-rate-only';
+
+/**
+ * Limit of the foreign dividend tax credit (art. 30a ust. 9 updof): the treaty
+ * rate (KIS 709525), or 19% as the provision is written (NSA II FSK 1171/22,
+ * KIS 666421).
+ */
+export type DividendCreditCap = 'treaty' | 'domestic19';
+
+/**
+ * Whether borrow fees of closed shorts are a cost: `deduct` under art. 24 ust.
+ * 13-14 updof, `exclude` for shorts outside that regime (KIS 496960).
+ */
+export type ShortBorrowFees = 'deduct' | 'exclude';
+
+/**
+ * Answer to "did you already declare these sales in last year's return?" for
+ * sales executed in the previous year whose tax date falls in this one.
+ */
+export type BoundarySales = 'previous-year' | 'this-year';
+
+export interface CalculationOptions {
+  tradeDateBasis: TradeDateBasis;
+  dividendCreditCap: DividendCreditCap;
+  shortBorrowFees: ShortBorrowFees;
+  reduceAdrFeesFromDividends: boolean;
+  /** Absent until the user answers. */
+  boundarySales?: BoundarySales | undefined;
+}
+
+/** Problems that keep the form a draft until the user acts on them. */
+export type DraftNoticeCode =
+  | 'merger-unclassified'
+  | 'merger-value-missing'
+  | 'boundary-sales-undecided'
+  | 'basis-switch-gap'
+  | 'reversal-ambiguous'
+  | 'carry-in-date-conflict'
+  | 'country-conflict'
+  | 'credit-country-unknown'
+  | 'polish-dividend'
+  | 'sale-tax-suspected';
+
+/** Facts worth showing that do not block copying the form. */
+export type InfoNoticeCode =
+  | 'boundary-sales-excluded'
+  | 'boundary-sales-counted'
+  | 'settles-next-year'
+  | 'settlement-estimated-year-end'
+  | 'check-previous-december'
+  | 'borrow-fee-unallocated'
+  | 'merger-cash-mismatch'
+  | 'other-costs-without-sales'
+  | 'refund-add-back-assumed'
+  | 'skipped-rows';
+
+export type NoticeCode = DraftNoticeCode | InfoNoticeCode;
+
+/** One affected row of a notice; only the fields that apply are set. */
+export interface CalculationNoticeDetail {
+  symbol?: string | undefined;
+  isin?: string | undefined;
+  account?: string | undefined;
+  /** Execution, payment or posting date of the row. */
+  date?: Date | undefined;
+  taxDate?: Date | undefined;
+  quantity?: number | undefined;
+  /** Amount in `currency`. */
+  amount?: number | undefined;
+  currency?: string | undefined;
+  amountPln?: number | undefined;
+}
+
+/** A finding of the calculation, stored with its result. */
+export interface CalculationNotice {
+  code: NoticeCode;
+  severity: 'draft' | 'info';
+  count: number;
+  symbols?: string[] | undefined;
+  /** Affected rows, for notices that list them. */
+  details?: CalculationNoticeDetail[] | undefined;
+}
+
+// ---------------------------------------------------------------------------
 // Parsed data (from broker CSV)
 // ---------------------------------------------------------------------------
 
@@ -57,6 +154,11 @@ export interface Trade {
   isin?: string | undefined;
   currency: string;
   datetime: Date;
+  /**
+   * Settlement date reported by the broker or entered by the user, never before
+   * the trade day. Absent = estimated where it is needed.
+   */
+  settlementDate?: Date | undefined;
   quantity: number;
   price: number;
   proceeds: number;
@@ -134,7 +236,10 @@ export interface RawDividend {
 
 export type PaymentKind = 'dividend' | 'payment-in-lieu';
 
-/** Raw withholding tax on dividends */
+/** What a withholding row was charged on; see {@link RawWithholdingTax}. */
+export type WithholdingPurpose = 'dividend' | 'sale';
+
+/** Raw withholding tax (on dividends, unless `purpose` says otherwise) */
 export interface RawWithholdingTax {
   symbol: string;
   isin?: string | undefined;
@@ -145,7 +250,22 @@ export interface RawWithholdingTax {
   kind?: PaymentKind | undefined;
   /** Source state (ISO alpha-2) from the broker's "- XX Tax" description suffix. */
   taxCountry?: string | undefined;
+  /**
+   * Known from the broker's description or set by the user. `sale` rows are
+   * never credited against a dividend. Absent = not known.
+   */
+  purpose?: WithholdingPurpose | undefined;
 }
+
+/**
+ * Tax treatment of a merger, chosen by the user.
+ *
+ * - `neutral` — art. 24 ust. 8 updof, only if ust. 8da is met and ust. 8db does
+ *   not apply, or a 1:1 replacement within one issuer (KIS 718309).
+ * - `taxable` — art. 24 ust. 5 pkt 6 and 7a, art. 22 ust. 1ga, art. 30a ust. 1
+ *   pkt 4 updof.
+ */
+export type MergerTreatment = 'neutral' | 'taxable';
 
 /** Corporate action */
 export interface CorporateAction {
@@ -181,6 +301,8 @@ export interface CorporateAction {
   cashTotalProceeds?: number | undefined;
   /** FMV of new shares received (in original currency, from CSV Value column) */
   newSharesValue?: number | undefined;
+  /** Absent until the user chooses. */
+  mergerTreatment?: MergerTreatment | undefined;
 }
 
 /**
@@ -233,11 +355,18 @@ export interface EnrichedCarryInPosition extends CarryInPosition {
 }
 
 /**
+ * How a prior-year loss is deducted (art. 9 ust. 3 updof): `half` — at most 50%
+ * of the loss per year (pkt 1); `one-off` — up to PLN 5m once, the rest by the
+ * 50% rule (pkt 2, losses from 2019 on).
+ */
+export type LossDeductionMethod = 'half' | 'one-off';
+
+/**
  * A capital-loss carried in from a prior tax year.
  *
  * Per art. 9 ust. 3 updof, a loss reported in year `year` may be deducted from
- * gains in the next 5 tax years, with at most 50% of the original loss applied
- * in any single year.
+ * gains in the next 5 tax years, within the limit of its
+ * {@link LossDeductionMethod}.
  *
  * - `totalLossPln` — the original loss amount reported on PIT-38 poz29 for
  *   `year`.
@@ -249,6 +378,10 @@ export interface PriorYearLoss {
   year: number;
   totalLossPln: number;
   alreadyDeductedPln: number;
+  /** Absent = `half`. */
+  method?: LossDeductionMethod | undefined;
+  /** The one-off deduction of this loss was already used in an earlier year. */
+  oneOffUsed?: boolean | undefined;
 }
 
 /** Transaction fee from broker (e.g. French transaction tax) */
@@ -259,6 +392,22 @@ export interface TransactionFee {
   datetime: Date;
   amount: number;
   description: string;
+  /** Securities account, formatted `<brokerId>:<id>`; absent when not known. */
+  account?: string | undefined;
+}
+
+/**
+ * Deductible cost not tied to one trade, entered by the user (PIT-38 poz. 23).
+ * `margin-interest`: art. 23 ust. 1 pkt 38b updof. `account-fee` and
+ * `market-data`: KIS 716620, which refused software and VPS costs.
+ */
+export interface OtherCost {
+  kind: 'margin-interest' | 'account-fee' | 'market-data';
+  date: Date;
+  currency: string;
+  /** Positive amount paid. */
+  amount: number;
+  note?: string | undefined;
 }
 
 /** Raw credit interest from broker statement (art. 30a ust. 1 pkt 3) */
@@ -269,6 +418,9 @@ export interface RawCreditInterest {
   description: string;
 }
 
+/** Values a translated warning text needs. */
+export type WarningParams = Record<string, string | number>;
+
 /** Warning collected during parsing (non-fatal) */
 export interface ParseWarning {
   line: number;
@@ -278,6 +430,9 @@ export interface ParseWarning {
   kind?: 'sell-to-cover' | undefined;
   /** Vest details of a `sell-to-cover` warning. */
   sellToCover?: SellToCoverDetail | undefined;
+  /** Stable code for translating the warning on display. */
+  code?: string | undefined;
+  params?: WarningParams | undefined;
 }
 
 /** A vest where the broker sold or withheld shares for taxes. */
@@ -315,7 +470,11 @@ export interface ImportWarning {
   section: string;
   kind: SkippedRowKind;
   rowCount: number;
+  /** English text; the only one older imports stored. */
   message: string;
+  /** Stable code for translating the warning on display. */
+  code?: string | undefined;
+  params?: WarningParams | undefined;
 }
 
 /** Result of parsing a single broker CSV file */
@@ -378,6 +537,10 @@ export interface TradeResult {
   short?: boolean | undefined;
   /** Opening sale date of a closed short position; set with `short`. */
   openedAt?: Date | undefined;
+  /** See {@link EnrichedTrade.taxDate}. */
+  taxDate?: Date | undefined;
+  /** `taxDate` is an estimated settlement date. */
+  taxDateEstimated?: boolean | undefined;
 }
 
 /** Warning on a dividend result */
@@ -614,6 +777,9 @@ export interface TaxSummary {
    * result is not calculated, so the form is a draft.
    */
   mergedShortCount: number;
+  /** Options this result was calculated with. */
+  options?: CalculationOptions | undefined;
+  notices?: CalculationNotice[] | undefined;
 }
 
 /**
@@ -708,6 +874,13 @@ export interface EnrichedTrade extends Trade {
   /** NBP rate for `foreignTax` (art. 11a ust. 3); set only when it is > 0. */
   foreignTaxExchangeRate?: number | undefined;
   rateUnavailable: boolean;
+  /**
+   * Date that decides rate and tax year. Absent = `datetime` (trade-date basis,
+   * RSU / ESPP vests).
+   */
+  taxDate?: Date | undefined;
+  /** `taxDate` is an estimated settlement date. */
+  taxDateEstimated?: boolean | undefined;
 }
 
 /** Dividend with pre-resolved exchange rate */
@@ -726,6 +899,18 @@ export interface EnrichedWithholdingTax extends RawWithholdingTax {
 export interface EnrichedCorporateAction extends CorporateAction {
   cashExchangeRate: number;
   cashRateUnavailable: boolean;
+}
+
+/** Transaction fee with pre-resolved exchange rate */
+export interface EnrichedTransactionFee extends TransactionFee {
+  exchangeRate: number;
+  rateUnavailable: boolean;
+}
+
+/** Other cost with pre-resolved exchange rate */
+export interface EnrichedOtherCost extends OtherCost {
+  exchangeRate: number;
+  rateUnavailable: boolean;
 }
 
 /** Credit interest with pre-resolved exchange rate */

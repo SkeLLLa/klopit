@@ -111,6 +111,7 @@ User input must survive every IndexedDB upgrade (`src/lib/db.ts`):
 - Every version bump must also add a step to `BACKUP_MIGRATIONS` in `src/lib/services/backup.ts` (keyed by the new version; an identity function when row shapes are unchanged), so older backups from v16 onwards stay importable. `test/backup.test.ts` fails when an entry is missing.
 - v17 changes no schema; it only marks calculated sessions stale for plan-13 (dividend matching, foreign tax on gains).
 - v16 bundles all plan-10 changes (rounding, gross proceeds, incentive regime, ADR/PIL country, accounts, transfers). It also sets `perAccountFifoNoticePending` on existing sessions that mix several brokers or accounts, for a one-time dismissible notice; new sessions never get it.
+- DB v18 adds the input table `otherCosts` and the calculation options per session (`tradeDateBasis`, `dividendCreditCap`, `shortBorrowFees`). Existing sessions get the options that match their earlier results, `rulesNoticePending` and, when calculated, the stale mark; new sessions start with the settlement date and deducted borrow fees. The session rewrite is one function, `sessionV18Changes` in `src/lib/db-migrations.ts`, used by both the upgrade and `BACKUP_MIGRATIONS[18]`. A new input table also needs an entry in `TABLE_SINCE` in `src/lib/services/backup.ts`, so older backups without it stay importable.
 
 ## Commit & PR Guidelines
 

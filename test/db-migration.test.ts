@@ -5,6 +5,7 @@ import {
   buildSessionSymbolIsinMap,
   migrateCarryInPositionV14,
   renameInteractiveBrokersToIbkr,
+  sessionV18Changes,
   stripLegacyPriorYearLoss,
   type LegacyCarryInRow,
   type LegacySessionRecord,
@@ -182,5 +183,46 @@ void describe('v14 migration: migrateCarryInPositionV14', () => {
     const row: LegacyCarryInRow = { sessionId: 's1', symbol: 'OLD' };
     migrateCarryInPositionV14(row, isinMap);
     assert.equal(row.isin, undefined);
+  });
+});
+
+void describe('v18 migration: sessionV18Changes', () => {
+  const now = new Date(2026, 11, 29);
+  const kept = {
+    dividendCreditCap: 'treaty',
+    shortBorrowFees: 'exclude',
+    rulesNoticePending: true,
+  };
+
+  void it('maps the old settlement switch to the basis that gives the same result', () => {
+    for (const [useSettlementDateForTradeRates, tradeDateBasis] of [
+      [true, 'settlement-rate-only'],
+      [false, 'trade'],
+      [undefined, 'trade'],
+      ['true', 'trade'],
+    ] as const) {
+      const session = { status: 'draft', useSettlementDateForTradeRates };
+      assert.deepEqual(sessionV18Changes({ session, now }), {
+        ...kept,
+        tradeDateBasis,
+      });
+      assert.deepEqual(
+        session,
+        { status: 'draft', useSettlementDateForTradeRates },
+        'input is not modified',
+      );
+    }
+  });
+
+  void it('marks only calculated sessions stale', () => {
+    assert.deepEqual(
+      sessionV18Changes({ session: { status: 'calculated' }, now }),
+      { ...kept, tradeDateBasis: 'trade', dataUpdatedAt: now },
+    );
+    assert.equal(
+      'dataUpdatedAt' in
+        sessionV18Changes({ session: { status: 'draft' }, now }),
+      false,
+    );
   });
 });

@@ -1,8 +1,43 @@
 import { typeid } from 'typeid-js';
 
-import type { ImportWarning } from '../../core/types.js';
+import type { CalculationOptions, ImportWarning } from '../../core/types.js';
 import { db, type ImportedFileRecord, type SessionRecord } from '../db.js';
 import { mergeImportWarnings } from './import-warnings.js';
+
+/**
+ * The inputs kept changing while a calculation ran, or the session was deleted,
+ * so its result was not stored. Callers show their own translated text.
+ */
+export class InputsChangedError extends Error {
+  constructor() {
+    super('The session data changed during the calculation.');
+    this.name = 'InputsChangedError';
+  }
+}
+
+/**
+ * The options to calculate a session with. Nothing else reads the raw session
+ * fields to calculate; the fallbacks are the behaviour before v18.
+ */
+export function resolveCalculationOptions(args: {
+  session: Pick<
+    SessionRecord,
+    | 'tradeDateBasis'
+    | 'dividendCreditCap'
+    | 'shortBorrowFees'
+    | 'reduceAdrFeesFromDividends'
+    | 'boundarySales'
+  >;
+}): CalculationOptions {
+  const { session } = args;
+  return {
+    tradeDateBasis: session.tradeDateBasis ?? 'trade',
+    dividendCreditCap: session.dividendCreditCap ?? 'treaty',
+    shortBorrowFees: session.shortBorrowFees ?? 'exclude',
+    reduceAdrFeesFromDividends: session.reduceAdrFeesFromDividends ?? false,
+    boundarySales: session.boundarySales,
+  };
+}
 
 /** Create a new tax calculation session */
 export async function createSession(args: {
@@ -18,6 +53,9 @@ export async function createSession(args: {
     showDividendsInPitZg: false,
     reduceAdrFeesFromDividends: false,
     useSettlementDateForTradeRates: false,
+    tradeDateBasis: 'settlement',
+    dividendCreditCap: 'treaty',
+    shortBorrowFees: 'deduct',
   };
   await db.sessions.add(session);
   return session;
@@ -52,6 +90,12 @@ export async function updateSession(args: {
       | 'showDividendsInPitZg'
       | 'reduceAdrFeesFromDividends'
       | 'useSettlementDateForTradeRates'
+      | 'tradeDateBasis'
+      | 'dividendCreditCap'
+      | 'shortBorrowFees'
+      | 'boundarySales'
+      | 'refundCreditClaimedPln'
+      | 'rulesNoticePending'
       | 'schwabFmvNoticeDismissed'
       | 'perAccountFifoNoticePending'
     >
@@ -106,6 +150,8 @@ export async function deleteSession(args: { id: string }): Promise<void> {
       db.creditInterests,
       db.corporateActions,
       db.priorLosses,
+      db.symbolCountryOverrides,
+      db.otherCosts,
       db.tradeResults,
       db.dividendResults,
       db.creditInterestResults,
@@ -122,6 +168,8 @@ export async function deleteSession(args: { id: string }): Promise<void> {
         db.creditInterests.where('sessionId').equals(args.id).delete(),
         db.corporateActions.where('sessionId').equals(args.id).delete(),
         db.priorLosses.where('sessionId').equals(args.id).delete(),
+        db.symbolCountryOverrides.where('sessionId').equals(args.id).delete(),
+        db.otherCosts.where('sessionId').equals(args.id).delete(),
         db.tradeResults.where('sessionId').equals(args.id).delete(),
         db.dividendResults.where('sessionId').equals(args.id).delete(),
         db.creditInterestResults.where('sessionId').equals(args.id).delete(),
