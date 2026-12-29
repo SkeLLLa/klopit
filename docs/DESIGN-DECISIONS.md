@@ -527,7 +527,7 @@ Art. 11a updof requires the NBP average rate from the **last business day before
 2. **Safe direction**: a sell with rate 0 has 0 PLN proceeds, which understates tax. Blocking export makes sure such results are not filed.
 3. **Self-healing**: recalculating after publication picks up the correct rate without clearing the cache.
 4. **Table B is an info notice, not an option**: art. 11a names no table, and the last announced table is the only reading we found that gives a rate. It is our reading, without a ruling behind it, so `nbp-table-b` says so. An option needs a second supported value and a draft notice needs a missing fact; here there is neither.
-5. **RUB has a fixed date**: NBP moved it from table A to table B on 9 March 2022. Without `TABLE_B_SINCE` in `src/lib/services/rates.ts` the walk would find the last table A rate for two more weeks, up to 23% below the one announced last.
+5. **RUB is refused, not dropped**: the maintainer decided that kloPIT does not convert Russian roubles. The rows stay visible without a rate and `currency-unsupported` keeps the form a draft, because leaving them out silently would understate the tax. `UNSUPPORTED_CURRENCIES` in `src/core/nbp.ts` is the only list; it is checked before the cache.
 
 ---
 

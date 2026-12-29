@@ -233,7 +233,7 @@ The estimate assumes a market trade. For a buy or sale entered by hand that was 
 
 #### Currencies outside table A
 
-Table A holds the main currencies and appears every business day. Others, such as TWD, AED, SAR, KZT and since March 2022 RUB, are only in table B, which appears once a week. For them kloPIT uses **the last table B announced before the event date**; a table of the same day never counts.
+Table A holds the main currencies and appears every business day. Others, such as TWD, AED, SAR and KZT, are only in table B, which appears once a week. For them kloPIT uses **the last table B announced before the event date**; a table of the same day never counts.
 
 Example: a TWD dividend paid on Thursday 20 March 2025 is converted at 0.1164 from table 011/B/NBP/2025 of 19 March. Paid on Wednesday 19 March, it is converted at 0.1168 from table 010/B/NBP/2025 of 12 March.
 
@@ -249,9 +249,13 @@ Example: a TWD dividend paid on Thursday 20 March 2025 is converted at 0.1164 fr
 | Announced on the day of calculation                              | § 8 pkt 3                                                          | § 9 ust. 1 pkt 1                                                    |
 | Announcement impossible: the last announced rates apply          | § 8 pkt 5                                                          | § 9 ust. 2                                                          |
 
-**Which table is asked:** table A first. Table B is asked only when table A had no rate for the currency in the 14 days before the event, so no list of currencies is needed. An error or timeout on table A never leads to table B. RUB is the one exception: NBP moved it from table A (last rate 0.0330 on 8 March 2022) to table B (first rate 0.0333 on 9 March 2022), so later events never use the outdated table A rate.
+**Which table is asked:** table A first. Table B is asked only when table A had no rate for the currency in the 14 days before the event, so no list of currencies is needed. An error or timeout on table A never leads to table B.
 
-Sessions with RUB change on the next calculation: events from 10 to 22 March 2022 were converted at the old table A rate, and later ones had no rate.
+#### Russian roubles are refused
+
+kloPIT does not convert RUB for any date, although NBP announces a rate. No RUB rate is fetched, and one cached by an earlier version is ignored. This is a decision of the project, not a tax rule: the income stays taxable in Poland.
+
+A RUB row stays visible and counts as PLN 0. The notice `currency-unsupported` keeps the form a draft until the rows are deleted, also for a RUB buy that is still held. Sessions calculated by earlier versions change on the next calculation.
 
 #### Fetching, caching and missing rates
 
@@ -967,6 +971,7 @@ Choices that belong to one row are made on that row: merger treatment, loss meth
 | `carry-in-date-conflict`   | A sale uses lots that replaced a dated carry-in with another date                                                                                 | Editing the carry-in                                                       |
 | `country-conflict`         | Rows of one symbol carry ISINs of different countries, and foreign tax or a dividend depends on it                                                | Country mapping                                                            |
 | `credit-country-unknown`   | Foreign tax is credited for an unknown country with the `treaty` cap                                                                              | Country mapping                                                            |
+| `currency-unsupported`     | An amount in Russian roubles is part of the result                                                                                                | Deleting the rows and calculating that income outside kloPIT               |
 | `polish-dividend`          | A dividend from Poland with less than 19% tax withheld                                                                                            | Correcting the withholding rows; otherwise fill in poz. 46 yourself        |
 | `sale-tax-suspected`       | Withholding that is probably tax on a sale                                                                                                        | Setting its purpose                                                        |
 
@@ -1001,6 +1006,7 @@ These items are **not** in the result. The import reports the rows it recognizes
 - **Currency gains.** Trades are converted at NBP rates, and no separate result is calculated for exchanging cash. Regular currency trading is income from other sources, outside PIT-38 ([KIS 721570](https://eureka.mf.gov.pl/informacje/podglad/721570)).
 - **OKI accounts.** From 1 January 2027 their income is outside PIT and their losses are not PIT losses (Dz.U. 2026 poz. 1098). Do not enter their trades or dividends.
 - **Securities cancelled in a bank resolution** (BFG decision). Since 2026 their cost is deductible without a sale (art. 22 ust. 1v, Dz.U. 2025 poz. 1838). There is no entry for it.
+- **Amounts in Russian roubles** (RUB), see [Exchange Rates](#russian-roubles-are-refused).
 - **Crypto-assets** (sections E and F).
 
 From 1 January 2027 the rules for income from money on accounts and for redemption or a reduction of nominal value also change (Dz.U. 2026 poz. 1585). They are not implemented.

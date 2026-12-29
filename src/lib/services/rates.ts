@@ -1,9 +1,11 @@
 import {
   fetchRates,
+  isUnsupportedCurrency,
   NbpRateNotYetPublishedError,
   type NbpRate,
   type NbpRateMap,
   type NbpTable,
+  UnsupportedCurrencyError,
 } from '../../core/nbp.js';
 import { resolveSettlementDate } from '../../core/tax/settlement.js';
 import { db, type NbpRateRecord } from '../db.js';
@@ -20,12 +22,6 @@ const PREFETCH_WINDOW_DAYS = PREFETCH_DAYS_BEFORE + PREFETCH_DAYS_AFTER + 1;
  * because Wednesday 26 December and the two days before it are holidays.
  */
 const MAX_WALK_BACK_DAYS = 14;
-/**
- * First table B day of a currency that NBP moved from table A to table B. From
- * that day on its last table A rate is outdated and must not be used. RUB: last
- * in table A on 2022-03-08 (0.0330), first in table B on 2022-03-09 (0.0333).
- */
-const TABLE_B_SINCE = new Map([['RUB', '2022-03-09']]);
 const TRADE_SETTLEMENT_BUSINESS_DAYS = 2;
 
 // ---------------------------------------------------------------------------
@@ -93,10 +89,11 @@ export function todayInWarsaw(now: Date = new Date()): string {
   }).format(now);
 }
 
-/** Whether `TABLE_B_SINCE` says that a currency was in table B on a day. */
-function isInTableBOn(args: { currency: string; date: string }): boolean {
-  const since = TABLE_B_SINCE.get(args.currency);
-  return since !== undefined && args.date >= since;
+/** Checked before the cache, which may hold rates from earlier versions. */
+function assertSupported(currency: string): void {
+  if (isUnsupportedCurrency(currency)) {
+    throw new UnsupportedCurrencyError({ currency });
+  }
 }
 
 /**
@@ -223,6 +220,7 @@ export async function getCachedRates(args: {
   endDate: string;
 }): Promise<NbpRateMap> {
   const upperCurrency = args.currency.toUpperCase();
+  assertSupported(upperCurrency);
 
   if (upperCurrency === 'PLN') {
     const result: NbpRateMap = new Map();
@@ -403,12 +401,13 @@ async function walkBack(args: {
  * Art. 11a ust. 1-3 updof: the average NBP rate from the last business day
  * BEFORE the reference date. The act names no table, so a currency outside
  * table A uses the last table B announced before that date. Table B is asked
- * only when table A held no rate for `MAX_WALK_BACK_DAYS`, or from the day in
- * `TABLE_B_SINCE`; an error on table A is thrown and never falls through.
+ * only when table A held no rate for `MAX_WALK_BACK_DAYS`; an error on table A
+ * is thrown and never falls through.
  *
  * Throws `NbpRateNotYetPublishedError` when the required business day is today
  * (before publication) or in the future, instead of walking back to an older,
- * legally wrong rate.
+ * legally wrong rate, and `UnsupportedCurrencyError` for a currency that kloPIT
+ * does not convert.
  */
 export async function getFixingRate(args: {
   currency: string;
@@ -416,6 +415,7 @@ export async function getFixingRate(args: {
   settlementBusinessDays?: number | undefined;
 }): Promise<NbpRate> {
   const upperCurrency = args.currency.toUpperCase();
+  assertSupported(upperCurrency);
 
   if (upperCurrency === 'PLN') {
     return { date: args.date, rate: 1, currency: 'PLN', table: '' };
@@ -427,11 +427,7 @@ export async function getFixingRate(args: {
       : addBusinessDays(parseDate(args.date), args.settlementBusinessDays);
   const referenceDateStr = toDateString(referenceDate);
 
-  const onlyTableB = isInTableBOn({
-    currency: upperCurrency,
-    date: toDateString(addDays(referenceDate, -1)),
-  });
-  const tables: NbpTable[] = onlyTableB ? ['B'] : ['A', 'B'];
+  const tables: NbpTable[] = ['A', 'B'];
   for (const table of tables) {
     // oxlint-disable-next-line eslint/no-await-in-loop -- table B is asked only after table A came back empty
     const rate = await walkBack({
@@ -477,7 +473,7 @@ async function prefetchRates(args: {
   startDate: string;
   endDate: string;
 }): Promise<void> {
-  const { currency, startDate } = args;
+  const { startDate } = args;
   const tableA = await getCachedRates(args);
 
   const today = todayInWarsaw();
@@ -491,7 +487,7 @@ async function prefetchRates(args: {
     startDate <= lastDays[0] &&
     lastDays.every((date) => tableA.get(date) === undefined);
 
-  if (notInTableA || isInTableBOn({ currency, date: endDate })) {
+  if (notInTableA) {
     await getCachedRates({ ...args, table: 'B' });
   }
 }
@@ -536,7 +532,7 @@ async function prefetchCarryInRates(args: {
     .toArray();
   const windows = new Map<string, { currency: string; date: Date }>();
   for (const pos of positions) {
-    if (!needsCarryInFx(pos)) continue;
+    if (!needsCarryInFx(pos) || isUnsupportedCurrency(pos.currency)) continue;
     const date = carryInFxDate(pos);
     const currency = pos.currency.toUpperCase();
     windows.set(`${currency}:${toDateString(date)}`, { currency, date });
@@ -620,6 +616,10 @@ export async function fetchRatesForSession(args: {
       const cur = ca.cashCurrency.toUpperCase();
       if (cur !== 'PLN') currencies.add(cur);
     }
+  }
+
+  for (const currency of currencies) {
+    if (isUnsupportedCurrency(currency)) currencies.delete(currency);
   }
 
   if (currencies.size === 0) {

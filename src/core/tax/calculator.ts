@@ -108,6 +108,8 @@ export interface CalculateTaxesArgs {
   skippedRowCount?: number | undefined;
   /** Currencies converted at weekly NBP table B rates (art. 11a updof). */
   tableBCurrencies?: ReadonlySet<string> | undefined;
+  /** Currencies in the session that kloPIT refuses to convert. */
+  unsupportedCurrencies?: ReadonlySet<string> | undefined;
 }
 
 export interface TaxCalculationResult {
@@ -278,6 +280,15 @@ export function calculateTaxes(args: CalculateTaxesArgs): TaxCalculationResult {
     options,
     notices,
   };
+  // Rows left out of the result, e.g. costs of another year, do not count.
+  if (args.unsupportedCurrencies?.size && summary.missingRateCount > 0) {
+    onNotice({
+      code: 'currency-unsupported',
+      severity: 'draft',
+      count: args.unsupportedCurrencies.size,
+      symbols: [...args.unsupportedCurrencies].toSorted(),
+    });
+  }
 
   const pit38 = buildPit38({
     trades: tradeResults,

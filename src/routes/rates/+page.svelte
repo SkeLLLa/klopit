@@ -1,6 +1,8 @@
 <script lang="ts">
   import { Calendar } from '@lucide/svelte';
 
+  import { isUnsupportedCurrency } from '../../core/nbp.js';
+
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
@@ -48,11 +50,16 @@
 
   async function handleFetch() {
     if (!fetchCurrency.trim() || !parsedDate) return;
+    const currency = fetchCurrency.trim().toUpperCase();
+    if (isUnsupportedCurrency(currency)) {
+      fetchError = m.rates_unsupported({ currency });
+      return;
+    }
     fetching = true;
     fetchError = '';
     try {
       await fetchRatesForDay({
-        currency: fetchCurrency.trim(),
+        currency,
         date: toDateInput(parsedDate),
       });
     } catch (e) {
@@ -65,7 +72,13 @@
   // --- Rates table ---
   const ratesQuery = useLiveQuery(() => db.nbpRates.orderBy('date').toArray());
 
-  const pivoted = $derived(pivotRates(ratesQuery.current ?? []));
+  const pivoted = $derived(
+    pivotRates(
+      (ratesQuery.current ?? []).filter(
+        (rate) => !isUnsupportedCurrency(rate.currency),
+      ),
+    ),
+  );
 
   /** Four decimals would leave almost nothing of a rate such as 0.0002345. */
   function formatRate(rate: number): string {

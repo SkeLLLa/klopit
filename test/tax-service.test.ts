@@ -644,6 +644,49 @@ void describe('tax service: NBP table B currencies (art. 11a updof)', () => {
   });
 });
 
+void describe('tax service: Russian roubles', () => {
+  afterEach(resetAll);
+
+  void it('keeps the row at PLN 0 and the form a draft', async () => {
+    useBothTables();
+    const id = await calculateDividend('RUB');
+    const [row] = await db.dividendResults
+      .where('sessionId')
+      .equals(id)
+      .toArray();
+    assert.equal(row.amountPln, 0);
+    assert.equal((await db.taxSummaries.get(id))?.missingRateCount, 1);
+    assert.deepEqual(await findNotice(id, 'currency-unsupported'), {
+      code: 'currency-unsupported',
+      severity: 'draft',
+      count: 1,
+      symbols: ['RUB'],
+    });
+  });
+
+  void it('raises no notice for a supported currency', async () => {
+    useBothTables();
+    const id = await calculateDividend('USD');
+    assert.equal(await findNotice(id, 'currency-unsupported'), undefined);
+  });
+
+  void it('blocks the form for a buy that is still held', async () => {
+    useBothTables();
+    const { id } = await createSession({ year: 2025 });
+    await db.trades.add({
+      ...saleOf({ sessionId: id, datetime: new Date(2025, 2, 20) }),
+      type: 'buy',
+      currency: 'RUB',
+      commissionCurrency: 'RUB',
+    });
+    await calculateSessionTaxes({ sessionId: id });
+    assert.equal((await db.taxSummaries.get(id))?.missingRateCount, 1);
+    assert.deepEqual((await findNotice(id, 'currency-unsupported'))?.symbols, [
+      'RUB',
+    ]);
+  });
+});
+
 void describe('tax service: inputs that change during a calculation', () => {
   const TODAY = '2026-10-14';
 
