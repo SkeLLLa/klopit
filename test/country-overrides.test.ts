@@ -6,8 +6,10 @@ import { afterEach, describe, it, mock } from 'node:test';
 import { render } from 'svelte/server';
 
 import type { GleifIssuer } from '../src/core/gleif.js';
+import { ibkrDefinition } from '../src/core/parsers/ibkr/index.js';
+import type { PaymentKind } from '../src/core/types.js';
 import type { SymbolCountryOverrideRecord } from '../src/lib/db.js';
-import { enableSvelteImports } from './helpers/svelte-ssr.js';
+import { enableSvelteImports, renderWithData } from './helpers/svelte-ssr.js';
 
 (globalThis as unknown as { $state: <T>(value: T) => T }).$state = (value) =>
   value;
@@ -21,6 +23,7 @@ const [
   { calculateSessionTaxes },
   { default: IssuerResult },
   { default: IssuerLookup },
+  { default: CountryMappingTable },
 ] = await Promise.all([
   import('../src/lib/db.js'),
   import('../src/lib/services/country-overrides.js'),
@@ -29,6 +32,7 @@ const [
   import('../src/lib/services/tax.js'),
   import('../src/routes/data/IssuerResult.svelte'),
   import('../src/routes/data/IssuerLookup.svelte'),
+  import('../src/routes/data/CountryMappingTable.svelte'),
 ]);
 
 const TSM = 'US8740391003';
@@ -41,6 +45,7 @@ const lookupsOf = (changes: Partial<LookupArgs>) =>
     findIssuerLookups({
       trades: [{ symbol: 'TSM', isin: TSM }],
       dividends: [{ symbol: 'TSM', isin: TSM }],
+      withholdingTaxes: [],
       overrides: [],
       ...changes,
     }),
@@ -62,6 +67,41 @@ const adrRow = (adrCountry: string) => ({
   isin: TSM,
   adrCountry,
 });
+
+/** An IBKR statement with a TSM dividend and one withholding row per suffix. */
+function tsmStatement(suffixes: string[]) {
+  const parser = ibkrDefinition.createParser();
+  const payment = 'TSM(US8740391003) Cash Dividend USD 0.5 per Share';
+  for (const line of [
+    'Statement,Data,Period,"January 1, 2024 - December 31, 2024"',
+    'Financial Instrument Information,Header,Asset Category,Symbol,Description,Conid,Security ID,Listing Exch,Multiplier,Type,Code',
+    'Financial Instrument Information,Data,Stocks,TSM,TSMC ADR,1,US8740391003,NYSE,1,ADR,',
+    'Dividends,Header,Currency,Date,Description,Amount',
+    `Dividends,Data,USD,2024-06-15,${payment} (Ordinary Dividend),5`,
+    'Withholding Tax,Header,Currency,Date,Description,Amount,Code',
+    ...suffixes.map(
+      (suffix) => `Withholding Tax,Data,USD,2024-06-15,${payment}${suffix},-1,`,
+    ),
+  ]) {
+    parser.feed({ line });
+  }
+  return parser.finish();
+}
+
+const tax = (taxCountry?: string, kind?: PaymentKind) => ({
+  symbol: 'TSM',
+  taxCountry,
+  kind,
+});
+
+const lookupsAfter = (suffixes: string[]) => {
+  const { trades, dividends, withholdingTaxes, warnings } =
+    tsmStatement(suffixes);
+  return {
+    lookups: lookupsOf({ trades, dividends, withholdingTaxes }),
+    warnings: warnings.map(({ code }) => code),
+  };
+};
 
 const assess = (issuer: GleifIssuer) =>
   assessIssuer({ issuer, currentCountry: 'US' });
@@ -130,6 +170,38 @@ void describe('findIssuerLookups', () => {
       lookupsOf({ dividends: [adrRow('TW'), adrRow('JP')] }),
       {},
     );
+  });
+
+  void it('leaves out a symbol whose withholding rows name several countries', () => {
+    const conflict = [tax('TW'), tax(), tax('US', 'dividend')];
+    assert.deepEqual(lookupsOf({ withholdingTaxes: conflict }), {});
+    assert.deepEqual(
+      lookupsOf({ withholdingTaxes: conflict.toReversed() }),
+      {},
+    );
+
+    // One country, a payment in lieu, another symbol: no conflict.
+    const lieu = tax('US', 'payment-in-lieu');
+    const other = { symbol: 'AAPL', taxCountry: 'US' };
+    for (const withholdingTaxes of [
+      [tax('TW'), tax('TW'), tax()],
+      [tax('TW'), lieu],
+      [tax('TW'), other],
+    ]) {
+      assert.deepEqual(lookupsOf({ withholdingTaxes }), { TSM });
+    }
+  });
+
+  void it('leaves out a symbol when one IBKR statement names two countries', () => {
+    assert.deepEqual(lookupsAfter([' - TW Tax', ' - US Tax']), {
+      lookups: {},
+      warnings: ['adr-country-conflict'],
+    });
+    // Without a suffix the statement says nothing about the country.
+    assert.deepEqual(lookupsAfter(['', '']), {
+      lookups: { TSM },
+      warnings: ['adr-country-assumed'],
+    });
   });
 
   void it('leaves out a symbol with several ISINs', () => {
@@ -294,11 +366,90 @@ void describe('acceptIssuerCountry', () => {
     assert.equal(await accept(await seedTsm(), AAPL), false);
   });
 
+  void it('refuses when the withholding rows name several countries', async () => {
+    const sessionId = await seedTsm();
+    const row = {
+      symbol: 'TSM',
+      isin: TSM,
+      currency: 'PLN',
+      date: new Date(2024, 5, 15),
+      amount: -1,
+    };
+    await db.withholdingTaxes.bulkAdd([
+      { ...row, sessionId, taxCountry: 'TW' },
+      { ...row, sessionId, taxCountry: 'US' },
+    ]);
+    assert.equal(await accept(sessionId), false);
+    assert.deepEqual(await overridesOf(sessionId), []);
+
+    // Rows of another symbol or session do not count.
+    const free = await seedTsm();
+    await db.withholdingTaxes.bulkAdd([
+      { ...row, sessionId: free, taxCountry: 'TW' },
+      { ...row, sessionId: free, taxCountry: 'US', symbol: 'AAPL' },
+    ]);
+    assert.equal(await accept(free), true);
+  });
+
   void it('does not look at other sessions', async () => {
     const other = await seedTsm();
     await accept(other);
     const sessionId = await seedTsm();
     assert.equal(await accept(sessionId), true);
+  });
+});
+
+const tableOf = (sessionId: string, unanswered?: number) =>
+  renderWithData(
+    CountryMappingTable,
+    { sessionId, sessionYear: 2024, dividendCreditCap: 'treaty' },
+    unanswered,
+  );
+const CHECK_BUTTON = /<button[^>]*aria-label="Check issuer of TSM at GLEIF"/;
+const INTRO = /Nothing is sent until you click\./;
+
+void describe('country mapping table', () => {
+  afterEach(async () => {
+    await Promise.all(db.tables.map((table) => table.clear()));
+  });
+
+  void it('says what a check sends wherever it offers one', async () => {
+    const { body } = await tableOf(await seedTsm());
+    assert.match(body, CHECK_BUTTON);
+    assert.match(body, INTRO);
+  });
+
+  void it('offers no check when the rows forbid it, even while they load', async () => {
+    const withOverride = await seedTsm();
+    await db.symbolCountryOverrides.add({
+      sessionId: withOverride,
+      symbol: 'TSM',
+      country: 'JP',
+      scope: 'gains',
+    });
+    const withConflict = await seedTsm();
+    await db.withholdingTaxes.bulkAdd(
+      ['TW', 'US'].map((taxCountry) => ({
+        sessionId: withConflict,
+        symbol: 'TSM',
+        currency: 'PLN',
+        date: new Date(2024, 5, 15),
+        amount: -1,
+        taxCountry,
+      })),
+    );
+    for (const sessionId of [withOverride, withConflict]) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- renders share the answers of the queries
+      const { body, queryCount } = await tableOf(sessionId);
+      assert.match(body, /TSM/);
+      assert.doesNotMatch(body, CHECK_BUTTON);
+      assert.doesNotMatch(body, INTRO);
+      for (let index = 0; index < queryCount; index++) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- as above
+        const partial = await tableOf(sessionId, index);
+        assert.doesNotMatch(partial.body, CHECK_BUTTON, `query ${index}`);
+      }
+    }
   });
 });
 
