@@ -7,7 +7,7 @@
 [![Latest release](https://img.shields.io/github/v/release/SkeLLLa/klopit)](https://github.com/SkeLLLa/klopit/releases/latest)
 [![License: AGPL-3.0](https://img.shields.io/github/license/SkeLLLa/klopit)](LICENSE)
 [![SvelteKit](https://img.shields.io/badge/svelte-5-orange)](https://svelte.dev)
-[![inlang status](https://badge.inlang.com/?url=github.com/SkeLLLa/klopit&project=%2Fproject.inlang)](https://fink.inlang.com/github.com/SkeLLLa/klopit?project=%2Fproject.inlang)
+[![translate on Fink](https://img.shields.io/badge/translate_on-Fink-blue)](https://fink.inlang.com/github.com/SkeLLLa/klopit?project=%2Fproject.inlang)
 
 **Polish PIT-38 tax calculator for brokerage income** — runs entirely in your browser, no server, no accounts, no data leaves your machine.
 
