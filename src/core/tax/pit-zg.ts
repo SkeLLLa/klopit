@@ -76,8 +76,8 @@ export function buildPitZg(args: BuildPitZgArgs): PitZgFields[] {
     }
   }
 
-  // PIT/ZG is required only where a foreign tax is actually credited
-  // (art. 30b ust. 5a/5b updof). Per-country limit (treaty credit articles):
+  // PIT/ZG is required only where a foreign tax is actually credited (art. 30b
+  // ust. 5a/5b updof), at least 0.01 after rounding. Per-country limit (treaty credit articles):
   // L_c = T * min(D_c / D, 1), where D_c is the net income of the sells that
   // carried foreign tax. Overall limit (ust. 5a): L = T * min(D_abroad / D, 1);
   // when it binds, per-country credits are scaled down proportionally.
@@ -95,17 +95,23 @@ export function buildPitZg(args: BuildPitZgArgs): PitZgFields[] {
   const overallLimit =
     income > 0 ? tax * Math.min(abroadIncome / income, 1) : 0;
 
+  const taxedByCountry = new Map<string, { proceeds: number; cost: number }>();
+  for (const trade of allSells) {
+    if (trade.foreignTaxPln <= 0) continue;
+    const taxed = taxedByCountry.get(trade.country) ?? { proceeds: 0, cost: 0 };
+    taxed.proceeds += trade.proceedsPln;
+    taxed.cost += trade.costPln;
+    taxedByCountry.set(trade.country, taxed);
+  }
+
   let totalCredit = 0;
   for (const entry of countries.values()) {
+    const taxed = taxedByCountry.get(entry.country);
     const taxedIncome = Math.max(
-      allSells
-        .filter((t) => t.country === entry.country && t.foreignTaxPln > 0)
-        .reduce((sum, t) => sum + (t.proceedsPln - t.costPln), 0),
+      (taxed?.proceeds ?? 0) - (taxed?.cost ?? 0),
       0,
     );
-    // No credit for Poland or an unknown country. The paid tax is the raw sum
-    // of the taxed sells: a net-loss country shows 0 in poz. 30 (display) but
-    // its taxed sells still count against the limit.
+    // No credit for Poland or an unknown country.
     const limit =
       income > 0 && entry.country !== 'PL' && entry.country !== 'XX'
         ? tax * Math.min(taxedIncome / income, 1)
@@ -119,9 +125,25 @@ export function buildPitZg(args: BuildPitZgArgs): PitZgFields[] {
   const cap = Math.min(overallLimit, tax);
   const scale = totalCredit > cap && totalCredit > 0 ? cap / totalCredit : 1;
   for (const entry of countries.values()) {
-    entry.creditableForeignTaxPln =
-      (entry.creditableForeignTaxPln ?? 0) * scale;
-    entry.required = entry.creditableForeignTaxPln > 0;
+    const credit = (entry.creditableForeignTaxPln ?? 0) * scale;
+    entry.required = roundToGrosz({ amount: credit }) > 0;
+    // A credit under half a grosz is dropped, so poz. 34 is never larger than
+    // what the required attachments support.
+    entry.creditableForeignTaxPln = entry.required ? credit : 0;
+
+    // Poz. 29 and 30 of a filed attachment come from the sells that carried
+    // foreign tax, the same set that supports the credit: PIT/ZG reports income
+    // "do których ma zastosowanie metoda odliczenia" (MF PIT-38 brochure, part
+    // L). Our reading: untaxed sells of that country stay out. Informational
+    // cards keep the net of all sells.
+    const taxed = taxedByCountry.get(entry.country);
+    if (entry.required && taxed) {
+      entry.proceedsPln = taxed.proceeds;
+      entry.costPln = taxed.cost;
+      entry.gainPln = taxed.proceeds - taxed.cost;
+      entry.lossPln = 0;
+      entry.tradeForeignTaxPln = paidByCountry.get(entry.country) ?? 0;
+    }
   }
 
   return [...countries.values()].toSorted((a, b) =>

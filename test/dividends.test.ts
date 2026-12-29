@@ -11,10 +11,13 @@ import {
 import {
   calculateDividends,
   dividendMatchKey,
+  type DividendSale,
   pairReversals,
 } from '../src/core/tax/dividends.js';
 import { buildSymbolCountryMaps } from '../src/core/tax/symbol-country.js';
 import type {
+  CalculationNotice,
+  DividendCreditCap,
   DividendResult,
   EnrichedRawDividend,
   EnrichedWithholdingTax,
@@ -1588,5 +1591,354 @@ void describe('manual withholding matching (plan 14)', () => {
         dividendMatchKey({ ...div, kind: 'payment-in-lieu' }),
       );
     }
+  });
+});
+
+// Amounts are in PLN: every rate is 1.
+const plnDiv = (
+  date: Date,
+  amount: number,
+  overrides: Partial<EnrichedRawDividend> = {},
+) => makeDiv({ date, amount, exchangeRate: 1, ...overrides });
+const plnTax = (
+  date: Date,
+  amount: number,
+  overrides: Partial<EnrichedWithholdingTax> = {},
+) => makeTax({ date, amount, exchangeRate: 1, ...overrides });
+
+function plnRun(args: {
+  divs: EnrichedRawDividend[];
+  taxes?: EnrichedWithholdingTax[];
+  sells?: DividendSale[];
+  cap?: DividendCreditCap;
+  period?: TaxPeriod;
+  country?: string;
+}) {
+  const notices: CalculationNotice[] = [];
+  const rows = calculateDividends({
+    dividends: args.divs,
+    withholdingTaxes: args.taxes ?? [],
+    taxPeriod: args.period ?? taxPeriod2024,
+    symbolCountryMap: new Map([['AAPL', args.country ?? 'US']]),
+    sells: args.sells,
+    dividendCreditCap: args.cap,
+    onNotice: (notice) => notices.push(notice),
+  });
+  return {
+    rows,
+    notices,
+    credit: sumDeductibleWithholding({ rows }),
+    codes: notices.map((notice) => notice.code),
+  };
+}
+
+void describe('calculateDividends — credit cap, sale tax and notices', () => {
+  void describe('dividendCreditCap (art. 30a ust. 9)', () => {
+    const divs = [plnDiv(d(2024, 3, 1), 1000)];
+    const taxes = [plnTax(d(2024, 3, 1), -300)];
+
+    void it('US 1,000 with 300 withheld: treaty 150, domestic19 190', () => {
+      for (const cap of [undefined, 'treaty'] as const) {
+        const r = plnRun({ divs, taxes, ...(cap ? { cap } : {}) });
+        assert.equal(r.credit, 150);
+        assert.equal(r.rows[0].creditCapRate, 0.15);
+        assert.equal(r.rows[0].taxToPayPln, 40);
+      }
+      const r = plnRun({ divs, taxes, cap: 'domestic19' });
+      assert.equal(r.credit, 190);
+      assert.equal(r.rows[0].creditCapRate, 0.19);
+      assert.equal(r.rows[0].taxToPayPln, 0);
+    });
+
+    void it('warns about tax above the treaty rate in both modes', () => {
+      for (const cap of ['treaty', 'domestic19'] as const) {
+        assert.deepEqual(plnRun({ divs, taxes, cap }).rows[0].warnings, [
+          { kind: 'wht-lapse' },
+        ]);
+      }
+    });
+
+    void it('keeps the treaty cap for a payment in lieu in both modes', () => {
+      const kind = 'payment-in-lieu' as const;
+      for (const cap of ['treaty', 'domestic19'] as const) {
+        const r = plnRun({
+          divs: [plnDiv(d(2024, 3, 1), 1000, { kind })],
+          taxes: [plnTax(d(2024, 3, 1), -300, { kind, taxCountry: 'US' })],
+          cap,
+        });
+        assert.equal(r.credit, 150);
+      }
+    });
+
+    void it('uses the chosen cap for the refund add-back (art. 45 ust. 3a)', () => {
+      const refund = [plnTax(d(2024, 12, 2), -300), plnTax(d(2025, 2, 3), 150)];
+      const addBack = (cap: DividendCreditCap) =>
+        sumDividendAddBack({
+          rows: plnRun({
+            divs: [plnDiv(d(2024, 12, 2), 1000)],
+            taxes: refund,
+            cap,
+            period: taxPeriod2025,
+          }).rows,
+        });
+      assert.equal(addBack('treaty'), 0);
+      assert.equal(addBack('domestic19'), 40);
+    });
+  });
+
+  void describe('tax on a sale', () => {
+    const divs = [plnDiv(d(2024, 1, 2), 100)];
+    const sale = { symbol: 'AAPL', date: d(2024, 2, 2) };
+
+    void it('does not credit tax posted on the sale day against a dividend', () => {
+      const r = plnRun({
+        divs,
+        taxes: [plnTax(d(2024, 2, 2), -100)],
+        sells: [sale],
+      });
+      assert.equal(r.credit, 0);
+      assert.equal(r.rows.length, 2);
+      assert.deepEqual(r.rows[1].warnings, [
+        { kind: 'wht-unmatched', likelySaleTax: true },
+      ]);
+      assert.deepEqual(r.notices, [
+        {
+          code: 'sale-tax-suspected',
+          severity: 'draft',
+          count: 1,
+          symbols: ['AAPL'],
+          details: [
+            {
+              symbol: 'AAPL',
+              isin: undefined,
+              date: d(2024, 2, 2),
+              amount: -100,
+              currency: 'USD',
+            },
+          ],
+        },
+      ]);
+    });
+
+    void it('attaches the tax when a dividend is nearer or there is no sale', () => {
+      const taxes = [plnTax(d(2024, 2, 2), -100)];
+      const settled = {
+        ...sale,
+        date: d(2024, 1, 31),
+        settlementDate: d(2024, 2, 2),
+      };
+      for (const sells of [[], [settled]]) {
+        const r = plnRun({ divs: [plnDiv(d(2024, 2, 1), 100)], taxes, sells });
+        assert.equal(r.credit, 15);
+        assert.deepEqual(r.codes, []);
+      }
+    });
+
+    void it('screens from the sale day to its settlement date only', () => {
+      const sells = [{ ...sale, settlementDate: d(2024, 2, 6) }];
+      const credit = (day: number) =>
+        plnRun({ divs, taxes: [plnTax(d(2024, 2, day), -100)], sells }).credit;
+      assert.equal(credit(1), 15);
+      assert.equal(credit(2), 0);
+      assert.equal(credit(6), 0);
+      assert.equal(credit(7), 15);
+    });
+
+    void it('finds the sale by ISIN when the symbols differ', () => {
+      const isin = 'US0378331005';
+      const r = plnRun({
+        divs: [plnDiv(d(2024, 1, 2), 100, { isin })],
+        taxes: [plnTax(d(2024, 2, 2), -100, { isin })],
+        sells: [{ ...sale, symbol: 'AAPL.OLD', isin }],
+      });
+      assert.equal(r.credit, 0);
+    });
+
+    void it('purpose settles the question and clears the notice', () => {
+      const withPurpose = (['dividend', 'sale'] as const).map((purpose) =>
+        plnRun({
+          divs,
+          taxes: [plnTax(d(2024, 2, 2), -100, { purpose })],
+          sells: [sale],
+        }),
+      );
+      assert.deepEqual(
+        withPurpose.map((r) => [r.credit, r.codes]),
+        [
+          [15, []],
+          [0, []],
+        ],
+      );
+    });
+
+    void it('never credits sale tax, even on the day of a dividend', () => {
+      const r = plnRun({
+        divs,
+        taxes: [
+          plnTax(d(2024, 1, 2), -10, { purpose: 'dividend' }),
+          plnTax(d(2024, 1, 2), -100, { purpose: 'sale' }),
+        ],
+      });
+      assert.equal(r.credit, 10);
+      assert.equal(r.rows[1].withholdingTaxOriginal, 100);
+      assert.deepEqual(r.codes, []);
+    });
+
+    void it('never screens a refund', () => {
+      // Dividend tax 15, a sale, then a refund of 5 within its settlement.
+      const r = plnRun({
+        divs,
+        taxes: [plnTax(d(2024, 1, 2), -15), plnTax(d(2024, 2, 2), 5)],
+        sells: [sale],
+      });
+      assert.equal(r.credit, 10);
+      assert.deepEqual(r.codes, []);
+    });
+
+    void it('keeps a refund with the suspected sale tax it reverses', () => {
+      const r = plnRun({
+        divs,
+        taxes: [
+          plnTax(d(2024, 1, 2), -10),
+          plnTax(d(2024, 2, 2), -100),
+          plnTax(d(2024, 2, 20), 100),
+        ],
+        sells: [sale],
+      });
+      assert.equal(r.credit, 10);
+      assert.deepEqual(r.codes, []);
+    });
+
+    void it('raises no notice when the credit would not change', () => {
+      // 15 of 100 is already the treaty maximum.
+      const args = {
+        divs,
+        taxes: [plnTax(d(2024, 1, 2), -15), plnTax(d(2024, 2, 2), -100)],
+        sells: [sale],
+      };
+      assert.deepEqual(plnRun(args).codes, []);
+      assert.deepEqual(plnRun({ ...args, cap: 'domestic19' }).codes, [
+        'sale-tax-suspected',
+      ]);
+    });
+
+    void it('does not pair a dividend tax refund with sale tax', () => {
+      const r = plnRun({
+        divs,
+        taxes: [
+          plnTax(d(2024, 1, 2), -15, { purpose: 'dividend' }),
+          plnTax(d(2024, 2, 2), -15, { purpose: 'sale' }),
+          plnTax(d(2024, 2, 20), 15, { purpose: 'dividend' }),
+        ],
+      });
+      assert.equal(r.credit, 0);
+      assert.equal(r.rows[1].withholdingTaxOriginal, 15);
+    });
+
+    void it('dividendMatchKey keeps sale tax apart from the dividend', () => {
+      const [dividend] = divs;
+      const key = (purpose: 'dividend' | 'sale') =>
+        dividendMatchKey(plnTax(dividend.date, -1, { purpose }));
+      assert.equal(key('dividend'), dividendMatchKey(dividend));
+      assert.notEqual(key('sale'), dividendMatchKey(dividend));
+    });
+  });
+
+  void describe('notices', () => {
+    void it('reversal-ambiguous: equal payments in two tax years', () => {
+      const divs = [
+        plnDiv(d(2024, 12, 20), 100),
+        plnDiv(d(2025, 1, 2), 100),
+        plnDiv(d(2025, 1, 3), -100),
+      ];
+      for (const period of [taxPeriod2024, taxPeriod2025]) {
+        const r = plnRun({ divs, period });
+        assert.deepEqual(r.codes, ['reversal-ambiguous']);
+        assert.deepEqual(r.notices[0].details?.[0].date, d(2025, 1, 3));
+      }
+      // Neither payment belongs to 2026.
+      const later = plnRun({
+        divs,
+        period: {
+          year: 2026,
+          from: new Date(2026, 0, 1),
+          to: new Date(2026, 11, 31),
+        },
+      });
+      assert.deepEqual(later.codes, []);
+    });
+
+    void it('reversal-ambiguous: not within one year or on the payment day', () => {
+      const sameYear = plnRun({
+        divs: [
+          plnDiv(d(2024, 2, 1), 100),
+          plnDiv(d(2024, 3, 1), 100),
+          plnDiv(d(2024, 3, 5), -100),
+        ],
+      });
+      assert.deepEqual(sameYear.codes, []);
+      const sameDay = plnRun({
+        divs: [
+          plnDiv(d(2023, 12, 20), 100),
+          plnDiv(d(2024, 1, 20), 100),
+          plnDiv(d(2024, 1, 20), -100),
+        ],
+      });
+      assert.deepEqual(sameDay.codes, []);
+    });
+
+    void it('reversal-ambiguous: tax refund that fits two tax years', () => {
+      const r = plnRun({
+        divs: [plnDiv(d(2024, 12, 20), 100), plnDiv(d(2025, 1, 2), 100)],
+        taxes: [
+          plnTax(d(2024, 12, 20), -15),
+          plnTax(d(2025, 1, 2), -15),
+          plnTax(d(2025, 1, 10), 15),
+        ],
+        period: taxPeriod2025,
+      });
+      assert.deepEqual(r.codes, ['reversal-ambiguous']);
+    });
+
+    void it('reversal-ambiguous: a partial correction that matches no payment', () => {
+      const r = plnRun({
+        divs: [plnDiv(d(2024, 2, 1), 100), plnDiv(d(2024, 3, 5), -40)],
+      });
+      assert.equal(sumDividendIncome({ rows: r.rows }), 100);
+      assert.deepEqual(r.codes, ['reversal-ambiguous']);
+      assert.equal(r.notices[0].details?.[0].amount, -40);
+    });
+
+    void it('polish-dividend: only for a PL payment in the period', () => {
+      const divs = [plnDiv(d(2024, 2, 1), 100)];
+      assert.deepEqual(plnRun({ divs, country: 'PL' }).codes, [
+        'polish-dividend',
+      ]);
+      assert.deepEqual(
+        plnRun({ divs, country: 'PL', period: taxPeriod2025 }).codes,
+        [],
+      );
+    });
+
+    void it('credit-country-unknown: credited tax under the treaty cap', () => {
+      const divs = [plnDiv(d(2024, 2, 1), 100)];
+      const taxes = [plnTax(d(2024, 2, 1), -15)];
+      const args = { divs, taxes, country: 'XX' };
+      assert.deepEqual(plnRun(args).codes, ['credit-country-unknown']);
+      assert.deepEqual(plnRun({ ...args, taxes: [] }).codes, []);
+      const domestic = plnRun({ ...args, cap: 'domestic19' });
+      assert.deepEqual(domestic.codes, []);
+      assert.equal(domestic.credit, 15);
+    });
+
+    void it('merges the rows of one code into one notice', () => {
+      const r = plnRun({
+        divs: [plnDiv(d(2024, 2, 1), 100), plnDiv(d(2024, 5, 1), 100)],
+        country: 'PL',
+      });
+      assert.equal(r.notices.length, 1);
+      assert.equal(r.notices[0].count, 2);
+      assert.deepEqual(r.notices[0].symbols, ['AAPL']);
+    });
   });
 });
