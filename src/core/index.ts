@@ -1,5 +1,8 @@
 // Types
 export type {
+  CalculationNotice,
+  CalculationOptions,
+  NoticeCode,
   Trade,
   RawDividend,
   RawWithholdingTax,
@@ -19,6 +22,9 @@ export type {
   EnrichedRawDividend,
   EnrichedWithholdingTax,
   EnrichedCreditInterest,
+  EnrichedOtherCost,
+  EnrichedTransactionFee,
+  OtherCost,
 } from './types.js';
 export { TAX_RATE } from './types.js';
 
@@ -34,7 +40,10 @@ export type { ParseWarning } from './types.js';
 
 // Tax calculation
 export { calculateTaxes } from './tax/calculator.js';
-export type { TaxCalculationResult } from './tax/calculator.js';
+export type {
+  PreviousYearSession,
+  TaxCalculationResult,
+} from './tax/calculator.js';
 export { applyStockSplit, applyMerger } from './tax/corporate-actions.js';
 export type { FifoLot, MergerResult } from './tax/corporate-actions.js';
 export { buildPit38 } from './tax/pit38.js';

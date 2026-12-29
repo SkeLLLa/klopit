@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
-import { buildPit38 } from '../src/core/tax/pit38.js';
+import {
+  buildPit38,
+  computeSectionC,
+  creditLimitIncome,
+} from '../src/core/tax/pit38.js';
 import { roundToFullPln } from '../src/core/tax/rounding.js';
 import type {
   CreditInterestResult,
@@ -710,5 +714,34 @@ void describe('buildPit38', () => {
     assert.equal(gross[22], net[22] + 100);
     assert.equal(gross[23], net[23] + 100);
     assert.equal(gross[28], net[28]);
+  });
+});
+
+void describe('costs that belong to no single trade (poz. 23)', () => {
+  const trades = [
+    makeSellResult({ proceedsPln: 1500, costPln: 500, gainLossPln: 1000 }),
+  ];
+
+  void it('raise poz. 23 and 27 and lower poz. 28', () => {
+    const f = computeSectionC({ trades, otherCostsPln: 100.005 });
+    assert.deepEqual(
+      [f[22], f[23], f[26], f[27], f[28], f[29]],
+      [1500, 600.01, 1500, 600.01, 899.99, 0],
+    );
+  });
+
+  void it('leave the income of the credit limits as it is', () => {
+    assert.equal(creditLimitIncome({ trades }), 1000);
+  });
+
+  void it('reduce the income before prior-year losses in buildPit38', () => {
+    const f = buildPit38({
+      trades,
+      dividends: [],
+      summary: makeSummary(),
+      priorLosses: [{ year: 2023, totalLossPln: 5000, alreadyDeductedPln: 0 }],
+      otherCostsPln: 100,
+    });
+    assert.deepEqual([f[23], f[28], f[30], f[31]], [600, 900, 900, 0]);
   });
 });

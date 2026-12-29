@@ -4,6 +4,7 @@ import {
   type NbpRate,
   type NbpRateMap,
 } from '../../core/nbp.js';
+import { resolveSettlementDate } from '../../core/tax/settlement.js';
 import { db, type NbpRateRecord } from '../db.js';
 import { createLogger } from '../state/logger.svelte.js';
 import { carryInFxDate, needsCarryInFx } from './carry-in.js';
@@ -385,7 +386,8 @@ export async function getFixingRate(args: {
 
 /**
  * Get the NBP fixing rate using an estimated T+2 settlement date for securities
- * trades.
+ * trades. Used only by the `settlement-rate-only` basis, whose results must not
+ * change; the `settlement` basis uses `resolveSettlementDate`.
  */
 export async function getTradeSettlementFixingRate(args: {
   currency: string;
@@ -443,14 +445,29 @@ export async function fetchRatesForSession(args: {
 }): Promise<void> {
   await prefetchCarryInRates(args);
 
-  const [trades, dividends, creditInterests, corporateActions, withholdings] =
-    await Promise.all([
-      db.trades.where('sessionId').equals(args.sessionId).toArray(),
-      db.dividends.where('sessionId').equals(args.sessionId).toArray(),
-      db.creditInterests.where('sessionId').equals(args.sessionId).toArray(),
-      db.corporateActions.where('sessionId').equals(args.sessionId).toArray(),
-      db.withholdingTaxes.where('sessionId').equals(args.sessionId).toArray(),
-    ]);
+  const [
+    session,
+    trades,
+    dividends,
+    creditInterests,
+    corporateActions,
+    withholdings,
+    transactionFees,
+    allOtherCosts,
+  ] = await Promise.all([
+    db.sessions.get(args.sessionId),
+    db.trades.where('sessionId').equals(args.sessionId).toArray(),
+    db.dividends.where('sessionId').equals(args.sessionId).toArray(),
+    db.creditInterests.where('sessionId').equals(args.sessionId).toArray(),
+    db.corporateActions.where('sessionId').equals(args.sessionId).toArray(),
+    db.withholdingTaxes.where('sessionId').equals(args.sessionId).toArray(),
+    db.transactionFees.where('sessionId').equals(args.sessionId).toArray(),
+    db.otherCosts.where('sessionId').equals(args.sessionId).toArray(),
+  ]);
+  // Costs of other years are not used and could stretch the range by years.
+  const otherCosts = allOtherCosts.filter(
+    (cost) => cost.date.getFullYear() === session?.year,
+  );
 
   // Collect unique currencies (excluding PLN)
   const currencies = new Set<string>();
@@ -472,6 +489,10 @@ export async function fetchRatesForSession(args: {
     const cur = interest.currency.toUpperCase();
     if (cur !== 'PLN') currencies.add(cur);
   }
+  for (const row of [...transactionFees, ...otherCosts]) {
+    const cur = row.currency.toUpperCase();
+    if (cur !== 'PLN') currencies.add(cur);
+  }
   for (const ca of corporateActions) {
     if (ca.cashCurrency) {
       const cur = ca.cashCurrency.toUpperCase();
@@ -486,22 +507,29 @@ export async function fetchRatesForSession(args: {
 
   // Find the overall date range across all transactions
   const allDates: Date[] = [];
-  for (const t of trades) allDates.push(t.datetime);
+  // Which settlement date is used depends on the session's basis (see
+  // `getTradeSettlementFixingRate`), so the range covers both.
+  for (const trade of trades) {
+    allDates.push(
+      trade.datetime,
+      resolveSettlementDate({ trade }).date,
+      addBusinessDays(trade.datetime, TRADE_SETTLEMENT_BUSINESS_DAYS),
+    );
+  }
   for (const d of dividends) allDates.push(d.date);
   for (const interest of creditInterests) allDates.push(interest.date);
   for (const w of withholdings) allDates.push(w.date);
   for (const ca of corporateActions) allDates.push(ca.datetime);
+  for (const fee of transactionFees) allDates.push(fee.datetime);
+  for (const cost of otherCosts) allDates.push(cost.date);
 
   if (allDates.length === 0) return;
 
   allDates.sort((a, b) => a.getTime() - b.getTime());
 
-  // Extend range for fixing rate walk-back and optional T+2 trade settlement.
+  // Extend range for fixing rate walk-back.
   const earliest = addDays(allDates[0], -PREFETCH_DAYS_BEFORE);
-  const latest = addBusinessDays(
-    allDates[allDates.length - 1],
-    TRADE_SETTLEMENT_BUSINESS_DAYS,
-  );
+  const latest = allDates[allDates.length - 1];
 
   const today = todayInWarsaw();
   const startDate = toDateString(earliest);
