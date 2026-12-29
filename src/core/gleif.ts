@@ -11,7 +11,7 @@ export interface GleifIssuer {
   /** Country of the registered seat (`legalAddress.country`), ISO 3166-1. */
   country: string;
   headquartersCountry: string;
-  /** Raw legal jurisdiction: a country (`TW`) or a subdivision (`US-DE`). */
+  /** Legal jurisdiction: a country (`TW`) or a subdivision (`US-DE`). */
   jurisdiction: string;
 }
 
@@ -140,12 +140,17 @@ function parseIssuer(body: unknown): GleifIssuer | undefined {
   const [{ attributes, entity }] = active;
   const lei = stringField(attributes, 'lei');
   if (!/^[A-Z0-9]{18}[0-9]{2}$/.test(lei)) throw unexpected('invalid lei');
+  // Shown in a sentence like the name, so nothing but an ISO 3166 code passes.
+  const jurisdiction = stringField(entity, 'jurisdiction');
+  if (!/^[A-Z]{2}(-[A-Z0-9]{1,3})?$/.test(jurisdiction)) {
+    throw unexpected('invalid jurisdiction');
+  }
   return {
     lei,
     name: issuerName(entity),
     country: countryField(entity, 'legalAddress'),
     headquartersCountry: countryField(entity, 'headquartersAddress'),
-    jurisdiction: stringField(entity, 'jurisdiction'),
+    jurisdiction,
   };
 }
 
