@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ChevronDown } from '@lucide/svelte';
 
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
+  import { docsSources } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { FAQ_ITEMS } from '#lib/constants/faq.js';
   import { faqMessages } from '#lib/faq-messages.js';
@@ -23,60 +23,31 @@
     answer: faqMessages[faq.answerKey],
   }));
 
-  const sources: GroundingSource[] = [
-    {
-      key: 'art11a',
-      label: 'Ustawa o PIT, art. 11a',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/',
-      quote:
-        '„z ostatniego dnia roboczego poprzedzającego dzień uzyskania przychodu”',
-    },
-    {
-      key: 'fifo',
-      label: 'e-pity - Broszura PIT-8C',
-      href: 'https://www.platnik.e-pity.pl/pit8c/broszura-pit8c-opis-pol/',
-      quote: '„Rozliczenie przychodów następuje metodą FIFO”',
-    },
-    {
-      key: 'art30a',
-      label: 'Ustawa o PIT, art. 30a',
-      href: 'https://sip.lex.pl/akty-prawne/dzu-dziennik-ustaw/podatek-dochodowy-od-osob-fizycznych-16794311/art-30-a',
-      quote: '„z dywidend ... pobiera się 19%”',
-    },
-    {
-      key: 'art30b',
-      label: 'Ustawa o PIT, art. 30b',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/',
-      quote: '„podatek dochodowy wynosi 19% uzyskanego dochodu”',
-    },
-    {
-      key: 'ord63',
-      label: 'Ordynacja podatkowa, art. 63',
-      href: 'https://sip.lex.pl/akty-prawne/dzu-dziennik-ustaw/ordynacja-podatkowa-16799056/art-63',
-      quote: '„zaokrągla się do pełnych złotych”',
-    },
-    {
-      key: 'art9',
-      label: 'Ustawa o PIT, art. 9 ust. 3',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/',
-      quote: '„nie może przekroczyć 50% wysokości tej straty”',
-    },
-    {
-      key: 'pit38Foreign',
-      label: 'podatki.gov.pl - PIT-38 i dochody z zagranicy',
-      href: 'https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/',
-      quote: '„automatycznie dołączy do zeznania załącznik PIT/ZG”',
-    },
-  ];
+  const sources = docsSources({
+    keys: [
+      'art11a',
+      'art17',
+      'art24',
+      'art30a',
+      'kis709525',
+      'nsa1171-22',
+      'art30b',
+      'op63',
+      'art9',
+      'art22',
+      'mfBrochure2026',
+    ],
+  });
 
   const citationKeysByFaqId: Record<string, string[]> = {
-    'nbp-rates': ['art11a'],
-    'fifo': ['fifo'],
-    'pln-conversion': ['art11a'],
-    'withholding-tax': ['art30a'],
-    'pit38-pitzg': ['art30b', 'art30a', 'pit38Foreign'],
-    'rounding': ['ord63'],
+    'nbp-rates': ['art11a', 'art17'],
+    'fifo': ['art24'],
+    'pln-conversion': ['art11a', 'art17'],
+    'withholding-tax': ['art30a', 'kis709525', 'nsa1171-22'],
+    'pit38-pitzg': ['art30b', 'art30a', 'mfBrochure2026'],
+    'rounding': ['op63'],
     'capital-loss': ['art9'],
+    'rsu-espp-cost': ['art24', 'art22'],
   };
 </script>
 

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { ArrowRight } from '@lucide/svelte';
 
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
+  import { docsSources } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
   import { m } from '#lib/paraglide/messages.js';
@@ -10,44 +10,16 @@
 
   pageTitle.set(m.page_pitzg_h1());
 
-  const sources: GroundingSource[] = [
-    {
-      key: 'pitzgForm',
-      href: 'https://www.gov.pl/web/finanse/pitzg',
-      label: m.page_pitzg_links_mf_title(),
-      quote: '„PIT/ZG”',
-    },
-    {
-      key: 'pitAct',
-      href: 'https://isap.sejm.gov.pl/isap.nsf/download.xsp/WDU19910800350/U/D19910350Lj.pdf',
-      label: m.page_pitzg_links_pit_act_title(),
-      quote: '„podatek dochodowy wynosi 19% uzyskanego dochodu”',
-    },
-    {
-      key: 'oecd',
-      href: 'https://www.oecd.org/en/topics/sub-issues/tax-treaties/model-tax-convention-on-income-and-on-capital.html',
-      label: m.page_pitzg_links_oecd_title(),
-      quote: '“Capital gains”',
-    },
-    {
-      key: 'art30b',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/',
-      label: m.page_pitzg_links_lexlege_title(),
-      quote: '„z odpłatnego zbycia papierów wartościowych”',
-    },
-    {
-      key: 'pit38Guide',
-      href: 'https://www.podatki.gov.pl/pit/',
-      label: m.page_pitzg_links_tax_portal_title(),
-      quote: '„PIT”',
-    },
-    {
-      key: 'pit38Foreign',
-      href: 'https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/',
-      label: 'podatki.gov.pl - PIT-38 i dochody z zagranicy',
-      quote: '„automatycznie dołączy do zeznania załącznik PIT/ZG”',
-    },
-  ];
+  const sources = docsSources({
+    keys: [
+      'pitzgForm',
+      'art30b',
+      'mfBrochure2026',
+      'art30a',
+      'oecdModel',
+      'mfPit38Guide',
+    ],
+  });
 </script>
 
 {#snippet citations(keys: string[])}
@@ -62,7 +34,7 @@
     <LegalClaim
       body={m.page_pitzg_intro()}
       {sources}
-      keys={['pitzgForm', 'art30b']}
+      keys={['art30b', 'mfBrochure2026']}
     />
   </header>
 
@@ -72,7 +44,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       {m.page_pitzg_sec1_body()}
-      {@render citations(['pitzgForm', 'pit38Foreign'])}
+      {@render citations(['pitzgForm', 'mfBrochure2026'])}
     </p>
   </section>
 
@@ -82,7 +54,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       {m.page_pitzg_sec2_body()}
-      {@render citations(['art30b', 'pit38Foreign'])}
+      {@render citations(['art30b', 'mfPit38Guide'])}
     </p>
   </section>
 
@@ -92,7 +64,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       {m.page_pitzg_sec3_body()}
-      {@render citations(['pitAct'])}
+      {@render citations(['art30a'])}
     </p>
   </section>
 
@@ -102,7 +74,7 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       {m.page_pitzg_sec4_body()}
-      {@render citations(['oecd'])}
+      {@render citations(['oecdModel'])}
     </p>
   </section>
 
@@ -113,9 +85,9 @@
     <ul
       class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
     >
-      <li>{m.page_pitzg_sec5_b1()}{@render citations(['oecd'])}</li>
-      <li>{m.page_pitzg_sec5_b2()}{@render citations(['oecd'])}</li>
-      <li>{m.page_pitzg_sec5_b3()}{@render citations(['oecd'])}</li>
+      <li>{m.page_pitzg_sec5_b1()}{@render citations(['oecdModel'])}</li>
+      <li>{m.page_pitzg_sec5_b2()}{@render citations(['oecdModel'])}</li>
+      <li>{m.page_pitzg_sec5_b3()}{@render citations(['oecdModel'])}</li>
       <li>{m.page_pitzg_sec5_b4()}</li>
     </ul>
   </section>
@@ -126,7 +98,11 @@
     </h2>
     <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
       {m.page_pitzg_sec6_body()}
-      {@render citations(['pit38Foreign'])}
+      {@render citations(['art30b', 'oecdModel'])}
+    </p>
+    <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+      {m.docs_legal_pitzg_reading()}
+      {@render citations(['mfBrochure2026'])}
     </p>
   </section>
 

@@ -78,7 +78,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       ],
       [
         'NBP rates',
-        'average rate from the last business day before a trade or dividend',
+        'average rate from the last business day before the settlement date of a trade or the payment date of a dividend',
       ],
       ['Foreign dividends', 'Polish 19% tax, treaty credit limit, excess WHT'],
       ['PIT-38', 'sections C, D, G and payment summary'],
@@ -86,7 +86,10 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
         'PIT/ZG',
         'required only for countries with foreign tax credited on gains',
       ],
-      ['Prior-year losses', '5-year carry-forward with a 50% annual cap'],
+      [
+        'Prior-year losses',
+        '5-year carry-forward: 50% a year or one-off up to PLN 5m',
+      ],
     ],
     manualTitle: 'When a broker has no parser',
     manualBody:
@@ -100,6 +103,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'filing the return with e-Urząd Skarbowy',
       'cryptocurrencies in sections E/F',
       'monthly flat-tax fields in sections H/I',
+      'spin-offs, rights issues and securities-lending fees (a warning is shown)',
     ],
     sourcesTitle: 'Sources',
     itemListName: 'Brokers supported by kloPIT',
@@ -157,7 +161,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       ],
       [
         'Kursy NBP',
-        'średni kurs z ostatniego dnia roboczego przed transakcją lub dywidendą',
+        'średni kurs z ostatniego dnia roboczego przed datą rozrachunku transakcji lub datą wypłaty dywidendy',
       ],
       [
         'Dywidendy zagraniczne',
@@ -167,7 +171,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       ['PIT/ZG', 'załącznik per kraj dla dochodu zagranicznego'],
       [
         'Straty z lat ubiegłych',
-        'carry-forward przez 5 lat z limitem 50% rocznie',
+        'odliczanie przez 5 lat: 50% rocznie albo jednorazowo do 5 mln zł',
       ],
     ],
     manualTitle: 'Gdy broker nie ma parsera',
@@ -182,6 +186,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'wysyłka deklaracji do e-Urzędu Skarbowego',
       'kryptowaluty w sekcjach E/F',
       'miesięczne pola podatku zryczałtowanego w sekcjach H/I',
+      'wydzielenia spółek (spin-off), prawa poboru i opłaty za pożyczanie akcji (pojawia się ostrzeżenie)',
     ],
     sourcesTitle: 'Źródła',
     itemListName: 'Obsługiwani brokerzy w kloPIT',
@@ -240,7 +245,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       ],
       [
         'Курси NBP',
-        'середній курс з останнього робочого дня перед транзакцією або дивідендом',
+        'середній курс з останнього робочого дня перед датою розрахунку угоди або датою виплати дивіденду',
       ],
       [
         'Іноземні дивіденди',
@@ -250,7 +255,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       ['PIT/ZG', 'додаток окремо для кожної країни іноземного доходу'],
       [
         'Збитки минулих років',
-        'перенесення протягом 5 років з річним лімітом 50%',
+        'перенесення протягом 5 років: 50% на рік або одноразово до 5 млн PLN',
       ],
     ],
     manualTitle: 'Коли для брокера немає парсера',
@@ -265,6 +270,7 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'подання декларації до e-Urząd Skarbowy',
       'криптовалюти в секціях E/F',
       'місячні поля фіксованого податку в секціях H/I',
+      'виділення компаній (spin-off), права на купівлю акцій і плата за позичання акцій (з’являється попередження)',
     ],
     sourcesTitle: 'Джерела',
     itemListName: 'Брокери, підтримувані kloPIT',
@@ -294,7 +300,7 @@ export const load = () => {
       description: content.metaDescription,
       ogType: 'article',
       datePublished: '2026-04-27',
-      dateModified: '2026-10-19',
+      dateModified: '2026-12-29',
       jsonLd: [
         {
           '@type': 'ItemList',

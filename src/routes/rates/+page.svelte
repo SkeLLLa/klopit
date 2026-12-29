@@ -1,8 +1,11 @@
 <script lang="ts">
   import { Calendar } from '@lucide/svelte';
 
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { getCachedRates } from '#lib/services/rates.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
@@ -95,6 +98,17 @@
 <h1 class="sr-only">{m.page_rates()}</h1>
 
 <div class="space-y-4">
+  <p class="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+    {m.docs_legal_rates_rule()}
+    <GroundingLinks sources={pickLegalSources({ keys: ['art11a'] })} />
+    <a
+      href={localizeHref('/docs/trade-vs-settlement-date')}
+      class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
+    >
+      {m.nav_docs_trade_settlement()}
+    </a>
+  </p>
+
   <!-- Fetch control -->
   <div
     class="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
