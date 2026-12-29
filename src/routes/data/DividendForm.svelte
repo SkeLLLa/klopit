@@ -396,6 +396,9 @@
           })}
         {/if}
       </p>
+      {#if countryInfo.source === 'isin' && countryInfo.country === 'US'}
+        <p>{m.data_dividend_country_adr_hint()}</p>
+      {/if}
     {:else if countryGainsOnly}
       <p>{m.data_dividend_country_gains_only()}</p>
     {/if}
