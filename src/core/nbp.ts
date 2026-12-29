@@ -44,6 +44,27 @@ export class NbpRateNotYetPublishedError extends Error {
   }
 }
 
+/**
+ * Currencies kloPIT refuses to convert, although NBP announces a rate. This is
+ * a project decision, not a tax rule: income in them stays taxable.
+ */
+const UNSUPPORTED_CURRENCIES: ReadonlySet<string> = new Set(['RUB']);
+
+export function isUnsupportedCurrency(currency: string): boolean {
+  return UNSUPPORTED_CURRENCIES.has(currency.toUpperCase());
+}
+
+/** A rate was asked for a currency that kloPIT refuses to convert. */
+export class UnsupportedCurrencyError extends Error {
+  readonly currency: string;
+
+  constructor(args: { currency: string }) {
+    super(`${args.currency} is not supported`);
+    this.name = 'UnsupportedCurrencyError';
+    this.currency = args.currency;
+  }
+}
+
 export const NBP_FETCH_TIMEOUT_MS = 10_000;
 
 export interface NbpRate {

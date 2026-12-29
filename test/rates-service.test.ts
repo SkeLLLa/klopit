@@ -2,7 +2,11 @@ import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { afterEach, describe, it, mock } from 'node:test';
 
-import { NbpFetchError, NbpRateNotYetPublishedError } from '../src/core/nbp.js';
+import {
+  NbpFetchError,
+  NbpRateNotYetPublishedError,
+  UnsupportedCurrencyError,
+} from '../src/core/nbp.js';
 import { fakeNbp, parseNbpUrl, urlOf } from './helpers/fake-nbp.js';
 
 (globalThis as unknown as { $state: <T>(value: T) => T }).$state = (value) =>
@@ -552,30 +556,15 @@ function weekly(args: { from: string; to: string; rate: number }) {
   }
 }
 
-const rubRateOn = async (date: string) => {
-  const rate = await getFixingRate({ currency: 'RUB', date });
-  return [rate.date, rate.rate];
-};
-
 void describe('rates service: table B', () => {
   const TODAY = '2026-10-14';
-  // Published NBP rates: TWD is only in table B, RUB moved there in 2022.
+  // Published NBP rates: TWD is only in table B.
   const TWD = {
     '2025-02-26': 0.1201,
     '2025-03-05': 0.1184,
     '2025-03-12': 0.1168,
     '2025-03-19': 0.1164,
     '2025-03-26': 0.1167,
-  };
-  const RUB_A = {
-    '2022-03-04': 0.038,
-    '2022-03-07': 0.0335,
-    '2022-03-08': 0.033,
-  };
-  const RUB_B = {
-    '2022-03-09': 0.0333,
-    '2022-03-16': 0.0428,
-    '2022-03-23': 0.0411,
   };
 
   /** Install the fake NBP and the clock; returns the list of requests. */
@@ -590,8 +579,8 @@ void describe('rates service: table B', () => {
       'fetch',
       fakeNbp({
         rates: {},
-        ratesOf: { TWD: {}, RUB: RUB_A },
-        ratesB: { TWD, RUB: RUB_B },
+        ratesOf: { TWD: {} },
+        ratesB: { TWD },
         ...state,
         today,
         requests,
@@ -737,12 +726,28 @@ void describe('rates service: table B', () => {
     assert.equal(requestsOf(requests, 'B').length, 0);
   });
 
-  void it('switches RUB to table B on the day NBP moved it', async () => {
+  void it('refuses RUB on any date, even with a cached rate', async () => {
     const requests = useNbp();
-    assert.deepEqual(await rubRateOn('2022-03-17'), ['2022-03-16', 0.0428]);
-    assert.deepEqual(await rubRateOn('2022-03-10'), ['2022-03-09', 0.0333]);
-    assert.equal(requestsOf(requests, 'A').length, 0);
-    assert.deepEqual(await rubRateOn('2022-03-09'), ['2022-03-08', 0.033]);
+    await db.nbpRates.add({
+      id: 'RUB:2021-06-15',
+      currency: 'RUB',
+      date: '2021-06-15',
+      rate: 0.0512,
+      table: '113/A/NBP/2021',
+      fetchedAt: '2021-06-16',
+    });
+    for (const date of ['2021-06-16', '2022-03-17', '2025-03-20']) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one date at a time
+      await assert.rejects(
+        getFixingRate({ currency: 'rub', date }),
+        UnsupportedCurrencyError,
+      );
+    }
+    await assert.rejects(
+      fetchRatesForDay({ currency: 'RUB', date: '2021-06-15' }),
+      UnsupportedCurrencyError,
+    );
+    assert.deepEqual(requests, []);
   });
 
   void it('calculates 40 TWD dividends with one table B prefetch', async () => {
@@ -843,24 +848,19 @@ void describe('rates service: table B', () => {
     assert.deepEqual(requests, []);
   });
 
-  void it('prefetches both tables for a RUB range that reaches the move', async () => {
+  void it('does not prefetch RUB', async () => {
     const requests = useNbp();
-    const { id: sessionId } = await createSession({ year: 2022 });
-    const dividend = {
+    const { id: sessionId } = await createSession({ year: 2025 });
+    await db.dividends.add({
       sessionId,
-      symbol: 'GAZP',
+      symbol: 'XYZ',
       currency: 'RUB',
+      date: new Date(2025, 2, 20),
       amount: 100,
       withholdingTax: 0,
-    };
-    await db.dividends.add({ ...dividend, date: new Date(2022, 2, 8) });
+    });
     await fetchRatesForSession({ sessionId });
-    assert.equal(requestsOf(requests, 'B').length, 0);
-
-    await db.dividends.add({ ...dividend, date: new Date(2022, 2, 17) });
-    await fetchRatesForSession({ sessionId });
-    assert.equal(requestsOf(requests, 'B').length, 1);
-    assert.equal((await db.nbpRates.get('RUB/B:2022-03-16'))?.rate, 0.0428);
+    assert.deepEqual(requests, []);
   });
 
   void it('does not prefetch table B when table A failed or was not covered', async () => {
@@ -933,7 +933,5 @@ void describe('rates service: table B', () => {
     await fetchRatesForDay({ currency: 'twd', date: '2025-03-21' });
     assert.equal(requestsOf(requests, 'B').length, 1);
     assert.equal((await db.nbpRates.get('TWD/B:2025-03-19'))?.rate, 0.1164);
-    await fetchRatesForDay({ currency: 'RUB', date: '2022-03-17' });
-    assert.equal((await db.nbpRates.get('RUB/B:2022-03-16'))?.rate, 0.0428);
   });
 });

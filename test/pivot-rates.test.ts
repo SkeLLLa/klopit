@@ -4,16 +4,16 @@ import { test } from 'node:test';
 import { pivotRates } from '../src/lib/utils/pivot-rates.js';
 
 void test('an empty day of one NBP table does not hide the rate of the other', () => {
-  const tableA = { currency: 'RUB', date: '2022-03-08', rate: 0.033 };
-  const emptyB = { currency: 'RUB', date: '2022-03-08', rate: null };
-  const emptyA = { currency: 'RUB', date: '2022-03-09', rate: null };
-  const tableB = { currency: 'RUB', date: '2022-03-09', rate: 0.0333 };
+  const tableA = { currency: 'BGN', date: '2022-03-08', rate: 0.033 };
+  const emptyB = { currency: 'BGN', date: '2022-03-08', rate: null };
+  const emptyA = { currency: 'BGN', date: '2022-03-09', rate: null };
+  const tableB = { currency: 'BGN', date: '2022-03-09', rate: 0.0333 };
   for (const records of [
     [tableA, emptyB, emptyA, tableB],
     [emptyB, tableA, tableB, emptyA],
   ]) {
     assert.deepEqual(pivotRates(records), {
-      currencies: ['RUB'],
+      currencies: ['BGN'],
       rows: [
         { date: '2022-03-08', rates: [0.033] },
         { date: '2022-03-09', rates: [0.0333] },

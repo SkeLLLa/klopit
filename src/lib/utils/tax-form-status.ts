@@ -226,6 +226,13 @@ export const DRAFT_NOTICES: Record<
     fix: '/data',
     docs: DOCS.dividends,
   },
+  'currency-unsupported': {
+    title: m.calc_notice_currency_unsupported_title,
+    text: m.calc_notice_currency_unsupported_text,
+    action: m.calc_notice_currency_unsupported_action,
+    fix: '/data',
+    docs: DOCS.tradeDates,
+  },
   'polish-dividend': {
     title: m.calc_notice_polish_dividend_title,
     text: m.calc_notice_polish_dividend_text,

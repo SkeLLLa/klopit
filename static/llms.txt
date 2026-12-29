@@ -112,7 +112,7 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - Credit interest paid by the broker on uninvested cash, taxed at 19%.
 - Short sales, counted when the short is covered.
 - Mergers: the user chooses neutral or taxable treatment.
-- Not calculated: spin-offs, rights issues, securities lending, options, futures, bonds, currency gains, OKI accounts and crypto-assets.
+- Not calculated: spin-offs, rights issues, securities lending, options, futures, bonds, currency gains, OKI accounts, crypto-assets and any amount in Russian roubles (RUB).
 - PIT-38 Section C (proceeds and costs), Section D (tax base and 19% tax), Section G (tax on foreign dividends and interest, and the payment summary with the total tax due in poz. 51). Section H (monthly flat-rate tax) and sections E and F (crypto-assets) are not calculated.
 - Field numbers of the PIT-38 edition for the tax year: editions (15) to (18), tax years 2021–2026.
 - PIT/ZG per-country breakdown using ISIN country mapping, required only where foreign tax on gains is credited.

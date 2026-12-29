@@ -70,6 +70,7 @@ export type DraftNoticeCode =
   | 'carry-in-date-conflict'
   | 'country-conflict'
   | 'credit-country-unknown'
+  | 'currency-unsupported'
   | 'polish-dividend'
   | 'sale-tax-suspected';
 
@@ -114,7 +115,10 @@ export interface CalculationNotice {
   code: NoticeCode;
   severity: 'draft' | 'info';
   count: number;
-  /** Affected symbols; for `nbp-table-b` the currencies. */
+  /**
+   * Affected symbols; for `nbp-table-b` and `currency-unsupported` the
+   * currencies.
+   */
   symbols?: string[] | undefined;
   /** Affected rows, for notices that list them. */
   details?: CalculationNoticeDetail[] | undefined;

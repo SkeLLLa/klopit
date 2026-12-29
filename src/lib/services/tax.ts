@@ -1,4 +1,7 @@
-import { NbpRateNotYetPublishedError } from '../../core/nbp.js';
+import {
+  isUnsupportedCurrency,
+  NbpRateNotYetPublishedError,
+} from '../../core/nbp.js';
 import {
   calculateTaxes,
   countSkippedIncomeRows,
@@ -370,7 +373,12 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
   );
 
   const tableBCurrencies = new Set<string>();
+  const unsupportedCurrencies = new Set<string>();
   const getRate: RateLookup = async (args) => {
+    if (isUnsupportedCurrency(args.currency)) {
+      unsupportedCurrencies.add(args.currency.toUpperCase());
+      return undefined;
+    }
     const rate = await tryGetFixingRate(args);
     // NBP table numbers name their table, e.g. 011/B/NBP/2025.
     if (rate?.table.includes('/B/')) {
@@ -492,6 +500,7 @@ async function calculate(inputs: SessionInputs): Promise<TaxCalculationResult> {
       refundCreditClaimedPln: settings.refundCreditClaimedPln,
       skippedRowCount: settings.skippedRowCount,
       tableBCurrencies,
+      unsupportedCurrencies,
     });
   } catch (e) {
     log.error('calculateSessionTaxes: calculator threw', e);
