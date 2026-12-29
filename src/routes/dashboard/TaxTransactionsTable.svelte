@@ -242,8 +242,8 @@
           </thead>
           <tbody>
             {#each sellTrades as trade, i (trade.id ?? i)}
-              {@const taxOnTrade = trade.gainLossPln * TAX_RATE}
-              {@const taxDate = taxDateText(trade)}
+              {const taxOnTrade = $derived(trade.gainLossPln * TAX_RATE)}
+              {const taxDate = $derived(taxDateText(trade))}
               <tr
                 class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
               >
@@ -307,9 +307,11 @@
                 </td>
                 <td class="px-3 py-2">
                   {#if trade.rateUnavailable}
-                    {@const rateHint = trade.costRateUnavailable
-                      ? m.dash_rate_missing_cost()
-                      : m.dash_rate_unavailable()}
+                    {const rateHint = $derived(
+                      trade.costRateUnavailable
+                        ? m.dash_rate_missing_cost()
+                        : m.dash_rate_unavailable(),
+                    )}
                     <span
                       class="cursor-help"
                       title={rateHint}
@@ -399,7 +401,7 @@
         </thead>
         <tbody>
           {#each corporateActionTrades as trade, i (trade.id ?? i)}
-            {@const taxOnTrade = trade.gainLossPln * TAX_RATE}
+            {const taxOnTrade = $derived(trade.gainLossPln * TAX_RATE)}
             <tr
               class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50"
             >
@@ -438,9 +440,11 @@
               </td>
               <td class="px-3 py-2">
                 {#if trade.rateUnavailable}
-                  {@const rateHint = trade.costRateUnavailable
-                    ? m.dash_rate_missing_cost()
-                    : m.dash_rate_unavailable()}
+                  {const rateHint = $derived(
+                    trade.costRateUnavailable
+                      ? m.dash_rate_missing_cost()
+                      : m.dash_rate_unavailable(),
+                  )}
                   <span
                     class="cursor-help"
                     title={rateHint}
@@ -534,59 +538,72 @@
           </thead>
           <tbody>
             {#each dividendResults as div, i (div.id ?? i)}
-              {@const taxPl = div.taxPlnGross}
-              {@const deductible = div.deductibleWithholdingPln}
-              {@const taxToPay = div.taxToPayPln}
-              {@const hasWhtLapse =
-                div.warnings?.some((w) => w.kind === 'wht-lapse') ?? false}
-              {@const hasUnknownCountry =
+              {const taxPl = $derived(div.taxPlnGross)}
+              {const deductible = $derived(div.deductibleWithholdingPln)}
+              {const taxToPay = $derived(div.taxToPayPln)}
+              {const hasWhtLapse = $derived(
+                div.warnings?.some((w) => w.kind === 'wht-lapse') ?? false,
+              )}
+              {const hasUnknownCountry = $derived(
                 div.warnings?.some((w) => w.kind === 'unknown-country') ??
-                div.country === 'XX'}
-              {@const hasAdrConflict =
+                  div.country === 'XX',
+              )}
+              {const hasAdrConflict = $derived(
                 div.warnings?.some((w) => w.kind === 'adr-country-conflict') ??
-                false}
-              {@const hasPilExcess =
+                  false,
+              )}
+              {const hasPilExcess = $derived(
                 div.warnings?.some(
                   (w) => w.kind === 'pil-excess-not-credited',
-                ) ?? false}
-              {@const hasPilSubstitute =
-                div.warnings?.some((w) => w.kind === 'pil-substitute') ?? false}
-              {@const hasNetNegative =
-                div.warnings?.some((w) => w.kind === 'net-negative') ?? false}
-              {@const hasWhtNetRefund =
-                div.warnings?.some((w) => w.kind === 'wht-net-refund') ?? false}
-              {@const warningText = hasWhtLapse
-                ? m.dividend_warning_wht_lapse_description()
-                : hasWhtNetRefund
-                  ? m.dividend_warning_wht_net_refund_description()
-                  : hasPilExcess
-                    ? m.dividend_warning_pil_excess_description({
-                        country: div.country,
-                      })
-                    : hasAdrConflict
-                      ? m.dividend_warning_adr_country_conflict_description()
-                      : hasUnknownCountry
-                        ? m.dividend_warning_unknown_country_description()
-                        : hasPilSubstitute
-                          ? m.dividend_warning_pil_substitute_description({
-                              country: div.country,
-                            })
-                          : undefined}
-              {@const badges = matchingBadges(div)}
-              {@const isUnmatched =
+                ) ?? false,
+              )}
+              {const hasPilSubstitute = $derived(
+                div.warnings?.some((w) => w.kind === 'pil-substitute') ?? false,
+              )}
+              {const hasNetNegative = $derived(
+                div.warnings?.some((w) => w.kind === 'net-negative') ?? false,
+              )}
+              {const hasWhtNetRefund = $derived(
+                div.warnings?.some((w) => w.kind === 'wht-net-refund') ?? false,
+              )}
+              {const warningText = $derived(
+                hasWhtLapse
+                  ? m.dividend_warning_wht_lapse_description()
+                  : hasWhtNetRefund
+                    ? m.dividend_warning_wht_net_refund_description()
+                    : hasPilExcess
+                      ? m.dividend_warning_pil_excess_description({
+                          country: div.country,
+                        })
+                      : hasAdrConflict
+                        ? m.dividend_warning_adr_country_conflict_description()
+                        : hasUnknownCountry
+                          ? m.dividend_warning_unknown_country_description()
+                          : hasPilSubstitute
+                            ? m.dividend_warning_pil_substitute_description({
+                                country: div.country,
+                              })
+                            : undefined,
+              )}
+              {const badges = $derived(matchingBadges(div))}
+              {const isUnmatched = $derived(
                 div.warnings?.some(
                   (w) =>
                     w.kind === 'wht-unmatched' ||
                     w.kind === 'wht-refund-unmatched',
-                ) ?? false}
-              {@const effectiveWithholdingPct =
+                ) ?? false,
+              )}
+              {const effectiveWithholdingPct = $derived(
                 div.amountPln > 0
                   ? (div.withholdingTaxPln / div.amountPln) * 100
-                  : 0}
-              {@const effectiveDeductiblePct =
-                div.amountPln > 0 ? (deductible / div.amountPln) * 100 : 0}
-              {@const effectiveToPayPct =
-                div.amountPln > 0 ? (taxToPay / div.amountPln) * 100 : 0}
+                  : 0,
+              )}
+              {const effectiveDeductiblePct = $derived(
+                div.amountPln > 0 ? (deductible / div.amountPln) * 100 : 0,
+              )}
+              {const effectiveToPayPct = $derived(
+                div.amountPln > 0 ? (taxToPay / div.amountPln) * 100 : 0,
+              )}
               <tr
                 class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 {isUnmatched
                   ? 'italic text-slate-500 dark:text-slate-400'
@@ -600,9 +617,11 @@
                 >
                   {div.symbol}
                   {#if div.mergerIncomePln !== undefined}
-                    {@const mergerText = m.dash_merger_income_description({
-                      amount: formatPlnValue(div.mergerIncomePln),
-                    })}
+                    {const mergerText = $derived(
+                      m.dash_merger_income_description({
+                        amount: formatPlnValue(div.mergerIncomePln),
+                      }),
+                    )}
                     <span
                       class="ml-1 cursor-help rounded bg-purple-100 px-1.5 py-0.5 text-xs font-normal not-italic text-purple-700 dark:bg-purple-900/30 dark:text-purple-300"
                       title={mergerText}

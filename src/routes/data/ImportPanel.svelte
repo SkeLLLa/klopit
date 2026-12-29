@@ -163,7 +163,7 @@
       {:else}
         <div class="space-y-2" role="status">
           {#each results as result, index (index)}
-            {@const warnings = listedWarnings(result)}
+            {const warnings = $derived(listedWarnings(result))}
             <div
               class="rounded-md p-3 text-sm {result.success
                 ? 'bg-green-50 text-green-800 dark:bg-green-900/20 dark:text-green-300'
@@ -213,7 +213,9 @@
                   class="mt-3 space-y-1 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200"
                 >
                   {#each warnings as warning, warningIndex (warningIndex)}
-                    {@const docsPath = importWarningDocsPath({ warning })}
+                    {const docsPath = $derived(
+                      importWarningDocsPath({ warning }),
+                    )}
                     <li>
                       {describeImportWarning({ warning })}
                       {#if docsPath}

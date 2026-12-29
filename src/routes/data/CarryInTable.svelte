@@ -385,11 +385,12 @@
             {#if editingId === row.id}
               {@render editorRow()}
             {:else}
-              {@const ignored = isCarryInIgnored(
-                row,
-                carryInWarnings.current ?? [],
+              {const ignored = $derived(
+                isCarryInIgnored(row, carryInWarnings.current ?? []),
               )}
-              {@const costMissing = !ignored && isCarryInCostMissing(row)}
+              {const costMissing = $derived(
+                !ignored && isCarryInCostMissing(row),
+              )}
               <tr
                 class="border-b border-slate-100 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800/50 {costMissing
                   ? 'bg-amber-50 dark:bg-amber-900/20'

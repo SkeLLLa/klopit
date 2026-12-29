@@ -41,7 +41,7 @@
 
   <div class="grid gap-4 sm:grid-cols-2">
     {#each ibiSection?.children ?? [] as child (child.labelKey)}
-      {@const Icon = iconMap[child.icon]}
+      {const Icon = $derived(iconMap[child.icon])}
       <a
         href={pageHref(child.href)}
         class="group flex gap-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-emerald-300 hover:bg-emerald-50/50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-600 dark:hover:bg-emerald-500/10"

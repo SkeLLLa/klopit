@@ -315,11 +315,13 @@
         </thead>
         <tbody>
           {#each entries as entry (entry.symbol)}
-            {@const dttRate = getDividendCreditCapRate({
-              country: dividendCountry(entry),
-              year: sessionYear,
-            })}
-            {@const lookupIsin = lookupIsins.get(entry.symbol)}
+            {const dttRate = $derived(
+              getDividendCreditCapRate({
+                country: dividendCountry(entry),
+                year: sessionYear,
+              }),
+            )}
+            {const lookupIsin = $derived(lookupIsins.get(entry.symbol))}
             <tr class="border-b border-slate-100 dark:border-slate-700">
               <td
                 class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
