@@ -66,7 +66,8 @@ export function buildPitZg(args: BuildPitZgArgs): PitZgFields[] {
 
   if (showDividends) {
     for (const div of dividends) {
-      if (div.isInfo) continue;
+      // PIT/ZG is for income from abroad.
+      if (div.isInfo || div.isDomestic) continue;
       const entry = getEntry(div.country);
       entry.dividendIncomePln = (entry.dividendIncomePln ?? 0) + div.amountPln;
       entry.dividendForeignTaxPln =

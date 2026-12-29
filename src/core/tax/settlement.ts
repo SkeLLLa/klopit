@@ -15,21 +15,56 @@ interface SettlementRule {
   isHoliday: (day: Date) => boolean;
 }
 
-/** US markets settle T+1 from this trade day on, T+2 before. */
+/**
+ * US: T+2 from this trade day on, T+3 before (SEC Rule 15c6-1, compliance date
+ * in 82 FR 15564, https://www.federalregister.gov/d/2017-06037).
+ */
+const US_T2_FROM = new Date(2017, 8, 5);
+
+/** US markets settle T+1 from this trade day on. */
 const US_T1_FROM = new Date(2024, 4, 28);
+
+/**
+ * EU: most markets moved from T+3 to T+2 on 6 October 2014 (ECB, T2S Annual
+ * Report 2014,
+ * https://www.ecb.europa.eu/press/intro/publications/html/t2s2014.en.html).
+ * Germany settled T+2 before and Spanish shares T+3 until 2016; the currency
+ * cannot tell them apart.
+ */
+const EU_T2_FROM = new Date(2014, 9, 6);
 
 /** Regulation (EU) 2025/2075: T+1 "shall apply from 11 October 2027". */
 const EU_T1_FROM = new Date(2027, 9, 11);
 
+/**
+ * Canada: "The move to a T+1 settlement cycle in Canada will occur on May 27,
+ * 2024" (CSA Notice of 14 December 2023, amendments to NI 24-101,
+ * https://fcnb.ca/sites/default/files/2023-12/2023-12-14-CSAN-24-101-E.pdf).
+ */
+const CA_T1_FROM = new Date(2024, 4, 27);
+
+/** Cycle of a market that moved from T+3 to T+2 to T+1 on the given days. */
+function shorteningCycle(args: { t2From: Date; t1From: Date }) {
+  return (day: Date): number => {
+    if (day >= args.t1From) return 1;
+    return day >= args.t2From ? 2 : 3;
+  };
+}
+
 const EU_RULE: SettlementRule = {
-  cycle: (day) => (day >= EU_T1_FROM ? 1 : 2),
+  cycle: shorteningCycle({ t2From: EU_T2_FROM, t1From: EU_T1_FROM }),
   isHoliday: isTargetHoliday,
 };
 
 const RULES: Record<string, SettlementRule | undefined> = {
   USD: {
-    cycle: (day) => (day >= US_T1_FROM ? 1 : 2),
+    cycle: shorteningCycle({ t2From: US_T2_FROM, t1From: US_T1_FROM }),
     isHoliday: isUsHoliday,
+  },
+  // Canadian holidays are not modelled.
+  CAD: {
+    cycle: (day) => (day >= CA_T1_FROM ? 1 : 2),
+    isHoliday: () => false,
   },
   EUR: EU_RULE,
   PLN: EU_RULE,

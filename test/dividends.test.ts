@@ -7,6 +7,7 @@ import {
   sumDeductibleWithholding,
   sumDividendAddBack,
   sumDividendIncome,
+  sectionGDomesticFlatTax,
 } from '../src/core/tax/aggregates.js';
 import {
   calculateDividends,
@@ -1632,6 +1633,16 @@ function plnRun(args: {
   };
 }
 
+/** A Polish dividend with some tax withheld. */
+const runPl = (withheld: number, amount = 1000) =>
+  plnRun({
+    divs: [plnDiv(d(2024, 2, 1), amount)],
+    taxes: withheld ? [plnTax(d(2024, 2, 1), -withheld)] : [],
+    country: 'PL',
+  });
+const domesticTax = (r: ReturnType<typeof plnRun>) =>
+  sectionGDomesticFlatTax({ rows: r.rows });
+
 void describe('calculateDividends — credit cap, sale tax and notices', () => {
   void describe('dividendCreditCap (art. 30a ust. 9)', () => {
     const divs = [plnDiv(d(2024, 3, 1), 1000)];
@@ -1854,7 +1865,16 @@ void describe('calculateDividends — credit cap, sale tax and notices', () => {
       for (const period of [taxPeriod2024, taxPeriod2025]) {
         const r = plnRun({ divs, period });
         assert.deepEqual(r.codes, ['reversal-ambiguous']);
-        assert.deepEqual(r.notices[0].details?.[0].date, d(2025, 1, 3));
+        // The reversal, then the payments it fits; it is one question.
+        assert.equal(r.notices[0].count, 1);
+        assert.deepEqual(
+          r.notices[0].details?.map((x) => [x.role, x.date, x.amount]),
+          [
+            ['reversal', d(2025, 1, 3), -100],
+            ['possible-original', d(2025, 1, 2), 100],
+            ['possible-original', d(2024, 12, 20), 100],
+          ],
+        );
       }
       // Neither payment belongs to 2026.
       const later = plnRun({
@@ -1906,18 +1926,64 @@ void describe('calculateDividends — credit cap, sale tax and notices', () => {
       });
       assert.equal(sumDividendIncome({ rows: r.rows }), 100);
       assert.deepEqual(r.codes, ['reversal-ambiguous']);
-      assert.equal(r.notices[0].details?.[0].amount, -40);
+      assert.deepEqual(
+        r.notices[0].details?.map((x) => [x.role, x.amount]),
+        [
+          ['reversal', -40],
+          ['possible-original', 100],
+        ],
+      );
     });
 
-    void it('polish-dividend: only for a PL payment in the period', () => {
-      const divs = [plnDiv(d(2024, 2, 1), 100)];
-      assert.deepEqual(plnRun({ divs, country: 'PL' }).codes, [
-        'polish-dividend',
-      ]);
-      assert.deepEqual(
-        plnRun({ divs, country: 'PL', period: taxPeriod2025 }).codes,
-        [],
-      );
+    // Art. 45 ust. 3 and 3b updof.
+    void describe('dividends from Poland', () => {
+      void it('no tax withheld: 190 of 1,000 is due, without a notice', () => {
+        const r = runPl(0);
+        assert.equal(domesticTax(r), 190);
+        assert.deepEqual(r.codes, []);
+      });
+
+      void it('tax withheld in full: only an info row', () => {
+        const r = runPl(190);
+        assert.equal(domesticTax(r), 0);
+        assert.equal(sumDividendIncome({ rows: r.rows }), 0);
+        assert.deepEqual(r.codes, ['polish-dividend-withheld']);
+        assert.equal(r.notices[0].severity, 'info');
+        assert.deepEqual(kinds(r.rows[0]), ['polish-tax-withheld']);
+      });
+
+      void it('accepts tax that the payer rounded to full PLN', () => {
+        // Base 107.49 -> 107, tax 20.33 -> 20; 19% of 107.49 is 20.42.
+        assert.deepEqual(runPl(20, 107.49).codes, ['polish-dividend-withheld']);
+        assert.deepEqual(runPl(19, 107.49).codes, ['polish-dividend']);
+      });
+
+      void it('tax withheld in part: the missing 90 is due, as a draft', () => {
+        const r = runPl(100);
+        assert.equal(domesticTax(r), 90);
+        assert.deepEqual(r.codes, ['polish-dividend']);
+        assert.equal(r.notices[0].severity, 'draft');
+      });
+
+      void it('raises nothing outside the period', () => {
+        const r = plnRun({
+          divs: [plnDiv(d(2024, 2, 1), 100)],
+          country: 'PL',
+          period: taxPeriod2025,
+        });
+        assert.deepEqual(r.codes, []);
+      });
+
+      void it('tax refunded in a later year is a draft without an add-back', () => {
+        const r = plnRun({
+          divs: [plnDiv(d(2024, 2, 1), 1000)],
+          taxes: [plnTax(d(2024, 2, 1), -190), plnTax(d(2025, 1, 20), 190)],
+          country: 'PL',
+          period: taxPeriod2025,
+        });
+        assert.deepEqual(r.codes, ['polish-dividend']);
+        assert.equal(sumDividendAddBack({ rows: r.rows }), 0);
+      });
     });
 
     void it('credit-country-unknown: credited tax under the treaty cap', () => {
@@ -1934,6 +2000,7 @@ void describe('calculateDividends — credit cap, sale tax and notices', () => {
     void it('merges the rows of one code into one notice', () => {
       const r = plnRun({
         divs: [plnDiv(d(2024, 2, 1), 100), plnDiv(d(2024, 5, 1), 100)],
+        taxes: [plnTax(d(2024, 2, 1), -10), plnTax(d(2024, 5, 1), -10)],
         country: 'PL',
       });
       assert.equal(r.notices.length, 1);

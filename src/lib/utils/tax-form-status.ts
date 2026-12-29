@@ -184,6 +184,20 @@ export const DRAFT_NOTICES: Record<
     action: m.calc_notice_basis_switch_gap_action,
     docs: DOCS.tradeDates,
   },
+  'boundary-sales-doubled': {
+    title: m.calc_notice_boundary_doubled_title,
+    text: m.calc_notice_boundary_doubled_text,
+    action: m.calc_notice_boundary_doubled_action,
+    fix: '/data',
+    docs: DOCS.tradeDates,
+  },
+  'boundary-sales-missing': {
+    title: m.calc_notice_boundary_missing_title,
+    text: m.calc_notice_boundary_missing_text,
+    action: m.calc_notice_boundary_missing_action,
+    fix: '/data',
+    docs: DOCS.tradeDates,
+  },
   'reversal-ambiguous': {
     title: m.calc_notice_reversal_title,
     text: m.calc_notice_reversal_text,
@@ -266,9 +280,26 @@ const INFO_NOTICES: Record<InfoNoticeCode, NoticeContent> = {
     text: m.calc_notice_merger_cash_text,
     docs: DOCS.mergers,
   },
+  'merger-neutral-repeated': {
+    title: m.calc_notice_merger_repeated_title,
+    text: m.calc_notice_merger_repeated_text,
+    fix: '/data',
+    docs: DOCS.ibkr,
+  },
+  'other-costs-after-year': {
+    title: m.calc_notice_other_costs_title,
+    text: m.calc_notice_other_costs_late_text,
+    fix: '/data',
+    docs: DOCS.pit38,
+  },
   'other-costs-without-sales': {
     title: m.calc_notice_other_costs_title,
     text: m.calc_notice_other_costs_text,
+    docs: DOCS.pit38,
+  },
+  'polish-dividend-withheld': {
+    title: m.calc_notice_polish_withheld_title,
+    text: m.calc_notice_polish_withheld_text,
     docs: DOCS.pit38,
   },
   'refund-add-back-assumed': {

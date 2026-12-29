@@ -1118,14 +1118,32 @@ void describe('other costs (art. 23 ust. 1 pkt 38b updof, KIS 716620)', () => {
     assert.deepEqual([notice?.severity, notice?.count], ['info', 1]);
   });
 
-  void it('of another year are not used and raise nothing', () => {
-    const otherCosts = [otherCost({ date: new Date(2023, 11, 31) })];
-    const sold = calculate2024({
+  void it('paid in an earlier year count in the year of the sale', () => {
+    // 500 + 100 x 4.00, the rate of the payment date.
+    const result = calculate2024({
       trades: roundTrip({ cost: 500, proceeds: 1500 }),
-      otherCosts,
+      otherCosts: [
+        otherCost({ date: new Date(2023, 10, 30), exchangeRate: 4 }),
+        otherCost({ date: new Date(2024, 11, 31), amount: 10 }),
+      ],
     });
-    assert.equal(sold.pit38[23], 500);
-    assert.deepEqual(calculate2024({ otherCosts }).codes, []);
+    assert.equal(result.pit38[23], 910);
+    assert.deepEqual(result.codes, []);
+  });
+
+  void it('paid after the year are left out with a notice', () => {
+    const result = calculate2024({
+      trades: roundTrip({ cost: 500, proceeds: 1500 }),
+      otherCosts: [
+        otherCost({ date: new Date(2025, 0, 1), rateUnavailable: true }),
+      ],
+    });
+    assert.equal(result.pit38[23], 500);
+    assert.equal(result.summary.missingRateCount, 0);
+    assert.deepEqual(
+      result.notices.map((n) => [n.code, n.severity, n.details?.[0].amount]),
+      [['other-costs-after-year', 'info', 100]],
+    );
   });
 
   void it('without an NBP rate keep the form a draft', () => {
@@ -1188,8 +1206,63 @@ const runMerger = (
     ...args,
   });
 
+const runMergers = (corporateActions: EnrichedCorporateAction[]) =>
+  runMerger({}, { corporateActions });
+
 const runTaxableMerger = (dividends: CalculateTaxesArgs['dividends'] = []) =>
   runMerger({ mergerTreatment: 'taxable' }, { dividends });
+
+const runPolish = (withheld?: number) => {
+  const date = new Date(2024, 5, 3);
+  const row = { currency: 'PLN', date, exchangeRate: 1 };
+  return calculate2024({
+    dividends: [
+      makeDiv({ ...row, symbol: 'PKO', amount: 1000 }),
+      makeDiv({ ...row, symbol: 'AAPL', amount: 200 }),
+    ],
+    withholdingTaxes: withheld
+      ? [makeTax({ ...row, symbol: 'PKO', amount: -withheld })]
+      : [],
+    symbolCountryMap: new Map([
+      ['PKO', 'PL'],
+      ['AAPL', 'US'],
+    ]),
+  });
+};
+const sectionG = ({ pit38 }: ReturnType<typeof runPolish>) =>
+  ([46, 47, 48, 49, 51] as const).map((position) => pit38[position]);
+
+// Art. 45 ust. 3 and 3b updof: only tax that the payer did not withhold is
+// declared, in poz. 46. Poz. 47-49 are for income from abroad (art. 30a ust. 9).
+void describe('dividends from Poland in section G', () => {
+  void it('no tax withheld: 19% in poz. 46', () => {
+    const result = runPolish();
+    assert.deepEqual(sectionG(result), [190, 38, 0, 38, 228]);
+    assert.deepEqual(result.codes, []);
+  });
+
+  void it('19% withheld: not declared', () => {
+    const result = runPolish(190);
+    assert.deepEqual(sectionG(result), [0, 38, 0, 38, 38]);
+    assert.deepEqual(
+      result.notices.map((n) => [n.code, n.severity, n.symbols]),
+      [['polish-dividend-withheld', 'info', ['PKO']]],
+    );
+    assert.equal(
+      result.pitZg.some((z) => z.country === 'PL'),
+      false,
+    );
+  });
+
+  void it('partly withheld: the rest in poz. 46, as a draft', () => {
+    const result = runPolish(100);
+    assert.deepEqual(sectionG(result), [90, 38, 0, 38, 128]);
+    assert.deepEqual(
+      result.notices.map((n) => [n.code, n.severity]),
+      [['polish-dividend', 'draft']],
+    );
+  });
+});
 
 void describe('mergers in section G', () => {
   void it('neutral: only the cash is income (art. 24 ust. 5 pkt 6)', () => {
@@ -1239,6 +1312,35 @@ void describe('mergers in section G', () => {
     const dividendOnly = calculate2024({ dividends: [paid] });
     assert.equal(dividendOnly.summary.totalMergerIncomePln, 0);
     assert.equal(dividendOnly.dividends[0].mergerIncomePln, undefined);
+  });
+
+  // Art. 24 ust. 8db pkt 1 updof: no neutral exchange for shares that came from
+  // another merger.
+  void it('neutral twice: warns and changes nothing', () => {
+    const first = merger({
+      mergerTreatment: 'neutral',
+      datetime: new Date(2024, 2, 1),
+      targetSymbol: 'MID',
+      cashPerShare: 0,
+    });
+    const second = merger({
+      mergerTreatment: 'neutral',
+      symbol: 'MID',
+      cashPerShare: 0,
+    });
+    const result = runMergers([first, second]);
+    assert.equal(result.pit38[47], 0);
+    const [notice] = result.notices;
+    assert.deepEqual(result.codes, ['merger-neutral-repeated']);
+    assert.deepEqual([notice.severity, notice.symbols], ['info', ['MID']]);
+    assert.deepEqual(runMergers([first]).codes, []);
+    // Taxable: 1,500 - 1,000 = 500, 19% = 95.
+    const taxable = runMergers([
+      first,
+      { ...second, mergerTreatment: 'taxable' },
+    ]);
+    assert.equal(taxable.pit38[47], 95);
+    assert.deepEqual(taxable.codes, []);
   });
 
   void it('unclassified: the cash is a sale and the form a draft', () => {
@@ -1479,12 +1581,14 @@ void describe('options and notices', () => {
         .codes //
         .includes(code);
     assert.equal(has({}), true);
-    assert.equal(
+    const withTrade = (day: number) =>
       has({
-        trades: [...trades, plnTrade({ datetime: new Date(2023, 11, 1) })],
-      }),
-      false,
-    );
+        trades: [...trades, plnTrade({ datetime: new Date(2023, 11, day) })],
+      });
+    // Early December says nothing about the last days of the year.
+    assert.equal(withTrade(1), true);
+    // Settled on 3 January 2024.
+    assert.equal(withTrade(29), false);
     assert.equal(
       has({ options: { ...newSessionOptions, tradeDateBasis: 'trade' } }),
       false,

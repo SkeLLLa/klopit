@@ -27,6 +27,7 @@ klopit/
 │   │       ├── calculator.ts     # calculateTaxes(): orchestrates the pure pipeline
 │   │       ├── capital-gains.ts  # Per-account FIFO matching, cost basis, carry-ins
 │   │       ├── settlement.ts     # Estimated settlement dates: cycles and holidays per currency
+│   │       ├── year-end.ts       # Compares year-end sales with the sessions for the year before
 │   │       ├── accounts.ts       # Account keys and FIFO queue keys
 │   │       ├── transfers.ts      # Account-to-account transfers of lots
 │   │       ├── shortfall.ts      # Explains sells of shares an account does not hold
@@ -267,6 +268,7 @@ tax.ts (service)
     - all trades, dividends, withholding taxes, fees, credit interests
     - corporate actions, carry-in positions, symbol country overrides
     - prior year losses, other costs (optional)
+    - year-end sales of the sessions for the year before (session.ts)
     - all in one transaction, kept as a fingerprint
   → resolveCalculationOptions() (session.ts): date basis, credit cap, borrow fees
   → set the tax date of each trade (tax/settlement.ts)

@@ -57,6 +57,12 @@
             date: warning.originalDate,
           }),
         };
+      case 'polish-tax-withheld':
+        return {
+          badge: m.dividend_warning_polish_tax_withheld_badge(),
+          title: m.dividend_warning_polish_tax_withheld_title(),
+          description: m.dividend_warning_polish_tax_withheld_description(),
+        };
       case 'wht-matched-by-symbol':
         return {
           badge: m.dividend_warning_wht_matched_by_symbol_badge(),

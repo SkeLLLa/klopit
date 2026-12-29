@@ -48,6 +48,8 @@ void describe('isTaxFormIncomplete', () => {
   });
 });
 
+const years = { previousYear: '2025', year: '2026', nextYear: '2027' };
+
 void describe('calculation notices', () => {
   void it('blocks copying on a draft notice', () => {
     const incomplete = isTaxFormIncomplete({ notices: [info, draft] });
@@ -63,8 +65,6 @@ void describe('calculation notices', () => {
     assert.equal(hasIncompleteCounts({}), false);
     assert.equal(hasIncompleteCounts({ missingCostCount: 1 }), true);
   });
-
-  const years = { previousYear: '2025', year: '2026', nextYear: '2027' };
 
   void it('tells how to clear every draft notice', () => {
     for (const [code, content] of Object.entries(DRAFT_NOTICES)) {
@@ -104,6 +104,13 @@ void describe('docs links', () => {
     ] as const) {
       assert.equal(NOTICE_CONTENT[code].docs.path, path, code);
     }
+  });
+
+  void it('explains what each way of clearing an unclear reversal does', () => {
+    const { text, action } = DRAFT_NOTICES['reversal-ambiguous'];
+    assert.match(text(years), /disappears from 2026/);
+    assert.match(text(years), /2026 keeps its full tax/);
+    assert.match(action(years), /delete the reversal/);
   });
 });
 

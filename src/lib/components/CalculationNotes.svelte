@@ -12,6 +12,7 @@
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import {
+    assignBoundarySales,
     resolveCalculationOptions,
     updateSession,
   } from '#lib/services/session.js';
@@ -62,14 +63,20 @@
 
   type Changes = Parameters<typeof updateSession>[0]['changes'];
 
-  async function save(changes: Changes) {
+  function save(changes: Changes) {
+    return applyAndRecalculate(() =>
+      updateSession({
+        id: session.id,
+        changes: { ...changes, dataUpdatedAt: new Date() },
+      }),
+    );
+  }
+
+  async function applyAndRecalculate(change: () => Promise<void>) {
     saving = true;
     error = '';
     try {
-      await updateSession({
-        id: session.id,
-        changes: { ...changes, dataUpdatedAt: new Date() },
-      });
+      await change();
       await onrecalculate();
     } catch (e) {
       error = m.tax_error_calculation({
@@ -185,6 +192,13 @@
     void save({ boundarySales });
   }
 
+  /** For a contradiction: also makes the session for the year before agree. */
+  function assignYearEnd(answer: BoundarySales) {
+    void applyAndRecalculate(() =>
+      assignBoundarySales({ sessionId: session.id, answer }),
+    );
+  }
+
   // --- Refunded foreign tax ---
   let refundInput: NumberInput = $state('');
   let refundError = $state('');
@@ -200,6 +214,14 @@
     void save({ refundCreditClaimedPln: amount });
   }
 
+  const ROLE_LABELS: Record<
+    NonNullable<CalculationNoticeDetail['role']>,
+    () => string
+  > = {
+    'reversal': m.calc_row_reversal,
+    'possible-original': m.calc_row_possible_original,
+  };
+
   function describeRow(detail: CalculationNoticeDetail): string {
     const dates =
       detail.date && detail.taxDate
@@ -212,6 +234,7 @@
         ? undefined
         : `${formatPlnValue(detail.amount)} ${detail.currency ?? ''}`.trim();
     return [
+      detail.role && ROLE_LABELS[detail.role](),
       detail.symbol ?? detail.isin,
       dates,
       detail.quantity === undefined
@@ -251,6 +274,32 @@
     </div>
     <p class="text-xs">{m.calc_boundary_yes_help(years)}</p>
     <p class="text-xs">{m.calc_boundary_no_help(years)}</p>
+  </div>
+{/snippet}
+
+{#snippet yearEndAnswers()}
+  <div class="space-y-1.5">
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        disabled={saving}
+        class={buttonClass}
+        onclick={() => assignYearEnd('this-year')}
+      >
+        {m.calc_year_end_here(years)}
+      </button>
+      <button
+        type="button"
+        disabled={saving}
+        class={buttonClass}
+        onclick={() => assignYearEnd('previous-year')}
+      >
+        {m.calc_year_end_before(years)}
+      </button>
+    </div>
+    <p class="text-xs">{m.calc_year_end_here_help(years)}</p>
+    <p class="text-xs">{m.calc_year_end_before_help(years)}</p>
+    <p class="text-xs">{m.calc_year_end_recalculate(years)}</p>
   </div>
 {/snippet}
 
@@ -319,15 +368,11 @@
           {m.calc_boundary_change()}
         </button>
       {/if}
-    {:else if notice.code === 'basis-switch-gap'}
-      <button
-        type="button"
-        disabled={saving}
-        class={buttonClass}
-        onclick={() => void save({ tradeDateBasis: 'settlement' })}
-      >
-        {m.calc_rules_switch()}
-      </button>
+    {:else if
+      notice.code === 'basis-switch-gap' ||
+      notice.code === 'boundary-sales-doubled'
+    }
+      {@render yearEndAnswers()}
     {:else if notice.code === 'refund-add-back-assumed'}
       {@render refundForm()}
     {/if}

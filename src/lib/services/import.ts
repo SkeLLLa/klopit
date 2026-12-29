@@ -34,7 +34,11 @@ export interface ImportFileArgs {
   file: File;
 }
 
-export type ImportErrorCode = 'duplicate-file' | 'no-rows' | 'session-missing';
+export type ImportErrorCode =
+  | 'duplicate-file'
+  | 'duplicate-rows'
+  | 'no-rows'
+  | 'session-missing';
 
 /**
  * The file was refused and nothing was stored. Callers show their own
@@ -166,6 +170,16 @@ export async function importFile(args: ImportFileArgs): Promise<{
       if (session.files.some((file) => file.sha256 === sha256)) {
         throw new ImportError({ code: 'duplicate-file', warnings: [] });
       }
+      // Files imported before v18 have no hash to compare, so their rows are.
+      const hasUnhashedFile = session.files.some(
+        (file) => file.broker === definition.brokerId && !file.sha256,
+      );
+      if (
+        hasUnhashedFile &&
+        (await holdsAllIncomeRows({ sessionId: args.sessionId, result }))
+      ) {
+        throw new ImportError({ code: 'duplicate-rows', warnings: [] });
+      }
 
       await db.trades.bulkAdd(trades);
       await db.dividends.bulkAdd(dividends);
@@ -209,6 +223,80 @@ export async function importFile(args: ImportFileArgs): Promise<{
       w.sellToCover ? [w.sellToCover] : [],
     ),
   };
+}
+
+type IncomeRows = Pick<
+  ParsedStatement,
+  'trades' | 'dividends' | 'withholdingTaxes' | 'creditInterests'
+>;
+
+function rowKey(
+  table: string,
+  date: Date,
+  ...values: (string | number)[]
+): string {
+  return [table, date.getTime(), ...values].join('|');
+}
+
+/** One text per income row. Only fields that every parser version filled in. */
+function incomeRowKeys(rows: IncomeRows): string[] {
+  return [
+    ...rows.trades.map((t) =>
+      rowKey(
+        'trade',
+        t.datetime,
+        t.symbol,
+        t.currency,
+        t.type,
+        t.quantity,
+        t.proceeds,
+      ),
+    ),
+    ...rows.dividends.map((d) =>
+      rowKey('dividend', d.date, d.symbol, d.currency, d.amount),
+    ),
+    ...rows.withholdingTaxes.map((w) =>
+      rowKey('withholding', w.date, w.symbol, w.currency, w.amount),
+    ),
+    ...rows.creditInterests.map((i) =>
+      rowKey('interest', i.date, i.currency, i.amount),
+    ),
+  ];
+}
+
+/**
+ * Whether the session already has every income row of a parsed file. Equal rows
+ * are counted: a file with two equal fills is not covered by a session with
+ * one.
+ */
+async function holdsAllIncomeRows(args: {
+  sessionId: string;
+  result: IncomeRows;
+}): Promise<boolean> {
+  const wanted = incomeRowKeys(args.result);
+  if (wanted.length === 0) return false;
+  const { sessionId } = args;
+  const [trades, dividends, withholdingTaxes, creditInterests] =
+    await Promise.all([
+      db.trades.where('sessionId').equals(sessionId).toArray(),
+      db.dividends.where('sessionId').equals(sessionId).toArray(),
+      db.withholdingTaxes.where('sessionId').equals(sessionId).toArray(),
+      db.creditInterests.where('sessionId').equals(sessionId).toArray(),
+    ]);
+  const available = new Map<string, number>();
+  for (const key of incomeRowKeys({
+    trades,
+    dividends,
+    withholdingTaxes,
+    creditInterests,
+  })) {
+    available.set(key, (available.get(key) ?? 0) + 1);
+  }
+  return wanted.every((key) => {
+    const left = available.get(key) ?? 0;
+    available.set(key, left - 1);
+    return left > 0;
+  });
 }
 
 function hasRows(statement: ParsedStatement): boolean {

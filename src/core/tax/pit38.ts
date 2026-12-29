@@ -11,6 +11,7 @@ import {
   paymentSummaryAmount,
   roundedCapitalGainsBase,
   roundedCapitalGainsTaxDue,
+  sectionGDomesticFlatTax,
   sectionGForeignFlatTax,
   sumCost,
   sumCreditInterestForeignTax,
@@ -131,12 +132,14 @@ export function buildPit38(args: BuildPit38Args): Pit38Fields {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
   const f = {} as Pit38Fields;
 
-  const totalDividendsPln = sumDividendIncome({ rows: dividends });
+  // Poz. 47-49 are for income from abroad (art. 30a ust. 9 and 11 updof).
+  const foreignDividends = dividends.filter((row) => !row.isDomestic);
+  const totalDividendsPln = sumDividendIncome({ rows: foreignDividends });
   const totalCreditInterestPln = sumCreditInterestIncome({
     rows: creditInterests,
   });
   const totalDeductibleWithholdingPln = sumDeductibleWithholding({
-    rows: dividends,
+    rows: foreignDividends,
   });
   const totalCreditInterestForeignTaxPln = sumCreditInterestForeignTax({
     rows: creditInterests,
@@ -179,11 +182,11 @@ export function buildPit38(args: BuildPit38Args): Pit38Fields {
   f[41] = f[43] = f[44] = f[45] = 0;
 
   // Section G — Payment summary
-  f[46] = 0; // No flat-rate tax
+  f[46] = sectionGDomesticFlatTax({ rows: dividends });
   const sectionG = sectionGForeignFlatTax({
     dividendIncomePln: totalDividendsPln,
     dividendDeductiblePln: totalDeductibleWithholdingPln,
-    dividendAddBackPln: sumDividendAddBack({ rows: dividends }),
+    dividendAddBackPln: sumDividendAddBack({ rows: foreignDividends }),
     interestIncomePln: totalCreditInterestPln,
     interestForeignTaxPln: totalCreditInterestForeignTaxPln,
   });

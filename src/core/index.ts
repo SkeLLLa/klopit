@@ -40,10 +40,8 @@ export type { ParseWarning } from './types.js';
 
 // Tax calculation
 export { calculateTaxes } from './tax/calculator.js';
-export type {
-  PreviousYearSession,
-  TaxCalculationResult,
-} from './tax/calculator.js';
+export type { TaxCalculationResult } from './tax/calculator.js';
+export type { PreviousYearSession } from './tax/year-end.js';
 export { applyStockSplit, applyMerger } from './tax/corporate-actions.js';
 export type { FifoLot, MergerResult } from './tax/corporate-actions.js';
 export { buildPit38 } from './tax/pit38.js';

@@ -64,6 +64,8 @@ export type DraftNoticeCode =
   | 'split-ratio-invalid'
   | 'boundary-sales-undecided'
   | 'basis-switch-gap'
+  | 'boundary-sales-doubled'
+  | 'boundary-sales-missing'
   | 'reversal-ambiguous'
   | 'carry-in-date-conflict'
   | 'country-conflict'
@@ -80,7 +82,10 @@ export type InfoNoticeCode =
   | 'check-previous-december'
   | 'borrow-fee-unallocated'
   | 'merger-cash-mismatch'
+  | 'merger-neutral-repeated'
+  | 'other-costs-after-year'
   | 'other-costs-without-sales'
+  | 'polish-dividend-withheld'
   | 'refund-add-back-assumed'
   | 'skipped-rows';
 
@@ -88,6 +93,8 @@ export type NoticeCode = DraftNoticeCode | InfoNoticeCode;
 
 /** One affected row of a notice; only the fields that apply are set. */
 export interface CalculationNoticeDetail {
+  /** What the row is, in a notice that lists rows of different kinds. */
+  role?: 'reversal' | 'possible-original' | undefined;
   symbol?: string | undefined;
   isin?: string | undefined;
   account?: string | undefined;
@@ -620,6 +627,13 @@ export type DividendWarning =
        * 3a); the earlier year's statement can be imported instead.
        */
       kind: 'wht-refund-unmatched';
+    }
+  | {
+      /**
+       * Info row: a dividend from Poland whose payer withheld the tax. It is
+       * not declared (art. 45 ust. 3 and 3b updof).
+       */
+      kind: 'polish-tax-withheld';
     };
 
 /** Dividend with PLN conversion and matched withholding */
@@ -647,6 +661,11 @@ export interface DividendResult {
   exchangeRate: number;
   rateUnavailable: boolean;
   country: string;
+  /**
+   * Obtained in Poland: `taxToPayPln` belongs in poz. 46 (art. 45 ust. 3b
+   * updof), and nothing in poz. 47-49, which are for income from abroad.
+   */
+  isDomestic?: boolean | undefined;
   /** Resolved treaty cap rate at calc time (e.g. 0.15 for US). */
   creditCapRate: number;
   /**
@@ -825,7 +844,7 @@ export type Pit38Position =
   | 44 // Crypto foreign tax paid
   | 45 // Crypto tax due
   // Section G — Payment summary
-  | 46 // Flat-rate tax (art. 29, 30, 30a)
+  | 46 // Flat-rate tax not withheld by a payer (art. 29, 30, 30a)
   | 47 // Foreign dividend tax (art. 30a ust. 1 pkt 1-5)
   | 48 // Foreign tax paid on dividends
   | 49 // Difference (poz47 - poz48)

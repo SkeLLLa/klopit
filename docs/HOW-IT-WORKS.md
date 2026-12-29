@@ -121,7 +121,7 @@ The form displays PIT-38 sections in the same order as the official form:
    - The requested amount is displayed as 1.5% of supported PIT-38 tax due from poz. 35, rounded down to full 10 groszy
    - This is a request to redirect part of tax already due; it does not reduce the PIT-38 tax-to-pay value
 
-**Calculation, Recalculate and stale results:** the page calculates automatically when the session has data but no results yet. After that, the single **Recalculate** button in the PIT-38 header recalculates on demand. Editing data, importing a backup or a database upgrade marks a calculated session as stale. Then an amber banner appears and copying PIT-38 values is disabled until you recalculate. Copying is also disabled while the results are a draft: missing NBP rates, missing cost basis, carry-in or account problems, or an open question listed in [Calculation Options and Notices](#11-calculation-options-and-notices). If a recalculation fails, the previous results are kept.
+**Calculation, Recalculate and stale results:** the page calculates automatically when the session has data but no results yet. After that, the single **Recalculate** button in the PIT-38 header recalculates on demand. Editing data, importing a backup or a database upgrade marks a calculated session as stale. So does a change of what the result used from a session for the year before: its date basis, whether it is calculated, and its year-end sales. Then an amber banner appears and copying PIT-38 values is disabled until you recalculate. Copying is also disabled while the results are a draft: missing NBP rates, missing cost basis, carry-in or account problems, or an open question listed in [Calculation Options and Notices](#11-calculation-options-and-notices). If a recalculation fails, the previous results are kept.
 
 **PIT/ZG attachment:**
 
@@ -204,11 +204,14 @@ The session option `tradeDateBasis` says which day it is:
 
 The settlement date comes from the trade row when the statement or you supply it (never before the trade day). Otherwise `src/core/tax/settlement.ts` estimates it from the trade currency, as a stand-in for the market:
 
-| Currency                          | Cycle                                                                                                                       | Days without settlement                                                                                        |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| USD                               | T+2 before 28 May 2024, T+1 from that day                                                                                   | Weekends, Federal Reserve holidays, Good Friday. A Sunday holiday moves to Monday; a Saturday one is not moved |
-| EUR, PLN, CZK, DKK, HUF, RON, SEK | T+2 before 11 October 2027, T+1 from that day ([Regulation (EU) 2025/2075](https://eur-lex.europa.eu/eli/reg/2025/2075/oj)) | Weekends and TARGET closing days: 1 January, Good Friday, Easter Monday, 1 May, 25 and 26 December             |
-| Others                            | T+2                                                                                                                         | Weekends                                                                                                       |
+| Currency                          | Cycle                                                                                                                                                                                                                                   | Days without settlement                                                                                        |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| USD                               | T+3 before 5 September 2017 ([82 FR 15564](https://www.federalregister.gov/d/2017-06037)), T+2 before 28 May 2024, T+1 from that day                                                                                                    | Weekends, Federal Reserve holidays, Good Friday. A Sunday holiday moves to Monday; a Saturday one is not moved |
+| EUR, PLN, CZK, DKK, HUF, RON, SEK | T+3 before 6 October 2014 ([ECB](https://www.ecb.europa.eu/press/intro/publications/html/t2s2014.en.html)), T+2 before 11 October 2027, T+1 from that day ([Regulation (EU) 2025/2075](https://eur-lex.europa.eu/eli/reg/2025/2075/oj)) | Weekends and TARGET closing days: 1 January, Good Friday, Easter Monday, 1 May, 25 and 26 December             |
+| CAD                               | T+2 before 27 May 2024, T+1 from that day ([CSA Notice 24-101](https://fcnb.ca/sites/default/files/2023-12/2023-12-14-CSAN-24-101-E.pdf))                                                                                               | Weekends                                                                                                       |
+| Others                            | T+2                                                                                                                                                                                                                                     | Weekends                                                                                                       |
+
+The 2014 change was the date of most EU markets. Germany settled T+2 before it, and Spanish shares T+3 until 2016; the currency cannot tell them apart.
 
 Examples: a US sale on 30 December 2027 settles on 31 December 2027. A US sale on 31 December 2026 settles in January 2027, so its income belongs to 2027. An estimate close to the year end can miss the year, so it raises a notice: check the broker's confirmation and enter the real date on the trade.
 
@@ -224,8 +227,9 @@ The estimate assumes a market trade. For a buy or sale entered by hand that was 
 
 - **Sold this year, settled next year:** not in this result. A notice lists them.
 - **Sold last year, settled this year:** they belong to this year, but may already be in last year's return. If the app has a calculated session for last year that also uses `settlement`, they are counted without a question. Otherwise the form stays a draft until you say whether you already declared them. "Previous year" removes them from the result (their lots are still consumed); "this year" counts them. If last year's return contains them too, the strictly correct route is to correct that return ([art. 81 Ordynacji podatkowej](https://lexlege.pb.pl/ordynacja-podatkowa/art-81)) and declare them this year. A correction with an overpayment above PLN 10,000 needs a written justification since 1 October 2026 (Dz.U. 2026 poz. 846).
-- **Import last year's statement as well.** This year's statement does not list trades made in the last days of December. Without them, income that settles in January is missing. A notice says so when the session has no trade from the previous December.
-- **Keep one basis in consecutive years.** With `settlement` last year and `trade` this year, a sale made on 31 December would fall into neither. The app finds this gap when both sessions exist and keeps the form a draft.
+- **An answer is checked.** If you answered "previous year" but last year's calculated session uses `settlement` and left the sale out, no return contains it (`basis-switch-gap`). If you answered "this year" but that session counts the sale, both do (`boundary-sales-doubled`). The form is then a draft, lists the sales and offers both years. Either choice also sets the date basis of last year's session, so that the two agree; recalculate that session if it changed.
+- **Import last year's statement as well.** This year's statement does not list trades made in the last days of December. If last year's session uses `settlement` and has such a sale that this session lacks, the form is a draft and lists it (`boundary-sales-missing`). Without a session for last year, a notice asks you to check, unless this session has a trade that was made last year and settled this year.
+- **Keep one basis in consecutive years.** With `settlement` last year and `trade` this year, a sale made on 31 December would fall into neither. The app finds this gap when both sessions exist and keeps the form a draft. Buys that cover a short count as sales here.
 
 **Fetching and caching:** Rates are fetched from the NBP API (at most 93 days per request) and cached in IndexedDB. NBP publishes table A on business days around 12:15 Warsaw time and rejects requests for dates after today, so requests are always clamped to today (Europe/Warsaw). Days without a table are cached as holidays only once they are in the past; today's missing table is never cached. If the required rate is not published yet (an event dated today, or a settlement date in the future), it is reported as missing rather than replaced by an older rate. Recalculate after publication to pick up the correct rate.
 
@@ -405,6 +409,8 @@ Whether an exchange of shares is taxed depends on facts a broker statement does 
 
 Section G income cannot be reduced by losses, from this year or earlier ones.
 
+A `neutral` merger of shares that came from an earlier merger raises the notice `merger-neutral-repeated`: ust. 8db pkt 1 excludes them. The result does not change, because a 1:1 replacement within one issuer is not such a merger, and only you can tell.
+
 **Example:** 10 shares that cost 1,000 PLN become new shares worth 1,500 PLN plus 500 PLN in cash.
 
 | Treatment  | Poz. 22 / 23 | Section G income            | Cost of the new shares |
@@ -454,7 +460,7 @@ Note: `capitalGainTaxPln` in the summary is the **pre-rounding, pre-deduction** 
 
 - **Gross sell proceeds in PLN:** `proceeds × NBP_rate_from_day_before_sell` (poz. 22). The sell commission is not subtracted here; it is a cost (see above)
 
-**Other costs (Data → Other costs).** Costs that belong to no single trade are added to poz. 23, converted at the NBP rate of the last business day before payment. They count before the loss deduction, so poz. 28 falls with them.
+**Other costs (Data → Other costs).** Costs that belong to no single trade are added to poz. 23, converted at the NBP rate of the last business day before payment. They count before the loss deduction, so poz. 28 falls with them. Enter each cost once, in the session of the year in which you sold the securities it belongs to: a fee for securities not sold yet becomes a cost only when they are sold ([KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620)). A cost paid in an earlier year therefore counts too, at the rate of its own payment date. A cost paid after 31 December of the tax year is left out with a notice.
 
 - **Margin interest:** only the part of the credit spent on securities ([art. 23 ust. 1 pkt 38b](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-23), [MF brochure for 2026](https://podatki-arch.mf.gov.pl/media/11108/broszura-do-pit-38-za-2026-r-do-publikacji.pdf)).
 - **Account and market-data fees:** accepted in [KIS 716620](https://eureka.mf.gov.pl/informacje/podglad/716620), only for securities already sold. The ruling names derivatives when it accepts market-data fees; using it for shares is our reading.
@@ -482,7 +488,7 @@ In a year without sales they are left out and a notice says so.
 
 Rows from every imported year take part in matching, and the tax period is applied only afterwards, to events.
 
-1. **Pair dividend reversals.** Each negative dividend row pairs with one unconsumed positive row with the same `ISIN ?? symbol`, currency and kind, dated on or before it (at most 366 days earlier) and with the exact opposite amount. The most recent such row wins; ties go to the same date, then input order. If the two most recent matches fall in different tax years and this year is one of them, `reversal-ambiguous` makes the form a draft. Approximate amounts are never paired across dates: the tool does not cut income on a guess. A paired reversal takes the original's date **and NBP rate**, so the pair cancels to exactly 0 PLN (a reversal annuls a receipt, it is not one). A re-post is its own receipt on its own date, at that date's D-1 rate ([art. 11a ust. 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)).
+1. **Pair dividend reversals.** Each negative dividend row pairs with one unconsumed positive row with the same `ISIN ?? symbol`, currency and kind, dated on or before it (at most 366 days earlier) and with the exact opposite amount. The most recent such row wins; ties go to the same date, then input order. If the two most recent matches fall in different tax years and this year is one of them, `reversal-ambiguous` makes the form a draft and lists the reversal with the payments it may belong to. Approximate amounts are never paired across dates: the tool does not cut income on a guess. A paired reversal takes the original's date **and NBP rate**, so the pair cancels to exactly 0 PLN (a reversal annuls a receipt, it is not one). A re-post is its own receipt on its own date, at that date's D-1 rate ([art. 11a ust. 1](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/)).
 2. **Pair WHT refunds** with the withholding they undo, on the same rules. If several withholdings qualify, one on an event whose dividend was reversed the same day ranks first, then one on an event whose dividend nets to 0 or less, then the most recent. A paired refund takes the withholding's date and rate.
 3. **Group** the legs by key `YYYY-MM-DD:ISIN:CURRENCY:KIND` of their effective date (`SYMBOL` if no ISIN), so a payment that is posted, reversed and re-posted on the same day (`100`, `-100`, `100`) is netted to a single event of `100`. ADR fees are counted once per event. A fee dated on a payment that was later reversed to 0 moves to the re-post of the same instrument made on the reversal day, so the re-post is not overstated.
 4. **Attach unmatched WHT.** A withholding group whose date has no dividend event goes to the most recent earlier event of the same instrument within 366 days, otherwise to the earliest event up to 7 days later (WHT posted before its dividend). Events that still pay something (net above 0 after pairing) are preferred; an event reversed to 0 gets the withholding only when nothing else qualifies, because its credit would be capped at 0 and lost. Attached withholding keeps its own date and rate ([art. 11a ust. 3](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/): day of payment); an attached partial refund uses the event's withholding rate. The event shows `wht-matched-by-symbol`.
@@ -494,7 +500,11 @@ Rows from every imported year take part in matching, and the tax period is appli
 
 **Refund of WHT in a later year ([art. 45 ust. 3a](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45/)).** A refund received in a later year than a still-valid dividend is not netted into the earlier year, which keeps the credit (`wht-refunded-later`). In the year of the refund an info row carries `addBackPln`: the earlier year's deductible withholding minus the same with the refund netted in. A refund of the part above the treaty cap, which was never deducted, adds back 0. PIT-38 section G reduces poz. 48 by the add-back and adds any remainder to poz. 47; the Ministry of Finance gives no field placement for it, but poz. 49 comes out the same either way. Art. 45 ust. 3a covers only amounts deducted before, so you can enter the credit you really claimed; the add-back never exceeds it. Without an entry the computed figure is used and a notice states the assumption. Example: a refund of 15 PLN with 0 PLN claimed adds back nothing.
 
-**Polish dividends.** Poz. 47–48 are for foreign income. A dividend of a Polish company (`PL`) makes the form a draft: delete it if the payer withheld the tax. Otherwise it belongs in poz. 46, which kloPIT does not fill in.
+**Polish dividends.** Poz. 47–49 are for income from abroad (art. 30a ust. 9 and 11). The return shows the tax on a dividend from Poland (`PL`) only if the payer did not withhold it ([art. 45 ust. 3 and 3b](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45)):
+
+- **No tax withheld:** 19% goes into poz. 46, in full PLN. A dividend of PLN 1,000 gives 190.
+- **19% withheld:** the dividend is left out with the notice `polish-dividend-withheld`. A tax up to PLN 0.60 below 19% counts as full, because payers round base and tax to full PLN (art. 63 § 1 OP). If the tax was withheld for an omnibus account (art. 30a ust. 2a), enter the dividend yourself in poz. 65 (art. 45 ust. 3c).
+- **Partly withheld:** the missing part goes into poz. 46 and the form is a draft (`polish-dividend`).
 
 **Dividend country (ADRs and payments in lieu).** Art. 30a ust. 9 updof limits the credit by the treaty with the _source state_ of the dividend:
 
@@ -734,7 +744,7 @@ Crypto is not supported. Fields poz36–poz45 are set to 0.
 
 **Grounding:**
 
-- PIT-38(18) `poz. 46` is for art. 29, 30, and 30a flat-rate tax not collected by a payer, excluding the tax shown separately in `poz. 47`, `poz. 48`, and section H. kloPIT currently leaves this at `0` because supported dividends and credit interest are routed to `poz. 47-49`.
+- PIT-38(18) `poz. 46` is for art. 29, 30, and 30a flat-rate tax not collected by a payer, excluding the tax shown separately in `poz. 47`, `poz. 48`, and section H. kloPIT enters the tax on dividends from Poland that the payer did not withhold (`sectionGDomesticFlatTax`). Foreign dividends and credit interest are routed to `poz. 47-49`.
 - PIT-38(18) `poz. 47` is the flat-rate tax from foreign art. 30a ust. 1 pkt 1-5 income (the form's scope; § 1a rounding applies only to pkt 1–3). This includes dividends and merger income under art. 30a ust. 1 pkt 4 (see [Mergers](#mergers)) and supported broker credit interest under art. 30a ust. 1 pkt 3.
 - PIT-38(18) `poz. 48` is foreign tax paid under art. 30a ust. 9, converted to PLN and capped per part (art. 30a ust. 9) so each credit cannot exceed its own part's tax.
 - PIT-38(18) `poz. 49` is the difference `poz. 47 - poz. 48`, computed per component: dividend difference to full złoty (art. 63 § 1), interest difference up to the grosz (art. 63 § 1a).
@@ -911,31 +921,36 @@ Choices that belong to one row are made on that row: merger treatment, loss meth
 
 **Notices.** The calculation stores what it found (`TaxSummary.notices`). A **draft** notice can change this year's result: the form stays a draft and copying is disabled until you act.
 
-| Draft notice               | Raised when                                                                                        | Cleared by                                                                    |
-| -------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| `merger-unclassified`      | A merger that matters this year has no treatment                                                   | Choosing one                                                                  |
-| `merger-value-missing`     | `taxable` without a value for the new shares                                                       | Entering the value                                                            |
-| `split-ratio-invalid`      | A sale or short cover uses shares held through a split whose stored ratio is 0 or missing          | Entering the split ratio                                                      |
-| `boundary-sales-undecided` | Sales from last year settled this year, and the app cannot tell whether you declared them          | Answering the question                                                        |
-| `basis-switch-gap`         | Last year's session uses `settlement`, this one `trade`, and a sale falls between them             | Using one basis in both sessions                                              |
-| `reversal-ambiguous`       | A dividend or tax reversal could belong to either of two years, or corrections exceed the payment  | Editing or deleting the rows                                                  |
-| `carry-in-date-conflict`   | A sale uses lots that replaced a dated carry-in with another date                                  | Editing the carry-in                                                          |
-| `country-conflict`         | Rows of one symbol carry ISINs of different countries, and foreign tax or a dividend depends on it | Country mapping                                                               |
-| `credit-country-unknown`   | Foreign tax is credited for an unknown country with the `treaty` cap                               | Country mapping                                                               |
-| `polish-dividend`          | A dividend of a Polish company                                                                     | Deleting it if the payer withheld the tax; otherwise fill in poz. 46 yourself |
-| `sale-tax-suspected`       | Withholding that is probably tax on a sale                                                         | Setting its purpose                                                           |
+| Draft notice               | Raised when                                                                                                                                       | Cleared by                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `merger-unclassified`      | A merger that matters this year has no treatment                                                                                                  | Choosing one                                                               |
+| `merger-value-missing`     | `taxable` without a value for the new shares                                                                                                      | Entering the value                                                         |
+| `split-ratio-invalid`      | A sale or short cover uses shares held through a split whose stored ratio is 0 or missing                                                         | Entering the split ratio                                                   |
+| `boundary-sales-undecided` | Sales from last year settled this year, and the app cannot tell whether you declared them                                                         | Answering the question                                                     |
+| `basis-switch-gap`         | Neither year counts a sale from the end of last year, because of the date bases or because your answer contradicts last year's calculated session | Choosing the year in which it counts                                       |
+| `boundary-sales-doubled`   | Your answer counts such a sale this year, and last year's calculated session counts it too                                                        | Choosing the year in which it counts                                       |
+| `boundary-sales-missing`   | Last year's session leaves such a sale to this year, and this session does not have it                                                            | Importing last year's statement here                                       |
+| `reversal-ambiguous`       | A dividend or tax reversal could belong to either of two years, or corrections exceed the payment                                                 | Deleting the reversal and the payment it cancels, or lowering that payment |
+| `carry-in-date-conflict`   | A sale uses lots that replaced a dated carry-in with another date                                                                                 | Editing the carry-in                                                       |
+| `country-conflict`         | Rows of one symbol carry ISINs of different countries, and foreign tax or a dividend depends on it                                                | Country mapping                                                            |
+| `credit-country-unknown`   | Foreign tax is credited for an unknown country with the `treaty` cap                                                                              | Country mapping                                                            |
+| `polish-dividend`          | A dividend from Poland with less than 19% tax withheld                                                                                            | Correcting the withholding rows; otherwise fill in poz. 46 yourself        |
+| `sale-tax-suspected`       | Withholding that is probably tax on a sale                                                                                                        | Setting its purpose                                                        |
 
-| Info notice                                         | Meaning                                                               |
-| --------------------------------------------------- | --------------------------------------------------------------------- |
-| `boundary-sales-counted`, `boundary-sales-excluded` | How last year's sales settled this year were treated                  |
-| `settles-next-year`                                 | Sales of this year that belong to next year                           |
-| `settlement-estimated-year-end`                     | An estimated settlement date within three business days of a year end |
-| `check-previous-december`                           | No trade from the previous December in the session                    |
-| `borrow-fee-unallocated`                            | A borrow fee matches no open short and is left out                    |
-| `merger-cash-mismatch`                              | The statement's cash total does not match the shares held             |
-| `other-costs-without-sales`                         | Other costs left out because the year has no sale                     |
-| `refund-add-back-assumed`                           | The add-back for refunded tax assumes you claimed the computed credit |
-| `skipped-rows`                                      | Statement rows that could not be read                                 |
+| Info notice                                         | Meaning                                                                                                 |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `boundary-sales-counted`, `boundary-sales-excluded` | How last year's sales settled this year were treated                                                    |
+| `settles-next-year`                                 | Sales of this year that belong to next year                                                             |
+| `settlement-estimated-year-end`                     | An estimated settlement date within three business days of a year end                                   |
+| `check-previous-december`                           | No trade in the session was made last year and settled this year, and there is no session for last year |
+| `borrow-fee-unallocated`                            | A borrow fee matches no open short and is left out                                                      |
+| `merger-cash-mismatch`                              | The statement's cash total does not match the shares held                                               |
+| `merger-neutral-repeated`                           | A neutral merger of shares that came from an earlier merger (art. 24 ust. 8db pkt 1)                    |
+| `other-costs-after-year`                            | Other costs left out because they were paid after the year                                              |
+| `other-costs-without-sales`                         | Other costs left out because the year has no sale                                                       |
+| `polish-dividend-withheld`                          | A dividend from Poland left out because the payer withheld the tax                                      |
+| `refund-add-back-assumed`                           | The add-back for refunded tax assumes you claimed the computed credit                                   |
+| `skipped-rows`                                      | Statement rows that could not be read                                                                   |
 
 The older checks (missing rate or cost, inconsistent carry-in, unassigned account, unmatched short cover, merger of a short) are separate counts and also make the form a draft.
 
@@ -1009,7 +1024,7 @@ When you download your Activity Statement from Interactive Brokers and import it
 
 ### Files are imported whole or not at all
 
-- **The same file twice:** each file's SHA-256 is stored with the session, and a file with identical content is refused. This compares whole files. Two statements with overlapping periods still duplicate the rows they share, and files imported before DB v18 have no stored hash.
+- **The same file twice:** each file's SHA-256 is stored with the session, and a file with identical content is refused. This compares whole files. Two statements with overlapping periods still duplicate the rows they share. Files imported before DB v18 have no stored hash. While the session has such a file of the same broker, a new file is refused if all its trades, dividends, taxes and interest are already in the session.
 - **Nothing found:** an IBI or Schwab file that yields no rows is an error, not an empty success.
 - **One transaction:** rows, file record, broker country and warnings are stored together. If the session was deleted in the meantime, nothing is stored.
 - **Unreadable values are never zero:** a trade with a missing or unreadable quantity, price, proceeds or commission is skipped and reported. So is a date that does not exist (31 February) and a number with a decimal comma (`1,5`); a comma is accepted only between groups of three digits (`1,234.50`).
