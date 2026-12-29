@@ -147,6 +147,16 @@ for (const locale of LOCALES) {
     }
   });
 
+  // Pages are prerendered: a year in <title> or the description goes stale.
+  void test(`${locale}: PIT-38 page title and description contain no year`, () => {
+    for (const key of [
+      'page_pit38_meta_title',
+      'page_pit38_meta_description',
+    ]) {
+      assert.doesNotMatch(messages[key] ?? '', /\{\w*year\w*\}|20\d\d/i, key);
+    }
+  });
+
   void test(`${locale}: head, error and byline keys present`, () => {
     for (const key of NEW_KEYS) {
       assert.ok(messages[key], `${locale}.json missing key: ${key}`);

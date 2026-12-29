@@ -9,7 +9,9 @@
     Table,
     Upload,
   } from '@lucide/svelte';
+  import { onMount } from 'svelte';
 
+  import GroundingLink from '#lib/components/docs/GroundingLink.svelte';
   import FaqTeaser from '#lib/components/home/FaqTeaser.svelte';
   import HowItWorks from '#lib/components/home/HowItWorks.svelte';
   import WhyPillars from '#lib/components/home/WhyPillars.svelte';
@@ -17,15 +19,21 @@
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
+  import { getFilingYear } from '#lib/utils/filing-year.js';
 
   pageTitle.set(m.nav_home());
 
-  const filingYear = new Date().getFullYear() - 1;
-  const deadline = `30.04.${filingYear + 1}`;
-  const deadlineLine = m.home_trust_deadline({
-    year: String(filingYear),
-    deadline,
+  // Prerendered with the build date, so recompute in the browser.
+  let filing = $state.raw(getFilingYear({ today: new Date() }));
+  onMount(() => {
+    filing = getFilingYear({ today: new Date() });
   });
+  const deadlineLine = $derived(
+    m.home_trust_deadline({
+      year: String(filing.year),
+      deadline: filing.deadline,
+    }),
+  );
 
   const featureCards = [
     {
@@ -107,12 +115,20 @@
       class="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-8"
     >
       <div class="max-w-xl">
-        <span
-          class="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/70 bg-white/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300"
-        >
-          <CalendarClock size={11} />
-          {deadlineLine}
-        </span>
+        <div class="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <a
+            href={localizeHref('/docs/pit-38')}
+            class="inline-flex items-center gap-1.5 rounded-full border border-emerald-300/70 bg-white/70 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-emerald-700 transition hover:border-emerald-400 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-300 dark:hover:bg-emerald-500/25"
+          >
+            <CalendarClock size={11} />
+            {deadlineLine}
+          </a>
+          <GroundingLink
+            href="https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-45"
+            label="Ustawa o PIT, art. 45"
+            class="text-[11px]"
+          />
+        </div>
         <h2
           id="home-cta-heading"
           class="mb-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl dark:text-slate-100"
