@@ -35,7 +35,7 @@
   const wrapperClass = $derived(
     variant === 'inline'
       ? `ml-1 inline-flex max-w-full flex-wrap items-center gap-1 align-baseline text-[0.72rem] leading-none ${className}`
-      : `grid gap-2 text-sm text-slate-700 sm:grid-cols-2 dark:text-slate-300 ${className}`,
+      : `grid grid-cols-1 gap-2 text-sm text-slate-700 sm:grid-cols-2 dark:text-slate-300 ${className}`,
   );
 
   const ariaLabel = (source: GroundingSource) => {
