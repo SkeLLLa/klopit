@@ -4,50 +4,69 @@ on:
   pull_request:
     branches: [master, next]
 
+# Nothing is granted by default; each job asks for what it needs.
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  workflow-lint:
+    name: Workflow lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: arbitre zizmor
+          cache: false
+      - name: arbitre
+        run: arbitre
+      - name: zizmor
+        run: zizmor .github/
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   commitlint:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - uses: wagoid/commitlint-github-action@v6
+          persist-credentials: false
+      - uses: wagoid/commitlint-github-action@b948419dd99f3fd78a6548d48f94e3df7f6bf3ed # v6.2.1
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
-      id-token: write
-    strategy:
-      matrix:
-        node-version: [26.x]
+      contents: read
+      id-token: write # Codecov OIDC
     steps:
-      - uses: actions/checkout@v7
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: ${{ matrix.node-version }}
-      - uses: pnpm/action-setup@v6
-        name: Install pnpm
-        id: pnpm-install
+          persist-credentials: false
+      - name: Install node and pnpm (versions from .mise.toml)
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          run_install: false
-      - name: Get pnpm store directory
-        id: pnpm-cache
-        run: |
-          echo "PNPM_CACHE_DIR=$(pnpm store path)" >> $GITHUB_ENV
-      - uses: actions/cache@v6
-        name: Setup pnpm cache
-        with:
-          path: ${{ env.PNPM_CACHE_DIR }}
-          key: ${{ runner.os }}-pnpm-store-${{ hashFiles('**/pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-
+          install_args: node pnpm
+          cache: false
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
       - name: Lint
-        run: pnpm i18n && pnpm exec oxlint --type-aware --deny-warnings --format github
+        run: pnpm i18n && pnpm exec oxlint --type-aware --deny-warnings --report-unused-disable-directives --format github
       - name: Format
         run: pnpm format:check
       - name: Type check
@@ -55,7 +74,7 @@ jobs:
       - name: Test
         run: pnpm test:unit
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
           disable_search: true
@@ -63,14 +82,3 @@ jobs:
           flags: js_open_source
           fail_ci_if_error: false
           verbose: true
-
-  dependabot:
-    needs: [build]
-    runs-on: ubuntu-latest
-    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'SkeLLLa/klopit'
-    steps:
-      - name: Dependabot metadata
-        id: metadata
-        uses: dependabot/fetch-metadata@v3.1.0
-        with:
-          github-token: '${{ secrets.GITHUB_TOKEN }}'

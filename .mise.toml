@@ -12,6 +12,9 @@ missing_tools = "always"
 node = "26.15.1"
 pnpm = "12.11.2"
 mkcert = "1.4.4"
+# Workflow lint and security audit (`lint:actions`).
+arbitre = "3.1.0"
+zizmor = "1.31.1"
 
 [tasks.certs]
 description = "Create a dev TLS certificate in .certs/ (extra hosts as args, e.g. a LAN IP)"
@@ -40,3 +43,12 @@ fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n');
 "
 echo "Synced: node=$NODE_VERSION pnpm=$PNPM_VERSION"
 '''
+
+[tasks."lint:actions"]
+description = "arbitre and zizmor on the GitHub workflows and dependabot.yml"
+run = ["arbitre", "zizmor --offline .github/"]
+
+[tasks.check]
+description = "Everything CI checks; builds first, so build-dependent tests run too"
+depends = ["lint:actions"]
+run = ["pnpm build", "pnpm test"]

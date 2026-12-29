@@ -1,3 +1,12 @@
+# Supply-chain guards: refuse provenance downgrades and versions younger than 3 days.
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # Published in December 2024 by the usual maintainer, but without the provenance that 4.0.1 had.
+  # Dev-only, through svelte-check. Remove once svelte-check moves to chokidar 5.
+  - chokidar@4.0.3
+minimumReleaseAge: 4320
+# Keeps the tarball URLs of a local registry mirror out of the lockfile.
+lockfileIncludeTarballUrl: false
 allowBuilds:
   maplibre-gl: false
 overrides:
