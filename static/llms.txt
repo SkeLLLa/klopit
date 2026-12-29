@@ -95,11 +95,15 @@ kloPIT calculates Polish PIT-38 and PIT/ZG values from foreign-broker trades, di
 - Import CSV from Charles Schwab (ESPP deposits, RSU vests, sales). Schwab dividends are not imported (add dividends and their withholding by hand).
 - Manual entry for trades, dividends (with the tax withheld abroad) and carry-in positions for any other broker.
 - Capital gains via FIFO per ISIN and per broker account (art. 24 ust. 10 ustawy o PIT), with lot-level isolation for ESPP grants.
-- NBP Table A average exchange rates from the business day preceding each transaction or dividend.
-- Foreign dividend withholding credit capped per dividend at the lower of 19% and the bilateral tax-treaty rate.
-- PIT-38 Section C (proceeds and costs), Section D (tax base and 19% tax), Section G (foreign dividends), Section H (total tax due).
+- NBP Table A average exchange rates from the last business day before the tax date of each trade and the payment date of each dividend.
+- Foreign dividend withholding credit capped per dividend at the lower of 19% and the tax-treaty rate (default), or at 19% as an option.
+- Settlement date decides the NBP rate and the tax year of a sale (default for new sessions); trade date is an option. Missing settlement dates are estimated.
+- Mergers: the user chooses neutral or taxable treatment. Spin-offs, securities lending, options, futures and crypto-assets are not calculated.
+- PIT-38 Section C (proceeds and costs), Section D (tax base and 19% tax), Section G (tax on foreign dividends and interest, and the payment summary with the total tax due in poz. 51). Section H (monthly flat-rate tax) and sections E and F (crypto-assets) are not calculated.
+- Field numbers of the PIT-38 edition for the tax year, from 2021 on.
 - PIT/ZG per-country breakdown using ISIN country mapping.
-- Loss carryforward over 5 years with the 50% annual cap.
+- Loss carryforward over 5 years: up to 50% of the loss per year, or a one-off deduction of up to 5 000 000 zł, chosen per loss.
+- Other costs entered by hand: margin interest, account and market-data fees.
 - Carry-in positions across tax years.
 - Symbol-to-country override table for treaty rate selection.
 
@@ -113,6 +117,7 @@ Polish personal income tax act (ustawa z dnia 26 lipca 1991 r. o podatku dochodo
 - art. 45 ust. 1 i ust. 1a pkt 1 ustawy o PIT — filing window 15 February – 30 April of the following year; a separate return for art. 30b income
 - art. 30a ust. 1 pkt 4 ustawy o PIT — 19% flat tax on dividends and other income from a share in the profits of legal persons
 - art. 30a ust. 9 ustawy o PIT — deduction of tax paid abroad on dividends, capped at the tax at 19%
+- art. 17 ust. 1ab pkt 1 ustawy o PIT — revenue from a sale arises when ownership passes to the buyer (in practice, at settlement)
 - art. 11a ust. 1–2 ustawy o PIT — foreign-currency income and costs converted at the NBP average rate from the last business day before the income or cost date
 - art. 24 ust. 10 ustawy o PIT — FIFO when the purchase price cannot be identified, applied separately for each securities account
 - art. 9 ust. 3 ustawy o PIT — loss carryforward: 5 years, at most 50% of the loss per year, or a one-off deduction of up to 5 000 000 zł

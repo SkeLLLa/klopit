@@ -115,7 +115,8 @@ await writeJson('static/ai/summary.json', {
   'repository': 'https://github.com/SkeLLLa/klopit',
   'requiresAuth': false,
   'supportedBrokers': [...brokerNames, 'Manual entry'],
-  'supportedYears': '2019+',
+  // PIT-38 field numbers are mapped from edition (15), tax year 2021, on.
+  'supportedYears': '2021+',
   'taxForm': 'PIT-38',
   'taxJurisdiction': 'Poland',
 });
@@ -173,9 +174,10 @@ await writeJson('static/ai/service.json', {
     'Ustawa o PIT art. 45 ust. 1 i ust. 1a pkt 1 (termin 15 lutego - 30 kwietnia, odrebne zeznanie)',
     'Ustawa o PIT art. 30a ust. 1 pkt 4 (dywidendy, ryczalt 19%)',
     'Ustawa o PIT art. 30a ust. 9 (odliczenie podatku zagranicznego od dywidend, limit 19%)',
+    'Ustawa o PIT art. 17 ust. 1ab pkt 1 (przychod w dniu przeniesienia wlasnosci papierow)',
     'Ustawa o PIT art. 11a ust. 1-2 (kurs sredni NBP z ostatniego dnia roboczego poprzedzajacego)',
     'Ustawa o PIT art. 24 ust. 10 (FIFO, odrebnie dla kazdego rachunku papierow wartosciowych)',
-    'Ustawa o PIT art. 9 ust. 3 (rozliczenie strat)',
+    'Ustawa o PIT art. 9 ust. 3 (rozliczenie strat: 50% rocznie albo jednorazowo do 5 mln zl)',
     'Ordynacja podatkowa art. 63 par. 1a (zaokraglenia)',
     'OECD MTC art. 13 (capital gains)',
   ],

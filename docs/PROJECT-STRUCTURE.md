@@ -17,7 +17,7 @@ klopit/
 │   │   │   ├── types.ts          # ParserDefinition (CSV / PDF), StatementParser
 │   │   │   ├── index.ts          # ALL_PARSERS (register new brokers here)
 │   │   │   ├── registry.ts       # getParserDefinition(), supportedBrokers()
-│   │   │   ├── shared/           # csv-parser.ts, csv-utils.ts
+│   │   │   ├── shared/           # csv-parser.ts, csv-utils.ts, warning-codes.ts (codes of import warnings)
 │   │   │   ├── ibkr/             # Interactive Brokers CSV: index, sections, entity-country
 │   │   │   ├── ibi/              # IBI PDF: index, confirmation, espp, rsu, pdf-extract, companies, shared
 │   │   │   └── schwab/           # Charles Schwab CSV (equity awards): index
@@ -26,12 +26,13 @@ klopit/
 │   │   └── tax/
 │   │       ├── calculator.ts     # calculateTaxes(): orchestrates the pure pipeline
 │   │       ├── capital-gains.ts  # Per-account FIFO matching, cost basis, carry-ins
+│   │       ├── settlement.ts     # Estimated settlement dates: cycles and holidays per currency
 │   │       ├── accounts.ts       # Account keys and FIFO queue keys
 │   │       ├── transfers.ts      # Account-to-account transfers of lots
 │   │       ├── shortfall.ts      # Explains sells of shares an account does not hold
 │   │       ├── incentive.ts      # RSU / ESPP regime: extra cost of incentive buy lots
-│   │       ├── corporate-actions.ts  # Splits and mergers
-│   │       ├── dividends.ts      # Dividends, withholding, treaty cap
+│   │       ├── corporate-actions.ts  # Splits and mergers (neutral / taxable)
+│   │       ├── dividends.ts      # Dividends, withholding, credit cap
 │   │       ├── credit-interest.ts    # Broker credit interest
 │   │       ├── loss-carry-forward.ts # Prior-year loss deduction (poz. 30)
 │   │       ├── opp.ts            # 1.5% OPP donation
@@ -44,18 +45,18 @@ klopit/
 │   │       └── ...
 │   │
 │   ├── lib/                      # Imported as `#lib/...` (package `imports`)
-│   │   ├── db.ts                 # Dexie database schema (current version v17) & initialization
+│   │   ├── db.ts                 # Dexie database schema (current version v18) & initialization
 │   │   ├── db-tables.ts          # INPUT_TABLES / DERIVED_TABLES classification
 │   │   ├── db-migrations.ts, db-hooks.ts
 │   │   ├── nav.ts                # Navigation & page metadata
 │   │   ├── services/
-│   │   │   ├── session.ts        # Session CRUD (create, read, update, delete)
+│   │   │   ├── session.ts        # Session CRUD, resolveCalculationOptions()
 │   │   │   ├── import.ts         # Import orchestration (parser lookup, parse, bulkAdd)
 │   │   │   ├── import-files.ts   # Multi-file import wrapper used by the UI
-│   │   │   ├── import-warnings.ts
-│   │   │   ├── tax.ts            # Tax calculation coordination (rates -> calculator -> persist)
+│   │   │   ├── import-warnings.ts # Groups warnings, translates them on display
+│   │   │   ├── tax.ts            # Tax calculation coordination (rates -> calculator -> commit check -> persist)
 │   │   │   ├── rates.ts          # NBP rate cache (Dexie), fixing lookups, session prefetch
-│   │   │   ├── data.ts           # Row-level CRUD (trades, dividends, etc)
+│   │   │   ├── data.ts           # Row-level CRUD (trades, dividends, other costs, etc)
 │   │   │   ├── accounts.ts       # Accounts of a session
 │   │   │   ├── carry-in.ts       # Carry-in positions
 │   │   │   ├── incentive.ts      # RSU / ESPP regime per symbol
@@ -64,6 +65,8 @@ klopit/
 │   │   │   ├── live-query.svelte.ts    # Dexie → Svelte reactivity bridge
 │   │   │   ├── stale.ts          # isSessionStale()
 │   │   │   ├── tax-form-status.ts # Incomplete / stale checks that block copying values
+│   │   │   ├── filing-year.ts    # Tax year and deadline of the next PIT-38
+│   │   │   ├── pit38-edition.ts  # PIT-38 field numbers per form edition
 │   │   │   ├── format-pln.ts     # PLN currency formatting
 │   │   │   └── ...
 │   │   ├── state/                # Shared state (session.svelte.ts, theme, sidebar, logger, ...)
@@ -72,7 +75,8 @@ klopit/
 │   │   │   ├── ui/               # Small shared widgets (ThemeToggle, LanguagePicker, ...)
 │   │   │   ├── layout/           # Header, Sidebar, Footer
 │   │   │   ├── home/             # Home page blocks
-│   │   │   ├── docs/             # Docs page helpers (grounding links, legal claims)
+│   │   │   ├── docs/             # Docs page helpers, sources.ts (shared registry of legal sources)
+│   │   │   ├── CalculationNotes.svelte # Options used and notices of a result
 │   │   │   ├── PriorLossTable.svelte
 │   │   │   └── DeleteConfirm.svelte
 │   │   └── paraglide/            # Generated i18n runtime and messages (gitignored)
@@ -90,7 +94,6 @@ klopit/
 │   │   │   ├── MetricCards.svelte
 │   │   │   ├── GainsTaxDonut.svelte
 │   │   │   ├── PortfolioDonut.svelte
-│   │   │   ├── SymbolBarChart.svelte
 │   │   │   └── ...
 │   │   ├── data/
 │   │   │   ├── +page.svelte      # Data page (orchestrator)
@@ -102,7 +105,7 @@ klopit/
 │   │   │   ├── DividendsTable.svelte, WithholdingTable.svelte
 │   │   │   ├── CorporateActionsTable.svelte, CarryInTable.svelte
 │   │   │   ├── CreditInterestTable.svelte, CountryMappingTable.svelte
-│   │   │   ├── IncentiveRegimeBar.svelte
+│   │   │   ├── IncentiveRegimeBar.svelte, OtherCostsTable.svelte
 │   │   │   └── ...
 │   │   └── tax-form/
 │   │       ├── +page.svelte      # Tax form page (orchestrator, auto-calc, Recalculate button, stale banner)
@@ -172,6 +175,7 @@ ImportDialog (UI)
 ↓
 
 import.ts (service)
+  → SHA-256 of the file (an identical file in the session is refused)
   → get ParserDefinition from registry
   → CSV parser (kind 'csv'): read file as text, createParser(),
     feed lines one-by-one, finish()
@@ -196,9 +200,9 @@ ParsedStatement contains:
 ↓
 
 import.ts (service)
-  → validate statement
-  → show warnings to user
-  → bulkAdd() to IndexedDB:
+  → a file without any rows is an error
+  → one transaction: check that the session exists, then bulkAdd() rows,
+    file record and warnings to IndexedDB:
     - TradeRecord[]
     - DividendRecord[]
     - CorporateActionRecord[]
@@ -260,7 +264,10 @@ tax.ts (service)
   → query IndexedDB:
     - all trades, dividends, withholding taxes, fees, credit interests
     - corporate actions, carry-in positions, symbol country overrides
-    - prior year losses (optional)
+    - prior year losses, other costs (optional)
+    - all in one transaction, kept as a fingerprint
+  → resolveCalculationOptions() (session.ts): date basis, credit cap, borrow fees
+  → set the tax date of each trade (tax/settlement.ts)
   → prefetch NBP rates (rates.ts, cached in db.nbpRates)
   → enrich trades / dividends / credit interests with NBP rates
   → call core/tax/calculator.ts
@@ -272,9 +279,10 @@ calculator.ts (pure TS, no network)
      - per-account FIFO queues, account transfers, carry-ins
      - incentive (RSU / ESPP) cost for incentive buy lots
      - cost basis and gain/loss per sell, in PLN
+     - borrow fees on covered shorts; merger income goes to section G
 
   2. calculateDividends() (tax/dividends.ts)
-     - match withholding taxes, apply per-dividend treaty cap
+     - match withholding taxes, apply per-dividend credit cap
      - PLN tax owed per dividend
 
   3. calculateCreditInterest()
@@ -300,8 +308,9 @@ Returns (TaxCalculationResult): {
 ↓
 
 tax.ts (service)
-  → save to IndexedDB:
-    - TaxSummaryRecord (includes pit38 fields)
+  → in one transaction: re-read the inputs, compare, then save to IndexedDB
+    (on a difference: calculate once more, then give up without saving):
+    - TaxSummaryRecord (includes pit38 fields, options used, notices)
     - TradeResultRecord[] (for dashboard charts)
     - DividendResultRecord[], CreditInterestResultRecord[]
   → session.calculatedAt updated
@@ -352,11 +361,6 @@ PortfolioDonut.svelte
 
 ↓
 
-SymbolBarChart.svelte
-  → visualizes: proceeds vs cost by symbol (bar chart)
-
-↓
-
 User sees dashboard ✓
 ```
 
@@ -369,6 +373,9 @@ User sees dashboard ✓
 | **CSV + PDF Parsers**  | `src/core/parsers/`                             | `index.ts` (`ALL_PARSERS`)    |
 | **Exchange Rates**     | `src/core/nbp.ts`, `src/lib/services/rates.ts`  | Called by `tax.ts` service    |
 | **FIFO Algorithm**     | `src/core/tax/capital-gains.ts`                 | Called by calculator          |
+| **Settlement Dates**   | `src/core/tax/settlement.ts`                    | Called by `tax.ts` service    |
+| **Options**            | `src/lib/services/session.ts`                   | `resolveCalculationOptions()` |
+| **Legal Sources**      | `src/lib/components/docs/sources.ts`            | Docs and app pages            |
 | **Account Transfers**  | `src/core/tax/transfers.ts`                     | Called by capital-gains       |
 | **RSU / ESPP Regime**  | `src/core/tax/incentive.ts`                     | Called by capital-gains       |
 | **Tax Calc**           | `src/core/tax/calculator.ts`                    | `tax.ts` service              |
@@ -417,11 +424,12 @@ test/
 
 ### Level 2: Service Integration (No full UI)
 
-Planned future tests for:
+Tests on `fake-indexeddb`:
 
-- Session CRUD
-- Import pipeline (parser → DB)
-- Tax calculation flow (calculation → results stored)
+- Session CRUD and options (`test/session.test.ts`)
+- Import pipeline, parser → DB (`test/import-service.test.ts`)
+- Data entry (`test/data-service.test.ts`)
+- Tax calculation flow, calculation → results stored (`test/tax-service.test.ts`)
 
 ### Level 3: UI/Component Tests
 
@@ -559,6 +567,7 @@ pnpm build
 | ------------- | --------------------------------------------------------------------- | ----------------------------------- |
 | Run tests     | `pnpm test:unit:local`                                                | `test/`                             |
 | Type check    | `pnpm lint:types`                                                     | All `.ts` / `.svelte`               |
+| Check all     | `mise run check`                                                      | Workflow lint, build, lint, tests   |
 | Lint          | `pnpm lint`                                                           | svelte-check, oxlint, oxfmt --check |
 | Format        | `pnpm format`                                                         | oxfmt, run manually                 |
 | Build         | `pnpm build`                                                          | → `build/`                          |
