@@ -31,6 +31,10 @@
     {m.page_docs_ibi()}
   </h1>
 
+  <p class="leading-relaxed text-slate-700 dark:text-slate-300">
+    {m.docs_ibi_intro()}
+  </p>
+
   <p class="text-slate-600 dark:text-slate-400">
     {m.page_docs_desc_ibi()}
   </p>
