@@ -46,7 +46,10 @@ void test('converter handles the docs subset', () => {
 });
 
 void test('llms-full.txt contains every English docs URL from the sitemap', (t) => {
-  if (!existsSync(build)) return t.skip(SKIP);
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
   const full = read('llms-full.txt');
   const english = docsUrls().filter(
     (u) => !/^https:\/\/klopit\.co\.pl\/(pl|uk)\//.test(u),
@@ -60,7 +63,10 @@ void test('llms-full.txt contains every English docs URL from the sitemap', (t) 
 });
 
 void test('llms-full.txt and mirrors have no leftover HTML or script content', (t) => {
-  if (!existsSync(build)) return t.skip(SKIP);
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
   const files = [
     'llms-full.txt',
     ...docsUrls().map((u) => `${u.slice(SITE.length)}index.md`),
@@ -81,7 +87,10 @@ void test('llms-full.txt and mirrors have no leftover HTML or script content', (
 });
 
 void test('every docs page has a markdown mirror per locale', (t) => {
-  if (!existsSync(build)) return t.skip(SKIP);
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
   const urls = docsUrls();
   for (const locale of ['en', 'pl', 'uk']) {
     const prefix =
@@ -97,7 +106,10 @@ void test('every docs page has a markdown mirror per locale', (t) => {
 });
 
 void test('markdown links are absolute', (t) => {
-  if (!existsSync(build)) return t.skip(SKIP);
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
   const links = [...read('llms-full.txt').matchAll(/\]\(([^)\s]+)\)/g)].map(
     (m) => m[1],
   );
@@ -108,7 +120,10 @@ void test('markdown links are absolute', (t) => {
 });
 
 void test('markdown and text outputs stay out of the sitemap', (t) => {
-  if (!existsSync(build)) return t.skip(SKIP);
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
   const xml = read('sitemap.xml');
   assert.doesNotMatch(xml, /\.md<|\.txt<|llms-full/);
   assert.ok(readdirSync(build).includes('llms-full.txt'));

@@ -403,7 +403,7 @@ void describe('backup export / import', () => {
             '"files":[],"extra":{"$date":"x","other":1}',
           ),
           database.verno,
-        ).tables['sessions']?.[1],
+        ).tables['sessions'][1],
       ).includes('"other":1'),
       true,
     );
