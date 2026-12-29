@@ -47,10 +47,11 @@ for (const page of ['index.html', 'pl/index.html']) {
 
 // Measured 2026-12: docs 41, faq 40, ibi 39, support 38 preloads. Count bounds
 // are that + ~10%; size bounds are from 2026-10 (162-189 KB raw + ~10%).
+// FAQ: raised from 208 KB in 2026-12 for longer answers in all three languages.
 const PAGE_BUDGETS: Record<string, { preloads: number; kb: number }> = {
   'docs/index.html': { preloads: 45, kb: 193 },
-  'docs/faq/index.html': { preloads: 44, kb: 208 },
-  'pl/docs/faq/index.html': { preloads: 44, kb: 208 },
+  'docs/faq/index.html': { preloads: 44, kb: 214 },
+  'pl/docs/faq/index.html': { preloads: 44, kb: 214 },
   'docs/ibi/index.html': { preloads: 43, kb: 179 },
   'support/index.html': { preloads: 42, kb: 200 },
 };
