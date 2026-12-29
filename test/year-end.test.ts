@@ -69,6 +69,18 @@ const find = (args: {
 const quantities = (trades: Trade[]) =>
   yearEndDisposals({ trades, year: 2026 }).map((sale) => sale.quantity);
 
+/** A calculated session by trade date: it counts all these sales. */
+const inTradeSession = (...trades: Trade[]) => [
+  before(trades, { tradeDateBasis: 'trade' }),
+];
+
+const doubled = (ours: Trade[], theirs: Trade[]) =>
+  find({
+    trades: ours,
+    sessions: inTradeSession(...theirs),
+    options: { boundarySales: 'this-year' },
+  }).found;
+
 void describe('yearEndDisposals', () => {
   void it('takes December sales and earlier ones that settle later', () => {
     assert.deepEqual(
@@ -162,11 +174,83 @@ void describe('findYearEndProblems', () => {
       options: { boundarySales: 'previous-year' },
     });
     assert.deepEqual(gap.found, [['basis-switch-gap', 1]]);
-    const doubled = find({
+    const result = find({
       trades,
       sessions,
       options: { boundarySales: 'this-year' },
     });
-    assert.deepEqual(doubled.found, [['boundary-sales-doubled', 1]]);
+    assert.deepEqual(result.found, [['boundary-sales-doubled', 1]]);
+  });
+
+  void describe('rows that differ between the sessions', () => {
+    const midnight = new Date(2026, 11, 31);
+    const typed = trade({ datetime: midnight });
+    const thisYear = { boundarySales: 'this-year' } as const;
+
+    void it('finds a sale typed in at another time or in one lot', () => {
+      const fills = [
+        trade({ quantity: 4, proceeds: 400 }),
+        trade({ quantity: 6, proceeds: 600 }),
+      ];
+      for (const theirs of [[trade()], fills]) {
+        const args = { trades: [typed], sessions: inTradeSession(...theirs) };
+        assert.deepEqual(find({ ...args, options: thisYear }).found, [
+          ['boundary-sales-doubled', 1],
+        ]);
+        assert.equal(find(args).answer, undefined);
+      }
+    });
+
+    void it('asks when only the other session has it settled in December', () => {
+      const settled = trade({ settlementDate: midnight });
+      const args = { trades: [typed], sessions: [before([settled])] };
+      assert.deepEqual(find(args), { answer: undefined, found: [] });
+      assert.deepEqual(find({ ...args, options: thisYear }).found, [
+        ['boundary-sales-doubled', 1],
+      ]);
+    });
+
+    void it('disputes the answer "previous year" when it was left out', () => {
+      const result = find({
+        trades: [typed],
+        sessions: [before([trade()])],
+        options: { boundarySales: 'previous-year' },
+      });
+      assert.deepEqual(result.found, [['basis-switch-gap', 1]]);
+    });
+
+    void it('finds both problems when the lots settle in different years', () => {
+      const sessions = [
+        before([
+          trade({ quantity: 4, settlementDate: midnight }),
+          trade({ quantity: 6 }),
+        ]),
+      ];
+      const codes = (boundarySales: 'this-year' | 'previous-year') =>
+        find({ trades: [typed], sessions, options: { boundarySales } }).found;
+      assert.deepEqual(codes('this-year'), [['boundary-sales-doubled', 1]]);
+      assert.deepEqual(codes('previous-year'), [['basis-switch-gap', 1]]);
+    });
+
+    void it('leaves another sale of the same day alone', () => {
+      // Seven shares cannot be a sale of ten.
+      assert.deepEqual(doubled([typed], [trade({ quantity: 7 })]), []);
+      // A row already matched is not used again.
+      const other = trade({ datetime: midnight, quantity: 3, proceeds: 300 });
+      assert.deepEqual(doubled([trade(), other], [trade()]), [
+        ['boundary-sales-doubled', 1],
+      ]);
+      // Different accounts, days or instruments.
+      const ibkr = trade({ account: 'ibkr:U1' });
+      assert.deepEqual(
+        doubled([{ ...typed, account: 'schwab:default' }], [ibkr]),
+        [],
+      );
+      assert.deepEqual(
+        doubled([typed], [trade({ datetime: new Date(2026, 11, 30) })]),
+        [],
+      );
+      assert.deepEqual(doubled([typed], [trade({ symbol: 'MSFT' })]), []);
+    });
   });
 });

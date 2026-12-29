@@ -524,6 +524,9 @@ function buildSummary(args: {
     dividendTaxOwedPln,
     totalDividendAddBackPln,
     totalMergerIncomePln: sumMergerIncome({ rows: args.dividendResults }),
+    domesticMergerIncomePln: sumMergerIncome({
+      rows: args.dividendResults.filter((row) => row.isDomestic),
+    }),
     totalCreditInterestPln,
     totalCreditInterestForeignTaxPln,
     capitalGainAfterLcfPln,

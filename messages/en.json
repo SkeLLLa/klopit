@@ -564,7 +564,7 @@
   "importcheck_corporate_action_row": "Corporate action not imported: {description}",
   "importcheck_docs_link": "Read more",
   "importcheck_duplicate_file": "{fileName} was not imported: this session already contains a file with the same content.",
-  "importcheck_duplicate_rows": "{fileName} was not imported: all its trades, dividends, taxes and interest are already in this session.",
+  "importcheck_duplicate_rows": "{fileName} was not imported: its rows are already in this session.",
   "importcheck_fields_missing": "{section}: missing or unreadable fields: {fields}.",
   "importcheck_lending": "{section}: securities lending rows not imported: {count}. This income is not in the result.",
   "importcheck_merger": "{section}: merger, acquisition or tender offer rows not imported: {count}. They are not in the result. Enter a cash buyout as a sale. Its settlement date is the day the shares were taken over.",

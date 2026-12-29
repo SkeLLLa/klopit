@@ -647,7 +647,7 @@
                         {/if}
                       {:else}
                         <span
-                          class="max-w-sm text-xs text-amber-700 dark:text-amber-300"
+                          class="min-w-64 max-w-sm text-xs text-amber-700 dark:text-amber-300"
                         >
                           {m.merger_unset_note()}
                           {#if suggestMergerTreatment(row) === 'taxable'}

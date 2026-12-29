@@ -38,7 +38,7 @@
   }
 </script>
 
-<div class="flex items-center gap-3">
+<div class="flex flex-wrap items-center gap-2 sm:gap-3">
   <label
     for="session-select"
     class="text-sm font-medium text-slate-700 dark:text-slate-300"

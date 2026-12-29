@@ -176,7 +176,7 @@ export async function importFile(args: ImportFileArgs): Promise<{
       );
       if (
         hasUnhashedFile &&
-        (await holdsAllIncomeRows({ sessionId: args.sessionId, result }))
+        (await holdsAllRows({ sessionId: args.sessionId, result }))
       ) {
         throw new ImportError({ code: 'duplicate-rows', warnings: [] });
       }
@@ -264,35 +264,80 @@ function incomeRowKeys(rows: IncomeRows): string[] {
   ];
 }
 
+type OtherRows = Pick<
+  ParsedStatement,
+  'corporateActions' | 'carryInPositions' | 'transactionFees'
+>;
+
+/** The same for the other rows, without the fields the Data page can fill in. */
+function otherRowKeys(rows: OtherRows): string[] {
+  return [
+    ...rows.corporateActions.map((a) =>
+      rowKey('action', a.datetime, a.type, a.symbol),
+    ),
+    ...rows.carryInPositions.map((p) =>
+      ['carry-in', p.year, p.symbol, p.quantity].join('|'),
+    ),
+    ...rows.transactionFees.map((f) =>
+      rowKey('fee', f.datetime, f.symbol, f.currency, f.amount),
+    ),
+  ];
+}
+
 /**
- * Whether the session already has every income row of a parsed file. Equal rows
- * are counted: a file with two equal fills is not covered by a session with
- * one.
+ * Whether the session already has every income row of a parsed file; for a file
+ * without income, every other row. Equal rows are counted: a file with two
+ * equal fills is not covered by a session with one.
  */
-async function holdsAllIncomeRows(args: {
+async function holdsAllRows(args: {
   sessionId: string;
-  result: IncomeRows;
+  result: IncomeRows & OtherRows;
 }): Promise<boolean> {
-  const wanted = incomeRowKeys(args.result);
-  if (wanted.length === 0) return false;
-  const { sessionId } = args;
-  const [trades, dividends, withholdingTaxes, creditInterests] =
+  const { sessionId, result } = args;
+  const incomeKeys = incomeRowKeys(result);
+  if (incomeKeys.length > 0) {
+    const [trades, dividends, withholdingTaxes, creditInterests] =
+      await Promise.all([
+        db.trades.where('sessionId').equals(sessionId).toArray(),
+        db.dividends.where('sessionId').equals(sessionId).toArray(),
+        db.withholdingTaxes.where('sessionId').equals(sessionId).toArray(),
+        db.creditInterests.where('sessionId').equals(sessionId).toArray(),
+      ]);
+    return containsAll({
+      wanted: incomeKeys,
+      stored: incomeRowKeys({
+        trades,
+        dividends,
+        withholdingTaxes,
+        creditInterests,
+      }),
+    });
+  }
+
+  const otherKeys = otherRowKeys(result);
+  if (otherKeys.length === 0) return false;
+  const [corporateActions, carryInPositions, transactionFees] =
     await Promise.all([
-      db.trades.where('sessionId').equals(sessionId).toArray(),
-      db.dividends.where('sessionId').equals(sessionId).toArray(),
-      db.withholdingTaxes.where('sessionId').equals(sessionId).toArray(),
-      db.creditInterests.where('sessionId').equals(sessionId).toArray(),
+      db.corporateActions.where('sessionId').equals(sessionId).toArray(),
+      db.carryInPositions.where('sessionId').equals(sessionId).toArray(),
+      db.transactionFees.where('sessionId').equals(sessionId).toArray(),
     ]);
+  return containsAll({
+    wanted: otherKeys,
+    stored: otherRowKeys({
+      corporateActions,
+      carryInPositions,
+      transactionFees,
+    }),
+  });
+}
+
+function containsAll(args: { wanted: string[]; stored: string[] }): boolean {
   const available = new Map<string, number>();
-  for (const key of incomeRowKeys({
-    trades,
-    dividends,
-    withholdingTaxes,
-    creditInterests,
-  })) {
+  for (const key of args.stored) {
     available.set(key, (available.get(key) ?? 0) + 1);
   }
-  return wanted.every((key) => {
+  return args.wanted.every((key) => {
     const left = available.get(key) ?? 0;
     available.set(key, left - 1);
     return left > 0;
