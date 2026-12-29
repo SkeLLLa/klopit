@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
+  import { docsSources } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import LegalClaim from '#lib/components/docs/LegalClaim.svelte';
   import { m } from '#lib/paraglide/messages.js';
@@ -7,32 +7,15 @@
 
   pageTitle.set(m.page_docs_ibkr_w8ben());
 
-  const sources: GroundingSource[] = [
-    {
-      key: 'irsW8ben',
-      label: m.docs_ibkr_w8ben_links_irs(),
-      href: 'https://www.irs.gov/forms-pubs/about-form-w-8-ben',
-      quote: '“About Form W-8 BEN”',
-    },
-    {
-      key: 'irsInstructions',
-      label: 'IRS Instructions for Form W-8BEN',
-      href: 'https://www.irs.gov/instructions/iw8ben',
-      quote: '“Foreign persons are subject to U.S. tax at a 30% rate”',
-    },
-    {
-      key: 'irsTreaty',
-      label: 'IRS - Claiming tax treaty benefits',
-      href: 'https://www.irs.gov/individuals/international-taxpayers/claiming-tax-treaty-benefits',
-      quote: '“claim a reduced rate of withholding under an income tax treaty”',
-    },
-    {
-      key: 'w8Expiry',
-      label: 'IRS W-8BEN validity period',
-      href: 'https://www.irs.gov/instructions/iw8ben',
-      quote: '“last day of the third succeeding calendar year”',
-    },
-  ];
+  const sources = docsSources({
+    keys: [
+      'irsW8ben',
+      'irsInstructions',
+      'irsTreaty',
+      'kis709525',
+      'nsa1171-22',
+    ],
+  });
 </script>
 
 {#snippet citations(keys: string[])}
@@ -61,7 +44,7 @@
     </h2>
     <p class="text-slate-700 dark:text-slate-300">
       {@html m.docs_ibkr_w8ben_why_body()}
-      {@render citations(['irsInstructions', 'irsTreaty'])}
+      {@render citations(['kis709525', 'nsa1171-22'])}
     </p>
   </section>
 
@@ -86,7 +69,7 @@
       class="rounded border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200"
     >
       {m.docs_ibkr_w8ben_renewal_note()}
-      {@render citations(['w8Expiry'])}
+      {@render citations(['irsInstructions'])}
     </p>
   </section>
 

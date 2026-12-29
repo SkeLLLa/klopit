@@ -10,13 +10,20 @@
 
   const content = $derived(data.content);
 
+  // Sources of `content.readings` and `content.risks`, by position.
+  const readingKeys = [
+    ['art30a', 'kis574003', 'kis709525'],
+    ['art30a', 'nsa1171-22', 'kis666421'],
+  ];
+  const riskKeys = [['kis709525'], [], ['art45'], []];
+
   $effect(() => {
     pageTitle.set(content.pageTitle);
   });
 </script>
 
 {#snippet citations(keys: string[])}
-  <GroundingLinks sources={content.sources} {keys} />
+  <GroundingLinks sources={data.sources} {keys} />
 {/snippet}
 
 <article class="space-y-8">
@@ -31,8 +38,8 @@
     </h1>
     <LegalClaim
       body={content.intro}
-      sources={content.sources}
-      keys={['art30a', 'usTreaty']}
+      sources={data.sources}
+      keys={['art30a', 'mfTreaties']}
     />
     <a
       href={localizeHref('/data')}
@@ -42,6 +49,37 @@
       <ArrowRight size={15} />
     </a>
   </header>
+
+  <section id="credit-limit" class="space-y-3 scroll-mt-20">
+    <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
+      {content.readingsTitle}
+    </h2>
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
+      {#each content.readings as reading, index (index)}
+        <li>{reading}{@render citations(readingKeys[index])}</li>
+      {/each}
+    </ul>
+    <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+      {content.readingsNote}
+    </p>
+    <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">
+      {content.riskTitle}
+    </h3>
+    <ul
+      class="list-disc space-y-2 pl-6 text-sm leading-relaxed text-slate-700 dark:text-slate-300"
+    >
+      {#each content.risks as risk, index (index)}
+        <li>
+          {risk}
+          {#if riskKeys[index].length > 0}
+            {@render citations(riskKeys[index])}
+          {/if}
+        </li>
+      {/each}
+    </ul>
+  </section>
 
   <section class="space-y-3">
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
@@ -76,10 +114,10 @@
                 {row.wht}
               </td>
               <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
-                {row.credit}
+                {row.taxTreaty}
               </td>
               <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
-                {row.tax}
+                {row.taxDomestic}
               </td>
               <td class="px-4 py-3 text-slate-600 dark:text-slate-400">
                 {row.action}
@@ -159,11 +197,15 @@
           >
             {item.a}
             {#if index === 0 || index === 1}
-              {@render citations(['art30a', 'usTreaty'])}
+              {@render citations(
+                index === 0
+                  ? ['art30a', 'mfTreaties']
+                  : ['art30a', 'nsa1171-22'],
+              )}
             {:else if index === 3}
               {@render citations(['art11a'])}
             {:else if index === 4}
-              {@render citations(['w8ben'])}
+              {@render citations(['irsInstructions'])}
             {/if}
           </p>
         </details>
@@ -186,6 +228,6 @@
     <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
       {content.sourcesTitle}
     </h2>
-    <GroundingLinks sources={content.sources} variant="list" />
+    <GroundingLinks sources={data.sources} variant="list" />
   </section>
 </article>

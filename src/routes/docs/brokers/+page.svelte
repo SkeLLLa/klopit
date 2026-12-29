@@ -7,7 +7,7 @@
     MinusCircle,
   } from '@lucide/svelte';
 
-  import type { GroundingSource } from '#lib/components/docs/grounding.js';
+  import { docsSources } from '#lib/components/docs/grounding.js';
   import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
   import { localizeHref } from '#lib/paraglide/runtime.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
@@ -20,39 +20,9 @@
     pageTitle.set(content.pageTitle);
   });
 
-  const sources: GroundingSource[] = [
-    {
-      key: 'art30b',
-      label: 'Ustawa o PIT, art. 30b',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-30b/',
-      quote: '„podatek dochodowy wynosi 19% uzyskanego dochodu”',
-    },
-    {
-      key: 'art11a',
-      label: 'Ustawa o PIT, art. 11a',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-11a/',
-      quote:
-        '„z ostatniego dnia roboczego poprzedzającego dzień uzyskania przychodu”',
-    },
-    {
-      key: 'art30a',
-      label: 'Ustawa o PIT, art. 30a',
-      href: 'https://sip.lex.pl/akty-prawne/dzu-dziennik-ustaw/podatek-dochodowy-od-osob-fizycznych-16794311/art-30-a',
-      quote: '„z dywidend ... pobiera się 19%”',
-    },
-    {
-      key: 'art9',
-      label: 'Ustawa o PIT, art. 9 ust. 3',
-      href: 'https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9/',
-      quote: '„nie może przekroczyć 50% wysokości tej straty”',
-    },
-    {
-      key: 'pit38Foreign',
-      label: 'podatki.gov.pl - PIT-38 i dochody z zagranicy',
-      href: 'https://www.podatki.gov.pl/twoj-e-pit/pit-38-za-2025-rok/',
-      quote: '„automatycznie dołączy do zeznania załącznik PIT/ZG”',
-    },
-  ];
+  const sources = docsSources({
+    keys: ['art30b', 'art11a', 'art30a', 'art9', 'mfBrochure2026'],
+  });
 </script>
 
 {#snippet citations(keys: string[])}
@@ -154,7 +124,7 @@
                 {:else if index === 5}
                   {@render citations(['art30b', 'art30a'])}
                 {:else if index === 6}
-                  {@render citations(['pit38Foreign'])}
+                  {@render citations(['mfBrochure2026'])}
                 {:else if index === 7}
                   {@render citations(['art9'])}
                 {/if}
