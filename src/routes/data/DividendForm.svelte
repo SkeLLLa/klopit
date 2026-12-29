@@ -9,11 +9,13 @@
 
   import { m } from '#lib/paraglide/messages.js';
   import type { DividendCountryInfo } from '#lib/services/country-overrides.js';
+  import { fromDateInput } from '#lib/utils/date-input.js';
   import {
     validateDividendInput,
-    parseWithholding,
+    parseNumberInput,
     type DividendInputError,
     type DividendInputField,
+    type NumberInput,
   } from '#lib/utils/dividend-input.js';
   import {
     formatDate,
@@ -34,14 +36,6 @@
 
   function dateToPickerValue(d: Date): string {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  }
-
-  function pickerValueToDate(s: string): Date | null {
-    const result = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-    if (!result) return null;
-    const [, Y, M, D] = result;
-    const d = new Date(+Y, +M - 1, +D);
-    return isNaN(d.getTime()) ? null : d;
   }
 
   let {
@@ -74,14 +68,16 @@
   let dateText = $state(seed?.date ? formatDate(seed.date) : '');
   let parsedDate: Date | null = $state(seed?.date ?? null);
   let pickerValue = $state(seed?.date ? dateToPickerValue(seed.date) : '');
-  let amount = $state(seed?.amount?.toString() ?? '');
+  let amount: NumberInput = $state(seed?.amount?.toString() ?? '');
   let currency = $state(seed?.currency ?? 'USD');
   // The treaty cap depends on the payment year; before a date is entered, use
   // the session year.
   const rateYear = $derived(
     parsedDate?.getFullYear() ?? defaultYear ?? new Date().getFullYear(),
   );
-  let withholding = $state(untrack(() => initialWithholding)?.toString() ?? '');
+  let withholding: NumberInput = $state(
+    untrack(() => initialWithholding)?.toString() ?? '',
+  );
   let country = $state('');
   let countryInfo = $state<DividendCountryInfo | null>(null);
   let errors: Partial<Record<DividendInputField, string>> = $state({});
@@ -163,7 +159,7 @@
   // Fires only when user commits a date in svelty-picker.
   function handlePickerChange(value: string | string[] | null) {
     if (typeof value !== 'string') return;
-    const d = pickerValueToDate(value);
+    const d = fromDateInput(value);
     if (!d) return;
     parsedDate = d;
     dateText = formatDate(d);
@@ -220,9 +216,9 @@
         isin: isin.trim() || undefined,
         currency: currency.trim().toUpperCase(),
         date: parsedDate as Date,
-        amount: parseFloat(amount),
+        amount: parseNumberInput(amount) ?? 0,
       },
-      withholding: locked ? undefined : (parseWithholding(withholding) ?? 0),
+      withholding: locked ? undefined : (parseNumberInput(withholding) ?? 0),
       country: countryInputShown && countryCode ? countryCode : undefined,
     });
   }

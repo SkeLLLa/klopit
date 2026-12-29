@@ -1,8 +1,15 @@
 <script lang="ts">
-  import type { RawWithholdingTax } from '../../core/types.js';
+  import type {
+    RawWithholdingTax,
+    WithholdingPurpose,
+  } from '../../core/types.js';
 
   import { m } from '#lib/paraglide/messages.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
+  import {
+    parseNumberInput,
+    type NumberInput,
+  } from '#lib/utils/dividend-input.js';
 
   let {
     isinForSymbol,
@@ -21,7 +28,8 @@
   let isin = $state('');
   let dateText = $state('');
   let type: 'withheld' | 'refund' = $state('withheld');
-  let amount = $state('');
+  let purpose: WithholdingPurpose | '' = $state('');
+  let amount: NumberInput = $state('');
   let currency = $state('USD');
   let errors: Partial<Record<Field, string>> = $state({});
 
@@ -37,7 +45,7 @@
     if (!symbol.trim()) e.symbol = m.data_validation_required();
     if (!dateText || !fromDateInput(dateText))
       e.date = m.data_validation_required();
-    const amt = parseFloat(amount);
+    const amt = parseNumberInput(amount) ?? NaN;
     if (isNaN(amt) || amt <= 0) e.amount = m.data_validation_must_be_positive();
     if (!currency.trim()) e.currency = m.data_validation_required();
     errors = e;
@@ -47,13 +55,14 @@
   function handleSubmit(event: SubmitEvent) {
     event.preventDefault();
     if (!validate()) return;
-    const amt = parseFloat(amount);
+    const amt = parseNumberInput(amount) ?? 0;
     onsave({
       symbol: symbol.trim().toUpperCase(),
       isin: isin.trim() || undefined,
       currency: currency.trim().toUpperCase(),
       date: fromDateInput(dateText) as Date,
       amount: type === 'withheld' ? -amt : amt,
+      purpose: purpose || undefined,
     });
   }
 </script>
@@ -126,6 +135,23 @@
       >
         <option value="withheld">{m.data_withholding_type_withheld()}</option>
         <option value="refund">{m.data_withholding_type_refund()}</option>
+      </select>
+    </div>
+    <div>
+      <label
+        for="withholding-purpose"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.tradeinput_purpose()}
+      </label>
+      <select
+        id="withholding-purpose"
+        bind:value={purpose}
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      >
+        <option value="">{m.tradeinput_purpose_unknown()}</option>
+        <option value="dividend">{m.tradeinput_purpose_dividend()}</option>
+        <option value="sale">{m.tradeinput_purpose_sale()}</option>
       </select>
     </div>
     <div>

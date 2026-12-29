@@ -9,16 +9,20 @@
   import TradeForm from './TradeForm.svelte';
 
   import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db } from '#lib/db.js';
   import type { TradeRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { listSessionAccounts } from '#lib/services/accounts.js';
   import { addTrade, updateTrade, deleteTrade } from '#lib/services/data.js';
   import {
     withIncentiveRegime,
     withTaxedIncomePln,
   } from '#lib/services/incentive.js';
+  import { describeEntryError } from '#lib/utils/dividend-input.js';
   import { formatDatetime } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
@@ -27,24 +31,40 @@
     sessionYear,
   }: { sessionId: string; sessionYear?: number | undefined } = $props();
 
-  const trades = useLiveQuery(() =>
-    db.trades.where('sessionId').equals(sessionId).sortBy('datetime'),
+  const trades = useLiveQuery(
+    () => db.trades.where('sessionId').equals(sessionId).sortBy('datetime'),
+    { deps: () => sessionId },
   );
 
-  const accounts = useLiveQuery(() => listSessionAccounts({ sessionId }));
+  const accounts = useLiveQuery(() => listSessionAccounts({ sessionId }), {
+    deps: () => sessionId,
+  });
 
+  const sources = pickLegalSources({ keys: ['art17', 'art30b'] });
+
+  let saveError = $state('');
   let showAddForm = $state(false);
   let editingId: number | null = $state(null);
   let deleteTarget: TradeRecord | null = $state(null);
 
   async function handleAdd(trade: Trade) {
-    await addTrade({ sessionId, trade });
-    showAddForm = false;
+    saveError = '';
+    try {
+      await addTrade({ sessionId, trade });
+      showAddForm = false;
+    } catch (e) {
+      saveError = describeEntryError(e);
+    }
   }
 
   async function handleUpdate(id: number, trade: Trade) {
-    await updateTrade({ id, changes: trade });
-    editingId = null;
+    saveError = '';
+    try {
+      await updateTrade({ id, changes: trade });
+      editingId = null;
+    } catch (e) {
+      saveError = describeEntryError(e);
+    }
   }
 
   const hasIncentiveLots = $derived(
@@ -84,10 +104,33 @@
 </script>
 
 <div>
+  <div
+    class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
+  >
+    <a
+      href={localizeHref('/docs/trade-vs-settlement-date')}
+      class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
+    >
+      {m.nav_docs_trade_settlement()}
+    </a>
+    <a
+      href={localizeHref('/docs/pit-zg')}
+      class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
+    >
+      {m.nav_docs_pitzg()}
+    </a>
+    <GroundingLinks {sources} />
+  </div>
+  {#if saveError}
+    <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-400">
+      {saveError}
+    </p>
+  {/if}
   {#if !showAddForm}
     <div class="mb-3">
       <button
         onclick={() => {
+          saveError = '';
           showAddForm = true;
           editingId = null;
         }}
@@ -272,6 +315,7 @@
                   <div class="flex gap-1">
                     <button
                       onclick={() => {
+                        saveError = '';
                         editingId = trade.id as number;
                         showAddForm = false;
                       }}

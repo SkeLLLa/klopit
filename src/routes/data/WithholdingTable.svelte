@@ -2,7 +2,10 @@
 <script lang="ts">
   import { Pencil, Trash2, Plus, Link } from '@lucide/svelte';
 
-  import type { RawWithholdingTax } from '../../core/types.js';
+  import type {
+    RawWithholdingTax,
+    WithholdingPurpose,
+  } from '../../core/types.js';
   import EmptyState from './EmptyState.svelte';
   import WithholdingForm from './WithholdingForm.svelte';
 
@@ -12,23 +15,30 @@
   import { m } from '#lib/paraglide/messages.js';
   import {
     addWithholdingTax,
-    ManualEntryValidationError,
     updateWithholdingTax,
     deleteWithholdingTax,
   } from '#lib/services/data.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
-  import { sharedIsin } from '#lib/utils/dividend-input.js';
+  import {
+    describeEntryError,
+    parseNumberInput,
+    sharedIsin,
+    type NumberInput,
+  } from '#lib/utils/dividend-input.js';
   import { formatDate, toDateInput } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
   let { sessionId }: { sessionId: string } = $props();
 
-  const records = useLiveQuery(() =>
-    db.withholdingTaxes.where('sessionId').equals(sessionId).sortBy('date'),
+  const records = useLiveQuery(
+    () =>
+      db.withholdingTaxes.where('sessionId').equals(sessionId).sortBy('date'),
+    { deps: () => sessionId },
   );
 
-  const dividends = useLiveQuery(() =>
-    db.dividends.where('sessionId').equals(sessionId).toArray(),
+  const dividends = useLiveQuery(
+    () => db.dividends.where('sessionId').equals(sessionId).toArray(),
+    { deps: () => sessionId },
   );
 
   const isinForSymbol = (symbol: string) =>
@@ -40,7 +50,9 @@
   let editSymbol = $state('');
   let editIsin = $state('');
   let editDate = $state('');
-  let editAmount = $state('');
+  let editAmount: NumberInput = $state('');
+  let editPurpose: WithholdingPurpose | '' = $state('');
+  let addError = $state('');
   let editCurrency = $state('');
   let deleteTarget: WithholdingTaxRecord | null = $state(null);
 
@@ -52,44 +64,56 @@
     editDate = toDateInput(row.date);
     editAmount = String(row.amount);
     editCurrency = row.currency;
+    editPurpose = row.purpose ?? '';
   }
 
   async function handleAdd(withholding: RawWithholdingTax) {
-    await addWithholdingTax({ sessionId, withholding });
-    showAddForm = false;
+    addError = '';
+    try {
+      await addWithholdingTax({ sessionId, withholding });
+      showAddForm = false;
+    } catch (e) {
+      addError = describeEntryError(e);
+    }
   }
+
+  const purposeLabel = (row: WithholdingTaxRecord): string => {
+    // A linked row was entered as the tax on its dividend.
+    if (row.dividendId !== undefined || row.purpose === 'dividend') {
+      return m.tradeinput_purpose_dividend();
+    }
+    return row.purpose === 'sale'
+      ? m.tradeinput_purpose_sale()
+      : m.tradeinput_purpose_unknown();
+  };
 
   async function saveEdit() {
     if (editingId === null) return;
     const row = records.current?.find((r) => r.id === editingId);
-    const amount = parseFloat(editAmount);
-    if (row?.dividendId !== undefined) {
-      // Key fields follow the dividend; only the amount is editable.
-      try {
-        await updateWithholdingTax({ id: editingId, changes: { amount } });
-        editingId = null;
-      } catch (e) {
-        if (!(e instanceof ManualEntryValidationError)) throw e;
-        editError =
-          e.code === 'withholding-exceeds-gross'
-            ? m.data_validation_withholding_exceeds_gross()
-            : m.data_withholding_amount_hint();
+    const amount = parseNumberInput(editAmount) ?? NaN;
+    let changes: Partial<RawWithholdingTax> = { amount };
+    // Key fields of a linked row follow the dividend; only the amount is editable.
+    if (row?.dividendId === undefined) {
+      const date = fromDateInput(editDate);
+      if (!date) {
+        editError = m.tradeinput_date_invalid();
+        return;
       }
-      return;
-    }
-    const date = fromDateInput(editDate);
-    if (!date) return;
-    await updateWithholdingTax({
-      id: editingId,
-      changes: {
+      changes = {
         symbol: editSymbol.trim().toUpperCase(),
         isin: editIsin.trim() || undefined,
         date,
         amount,
         currency: editCurrency.trim().toUpperCase(),
-      },
-    });
-    editingId = null;
+        purpose: editPurpose || undefined,
+      };
+    }
+    try {
+      await updateWithholdingTax({ id: editingId, changes });
+      editingId = null;
+    } catch (e) {
+      editError = describeEntryError(e);
+    }
   }
 
   async function handleDelete() {
@@ -105,10 +129,16 @@
 </script>
 
 <div>
+  {#if addError}
+    <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-400">
+      {addError}
+    </p>
+  {/if}
   {#if !showAddForm}
     <div class="mb-3">
       <button
         onclick={() => {
+          addError = '';
           showAddForm = true;
           editingId = null;
         }}
@@ -128,6 +158,10 @@
     </div>
   {/if}
 
+  <p class="mb-3 text-xs text-slate-500 dark:text-slate-400">
+    {m.tradeinput_purpose_help()}
+  </p>
+
   {#if !records.current || records.current.length === 0}
     <EmptyState message={m.data_empty_withholding()} />
   {:else}
@@ -142,6 +176,7 @@
             <th class="px-3 py-2">{m.data_date()}</th>
             <th class="px-3 py-2 text-right">{m.data_amount()}</th>
             <th class="px-3 py-2">{m.data_currency()}</th>
+            <th class="px-3 py-2">{m.tradeinput_purpose()}</th>
             <th class="px-3 py-2">{m.data_actions()}</th>
           </tr>
         </thead>
@@ -222,6 +257,27 @@
                   {/if}
                 </td>
                 <td class="px-3 py-2">
+                  {#if row.dividendId !== undefined}
+                    <span class="text-slate-500 dark:text-slate-400">
+                      {purposeLabel(row)}
+                    </span>
+                  {:else}
+                    <select
+                      aria-label={m.tradeinput_purpose()}
+                      bind:value={editPurpose}
+                      class="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                    >
+                      <option value="">{m.tradeinput_purpose_unknown()}</option>
+                      <option value="dividend">
+                        {m.tradeinput_purpose_dividend()}
+                      </option>
+                      <option value="sale">
+                        {m.tradeinput_purpose_sale()}
+                      </option>
+                    </select>
+                  {/if}
+                </td>
+                <td class="px-3 py-2">
                   <div class="flex gap-1">
                     <button
                       onclick={saveEdit}
@@ -280,6 +336,9 @@
                 </td>
                 <td class="px-3 py-2 text-slate-600 dark:text-slate-400">
                   {row.currency}
+                </td>
+                <td class="px-3 py-2 text-slate-600 dark:text-slate-400">
+                  {purposeLabel(row)}
                 </td>
                 <td class="px-3 py-2">
                   <div class="flex gap-1">

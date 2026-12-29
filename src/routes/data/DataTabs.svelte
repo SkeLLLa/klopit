@@ -6,6 +6,7 @@
     | 'withholding'
     | 'corporateActions'
     | 'carryIn'
+    | 'otherCosts'
     | 'skipped';
 </script>
 
@@ -31,6 +32,7 @@
     { id: 'withholding', label: () => m.data_tab_withholding() },
     { id: 'corporateActions', label: () => m.data_tab_corporate_actions() },
     { id: 'carryIn', label: () => m.data_tab_carry_in() },
+    { id: 'otherCosts', label: () => m.othercost_tab() },
     { id: 'skipped', label: () => m.data_tab_skipped() },
   ];
 </script>

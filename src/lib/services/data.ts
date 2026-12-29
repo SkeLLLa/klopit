@@ -2,6 +2,8 @@ import { dividendMatchKey } from '../../core/tax/dividends.js';
 import type {
   CarryInPosition,
   CorporateAction,
+  MergerTreatment,
+  OtherCost,
   PriorYearLoss,
   RawCreditInterest,
   RawDividend,
@@ -15,29 +17,7 @@ import {
   setSymbolCountryOverride,
 } from './country-overrides.js';
 
-// --- Trades (full CRUD) ---
-
-export async function addTrade(args: {
-  sessionId: string;
-  trade: Trade;
-}): Promise<number> {
-  const id = await db.trades.add({ ...args.trade, sessionId: args.sessionId });
-  if (id === undefined) throw new Error('Failed to insert trade');
-  return id;
-}
-
-export async function updateTrade(args: {
-  id: number;
-  changes: Partial<Trade>;
-}): Promise<void> {
-  await db.trades.update(args.id, args.changes);
-}
-
-export async function deleteTrade(args: { id: number }): Promise<void> {
-  await db.trades.delete(args.id);
-}
-
-// --- Dividends (full CRUD, with an optional linked withholding row) ---
+// --- Validation errors ---
 
 export type ManualEntryValidationCode =
   | 'withholding-negative'
@@ -49,7 +29,15 @@ export type ManualEntryValidationCode =
   | 'amount-invalid'
   | 'symbol-required'
   | 'currency-required'
-  | 'date-invalid';
+  | 'date-invalid'
+  | 'settlement-before-trade'
+  | 'foreign-tax-invalid'
+  | 'new-shares-value-invalid'
+  | 'loss-year-invalid'
+  | 'deducted-invalid'
+  | 'deducted-exceeds-loss'
+  | 'one-off-not-allowed'
+  | 'cost-kind-invalid';
 
 export class ManualEntryValidationError extends Error {
   readonly code: ManualEntryValidationCode;
@@ -59,6 +47,110 @@ export class ManualEntryValidationError extends Error {
     this.code = code;
   }
 }
+
+const isValidDate = (d: unknown): d is Date =>
+  d instanceof Date && !Number.isNaN(d.getTime());
+
+function checkFinite(value: number | undefined): void {
+  if (value !== undefined && !Number.isFinite(value)) {
+    throw new ManualEntryValidationError('amount-invalid');
+  }
+}
+
+const startOfDay = (d: Date): number =>
+  new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+
+// --- Trades (full CRUD) ---
+
+/**
+ * Checks the fields a change touches, so an unrelated edit of an imported row
+ * is never refused. Ownership cannot pass before the sale, so a settlement date
+ * before the trade day is an input error (art. 17 ust. 1ab pkt 1 ustawy o
+ * PIT).
+ */
+function checkTrade(args: { changes: Partial<Trade>; merged: Trade }): void {
+  const { changes, merged } = args;
+  checkFinite(changes.quantity);
+  checkFinite(changes.price);
+  checkFinite(changes.proceeds);
+  checkFinite(changes.commission);
+  if ('datetime' in changes && !isValidDate(changes.datetime)) {
+    throw new ManualEntryValidationError('date-invalid');
+  }
+  if (
+    ('settlementDate' in changes || 'datetime' in changes) &&
+    merged.settlementDate !== undefined
+  ) {
+    if (!isValidDate(merged.settlementDate)) {
+      throw new ManualEntryValidationError('date-invalid');
+    }
+    if (startOfDay(merged.settlementDate) < startOfDay(merged.datetime)) {
+      throw new ManualEntryValidationError('settlement-before-trade');
+    }
+  }
+  const { foreignTax, foreignTaxDate } = changes;
+  if (
+    foreignTax !== undefined &&
+    (!Number.isFinite(foreignTax) || foreignTax < 0)
+  ) {
+    throw new ManualEntryValidationError('foreign-tax-invalid');
+  }
+  if (foreignTaxDate !== undefined && !isValidDate(foreignTaxDate)) {
+    throw new ManualEntryValidationError('date-invalid');
+  }
+}
+
+/** Foreign tax belongs to a sale, and its date to a tax amount. */
+function foreignTaxFields(
+  trade: Trade,
+): Pick<Trade, 'foreignTax' | 'foreignTaxDate'> {
+  const hasTax = trade.type === 'sell' && (trade.foreignTax ?? 0) > 0;
+  return {
+    foreignTax: hasTax ? trade.foreignTax : undefined,
+    foreignTaxDate: hasTax ? trade.foreignTaxDate : undefined,
+  };
+}
+
+export async function addTrade(args: {
+  sessionId: string;
+  trade: Trade;
+}): Promise<number> {
+  checkTrade({ changes: args.trade, merged: args.trade });
+  const id = await db.trades.add({ ...args.trade, sessionId: args.sessionId });
+  if (id === undefined) throw new Error('Failed to insert trade');
+  return id;
+}
+
+/**
+ * Applies `changes`; a key present with `undefined` clears the stored value
+ * (Dexie deletes the property).
+ */
+export async function updateTrade(args: {
+  id: number;
+  changes: Partial<Trade>;
+}): Promise<void> {
+  const { id, changes } = args;
+  await db.transaction('rw', db.trades, async () => {
+    const stored = await db.trades.get(id);
+    if (!stored) return;
+    const merged = { ...stored, ...changes };
+    checkTrade({ changes, merged });
+    const touchesTax =
+      'type' in changes ||
+      'foreignTax' in changes ||
+      'foreignTaxDate' in changes;
+    await db.trades.update(id, {
+      ...changes,
+      ...(touchesTax ? foreignTaxFields(merged) : {}),
+    });
+  });
+}
+
+export async function deleteTrade(args: { id: number }): Promise<void> {
+  await db.trades.delete(args.id);
+}
+
+// --- Dividends (full CRUD, with an optional linked withholding row) ---
 
 function checkWithholding(withholding: number, gross: number): void {
   if (!Number.isFinite(withholding)) {
@@ -330,6 +422,14 @@ export async function updateWithholdingTax(args: {
           throw new ManualEntryValidationError('withholding-exceeds-gross');
         }
       }
+    } else {
+      const { amount, date } = args.changes;
+      if (amount !== undefined && (!Number.isFinite(amount) || amount === 0)) {
+        throw new ManualEntryValidationError('amount-invalid');
+      }
+      if (date !== undefined && !isValidDate(date)) {
+        throw new ManualEntryValidationError('date-invalid');
+      }
     }
     await db.withholdingTaxes.update(args.id, args.changes);
   });
@@ -393,7 +493,39 @@ export async function updateCorporateAction(args: {
   id: number;
   changes: Partial<CorporateAction>;
 }): Promise<void> {
-  await db.corporateActions.update(args.id, args.changes);
+  const { newSharesValue, type } = args.changes;
+  if (
+    newSharesValue !== undefined &&
+    (!Number.isFinite(newSharesValue) || newSharesValue < 0)
+  ) {
+    throw new ManualEntryValidationError('new-shares-value-invalid');
+  }
+  await db.corporateActions.update(args.id, {
+    ...args.changes,
+    // Only a merger has a treatment.
+    ...(type !== undefined && type !== 'merger'
+      ? { mergerTreatment: undefined }
+      : {}),
+  });
+}
+
+/**
+ * The treatment to offer for confirmation. Every neutral case of art. 24 ust.
+ * 8da ustawy o PIT needs a Polish company, so a merger of two foreign issuers
+ * falls under art. 24 ust. 5 pkt 6 and 7a. No suggestion while an ISIN is
+ * missing: the issuer's country is then not known.
+ */
+export function suggestMergerTreatment(
+  action: Pick<
+    CorporateAction,
+    'type' | 'isin' | 'targetIsin' | 'mergerTreatment'
+  >,
+): MergerTreatment | undefined {
+  if (action.type !== 'merger' || action.mergerTreatment) return undefined;
+  const isins = [action.isin?.trim(), action.targetIsin?.trim()];
+  return isins.every((isin) => isin && !isin.toUpperCase().startsWith('PL'))
+    ? 'taxable'
+    : undefined;
 }
 
 export async function deleteCorporateAction(args: {
@@ -466,6 +598,14 @@ export async function updateCreditInterest(args: {
   id: number;
   changes: Partial<RawCreditInterest>;
 }): Promise<void> {
+  const { amount, date, currency } = args.changes;
+  checkFinite(amount);
+  if (date !== undefined && !isValidDate(date)) {
+    throw new ManualEntryValidationError('date-invalid');
+  }
+  if (currency !== undefined && !currency.trim()) {
+    throw new ManualEntryValidationError('currency-required');
+  }
   await db.creditInterests.update(args.id, args.changes);
 }
 
@@ -475,12 +615,98 @@ export async function deleteCreditInterest(args: {
   await db.creditInterests.delete(args.id);
 }
 
+// --- Other costs (full CRUD) ---
+
+const OTHER_COST_KINDS: Record<OtherCost['kind'], true> = {
+  'margin-interest': true,
+  'account-fee': true,
+  'market-data': true,
+};
+
+/**
+ * Costs for PIT-38 poz. 23 that belong to no single trade: art. 23 ust. 1 pkt
+ * 38b ustawy o PIT (margin interest) and KIS 716620 (account and market-data
+ * fees).
+ */
+function validOtherCost(cost: OtherCost): OtherCost {
+  if (!Object.hasOwn(OTHER_COST_KINDS, cost.kind)) {
+    throw new ManualEntryValidationError('cost-kind-invalid');
+  }
+  if (!isValidDate(cost.date)) {
+    throw new ManualEntryValidationError('date-invalid');
+  }
+  if (!Number.isFinite(cost.amount) || cost.amount <= 0) {
+    throw new ManualEntryValidationError('amount-invalid');
+  }
+  const currency = cost.currency.trim().toUpperCase();
+  if (!currency) throw new ManualEntryValidationError('currency-required');
+  return { ...cost, currency, note: cost.note?.trim() || undefined };
+}
+
+export async function addOtherCost(args: {
+  sessionId: string;
+  cost: OtherCost;
+}): Promise<number> {
+  const id = await db.otherCosts.add({
+    ...validOtherCost(args.cost),
+    sessionId: args.sessionId,
+  });
+  if (id === undefined) throw new Error('Failed to insert cost');
+  return id;
+}
+
+export async function updateOtherCost(args: {
+  id: number;
+  cost: OtherCost;
+}): Promise<void> {
+  await db.otherCosts.update(args.id, validOtherCost(args.cost));
+}
+
+export async function deleteOtherCost(args: { id: number }): Promise<void> {
+  await db.otherCosts.delete(args.id);
+}
+
 // --- Prior-Year Losses (full CRUD) ---
+
+/**
+ * First loss year the one-off deduction covers: art. 38 ust. 1 of the act of 23
+ * October 2018 (Dz.U. 2018 poz. 2244).
+ */
+export const ONE_OFF_LOSS_FIRST_YEAR = 2019;
+
+/** Whether art. 9 ust. 3 pkt 2 ustawy o PIT can still be used for this loss. */
+export function isOneOffLossAllowed(
+  loss: Pick<PriorYearLoss, 'year' | 'oneOffUsed'>,
+): boolean {
+  return loss.year >= ONE_OFF_LOSS_FIRST_YEAR && !loss.oneOffUsed;
+}
+
+function checkPriorYearLoss(loss: PriorYearLoss): void {
+  if (!Number.isInteger(loss.year) || loss.year < 1900) {
+    throw new ManualEntryValidationError('loss-year-invalid');
+  }
+  if (!Number.isFinite(loss.totalLossPln) || loss.totalLossPln <= 0) {
+    throw new ManualEntryValidationError('amount-invalid');
+  }
+  if (
+    !Number.isFinite(loss.alreadyDeductedPln) ||
+    loss.alreadyDeductedPln < 0
+  ) {
+    throw new ManualEntryValidationError('deducted-invalid');
+  }
+  if (loss.alreadyDeductedPln > loss.totalLossPln) {
+    throw new ManualEntryValidationError('deducted-exceeds-loss');
+  }
+  if (loss.method === 'one-off' && !isOneOffLossAllowed(loss)) {
+    throw new ManualEntryValidationError('one-off-not-allowed');
+  }
+}
 
 export async function addPriorYearLoss(args: {
   sessionId: string;
   loss: PriorYearLoss;
 }): Promise<number> {
+  checkPriorYearLoss(args.loss);
   const id = await db.priorLosses.add({
     ...args.loss,
     sessionId: args.sessionId,
@@ -493,7 +719,12 @@ export async function updatePriorYearLoss(args: {
   id: number;
   changes: Partial<PriorYearLoss>;
 }): Promise<void> {
-  await db.priorLosses.update(args.id, args.changes);
+  await db.transaction('rw', db.priorLosses, async () => {
+    const stored = await db.priorLosses.get(args.id);
+    if (!stored) return;
+    checkPriorYearLoss({ ...stored, ...args.changes });
+    await db.priorLosses.update(args.id, args.changes);
+  });
 }
 
 export async function deletePriorYearLoss(args: { id: number }): Promise<void> {
