@@ -1,0 +1,5 @@
+# Same exception and review date as audit.ignore in pnpm-workspace.yaml.
+[[IgnoredVulns]]
+id = "GHSA-vfj7-8cjw-p6xm"
+ignoreUntil = 2027-01-19T00:00:00Z
+reason = "braces DoS, no patched release; dev-only, patterns come only from repository config"

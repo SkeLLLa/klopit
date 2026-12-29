@@ -4,6 +4,9 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    # Wait a week, so a compromised release has time to be pulled.
+    cooldown:
+      default-days: 7
     ignore:
       # Preset v10 needs conventional-changelog-writer >= 9, but the latest
       # @semantic-release/release-notes-generator (14.x) still ships writer 8,
@@ -30,6 +33,9 @@ updates:
     directory: '/'
     schedule:
       interval: 'weekly'
+    # Wait a week, so a compromised release has time to be pulled.
+    cooldown:
+      default-days: 7
     groups:
       all-actions:
         patterns:

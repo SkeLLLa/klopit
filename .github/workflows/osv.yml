@@ -1,18 +1,31 @@
-name: 'OSV'
+name: OSV
 
 on:
   push:
-    branches: ['master']
+    branches: [master]
   pull_request:
-    branches: ['master']
+    branches: [master]
   schedule:
     - cron: '30 22 * * 5'
 
-permissions:
-  actions: read
-  security-events: write
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-caller-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   scan-pr:
-    uses: 'google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@v2.7.0'
+    if: github.event_name == 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    permissions:
+      actions: read
+      security-events: write
+      contents: read
+  scan-full:
+    if: github.event_name != 'pull_request'
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e # v2.8.0
+    permissions:
+      actions: read
+      security-events: write
+      contents: read
