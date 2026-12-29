@@ -17,6 +17,7 @@
     findIssuerLookups,
     setSymbolCountryOverride,
   } from '#lib/services/country-overrides.js';
+  import { issuerLookups } from '#lib/state/issuer-lookups.svelte.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
   let {
@@ -224,7 +225,7 @@
 
   // Empty until all four queries have answered: a missing override or row could
   // offer a lookup that the rule forbids.
-  const issuerLookups = $derived(
+  const lookupIsins = $derived(
     tradeSymbolIsinQuery.current &&
       dividendsQuery.current &&
       withholdingTaxesQuery.current &&
@@ -237,16 +238,12 @@
         })
       : new Map<string, string>(),
   );
-  /** Symbol whose rows changed between a check and its acceptance. */
-  let changedSymbol = $state<{ sessionId: string; symbol: string }>();
+  // Results are kept only until the user leaves the page.
+  $effect(() => () => issuerLookups.clear());
 
-  function handleIssuerAccepted(args: { symbol: string; saved: boolean }) {
-    if (!args.saved) {
-      changedSymbol = { sessionId, symbol: args.symbol };
-      return;
-    }
-    // The lookup disappears with the override; go on at the saved country.
-    document.getElementById(`${uid}-override-${args.symbol}`)?.focus();
+  // The lookup disappears with the override; go on at the saved country.
+  function focusOverride(symbol: string) {
+    document.getElementById(`${uid}-override-${symbol}`)?.focus();
   }
 
   /** Under `domestic19` the cap is 19% for every country, so it is not shown. */
@@ -290,7 +287,7 @@
     <h3 class="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
       {m.data_country_mapping_title()}
     </h3>
-    {#if issuerLookups.size > 0}
+    {#if lookupIsins.size > 0}
       <p
         id="{uid}-issuer-intro"
         class="mb-3 text-xs text-slate-600 dark:text-slate-300"
@@ -298,9 +295,9 @@
         {m.data_issuer_intro()}
       </p>
     {/if}
-    {#if changedSymbol?.sessionId === sessionId}
+    {#if issuerLookups.changed?.sessionId === sessionId}
       <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-400">
-        {m.data_issuer_changed({ symbol: changedSymbol.symbol })}
+        {m.data_issuer_changed({ symbol: issuerLookups.changed.symbol })}
       </p>
     {/if}
     <div class="overflow-x-auto">
@@ -322,7 +319,7 @@
               country: dividendCountry(entry),
               year: sessionYear,
             })}
-            {@const lookupIsin = issuerLookups.get(entry.symbol)}
+            {@const lookupIsin = lookupIsins.get(entry.symbol)}
             <tr class="border-b border-slate-100 dark:border-slate-700">
               <td
                 class="px-3 py-2 font-medium text-slate-900 dark:text-slate-100"
@@ -341,20 +338,18 @@
                   </div>
                 {/if}
                 {#if lookupIsin}
-                  {#key `${sessionId} ${entry.symbol} ${lookupIsin}`}
-                    <IssuerLookup
-                      {sessionId}
-                      symbol={entry.symbol}
-                      isin={lookupIsin}
-                      currentCountry={dividendCountry(entry)}
-                      rateFor={treatyRateText}
-                      describedby="{uid}-issuer-intro"
-                      oncheck={() => (changedSymbol = undefined)}
-                      onaccept={(saved) =>
-                        handleIssuerAccepted({ symbol: entry.symbol, saved })
-                      }
-                    />
-                  {/key}
+                  <IssuerLookup
+                    lookup={issuerLookups.of({
+                      sessionId,
+                      symbol: entry.symbol,
+                      isin: lookupIsin,
+                    })}
+                    symbol={entry.symbol}
+                    currentCountry={dividendCountry(entry)}
+                    rateFor={treatyRateText}
+                    describedby="{uid}-issuer-intro"
+                    onsaved={() => focusOverride(entry.symbol)}
+                  />
                 {/if}
               </td>
               <td class="px-3 py-2 text-slate-600 dark:text-slate-300">

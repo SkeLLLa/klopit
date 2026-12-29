@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
-import { afterEach, describe, it, mock } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 
 import { render } from 'svelte/server';
 
@@ -22,7 +22,7 @@ const [
   { isSessionStale },
   { calculateSessionTaxes },
   { default: IssuerResult },
-  { default: IssuerLookup },
+  { issuerLookups },
   { default: CountryMappingTable },
 ] = await Promise.all([
   import('../src/lib/db.js'),
@@ -31,7 +31,7 @@ const [
   import('../src/lib/utils/stale.js'),
   import('../src/lib/services/tax.js'),
   import('../src/routes/data/IssuerResult.svelte'),
-  import('../src/routes/data/IssuerLookup.svelte'),
+  import('../src/lib/state/issuer-lookups.svelte.js'),
   import('../src/routes/data/CountryMappingTable.svelte'),
 ]);
 
@@ -453,6 +453,207 @@ void describe('country mapping table', () => {
   });
 });
 
+const answer = (country: string) =>
+  Response.json({
+    data: [
+      {
+        attributes: {
+          lei: '549300KB6NK5SBD14S87',
+          entity: {
+            legalName: { name: 'TSMC' },
+            legalAddress: { country },
+            headquartersAddress: { country },
+            jurisdiction: country,
+            status: 'ACTIVE',
+          },
+        },
+      },
+    ],
+  });
+
+const targetOf = (sessionId: string, isin = TSM) => ({
+  sessionId,
+  symbol: 'TSM',
+  isin,
+});
+
+void describe('issuer lookup', () => {
+  const USE_BUTTON = /<button[^>]*>\s*Use TW for dividends \(credit cap 10%\)/;
+  const NOT_FOUND = /GLEIF has no company for this ISIN/;
+  const CHANGED = /The data of TSM changed after the check/;
+  const fetchMock = mock.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetchMock.mock.resetCalls();
+    fetchMock.mock.mockImplementation(async () => answer('TW'));
+    mock.method(globalThis, 'fetch', fetchMock);
+  });
+  afterEach(async () => {
+    mock.restoreAll();
+    issuerLookups.clear();
+    await Promise.all(db.tables.map((table) => table.clear()));
+  });
+
+  void it('sends nothing until a click, then shows the suggestion', async () => {
+    const sessionId = await seedTsm();
+    assert.match((await tableOf(sessionId)).body, CHECK_BUTTON);
+    assert.equal(fetchMock.mock.callCount(), 0);
+
+    await issuerLookups.of(targetOf(sessionId)).check();
+    assert.equal(fetchMock.mock.callCount(), 1);
+    const { body } = await tableOf(sessionId);
+    assert.match(body, /GLEIF: TSMC, registered in TW/);
+    assert.match(body, USE_BUTTON);
+    assert.match(body, INTRO);
+    assert.doesNotMatch(body, CHECK_BUTTON);
+  });
+
+  void it('sends one request at a time on the whole page', async () => {
+    const sessionId = await seedTsm();
+    const response = Promise.withResolvers<Response>();
+    fetchMock.mock.mockImplementation(() => response.promise);
+    const lookup = issuerLookups.of(targetOf(sessionId));
+    const other = issuerLookups.of(targetOf(sessionId, AAPL));
+    // Not awaited yet: a second request would never be answered.
+    const clicks = [lookup.check(), lookup.check(), other.check()];
+    assert.equal(fetchMock.mock.callCount(), 1);
+    assert.equal(lookup.loading, true);
+    assert.equal(other.loading, false);
+    const { body } = await tableOf(sessionId);
+    assert.match(body, /aria-disabled="true"/);
+    assert.match(body, /Checking…/);
+
+    response.resolve(answer('TW'));
+    await Promise.all(clicks);
+    assert.equal(lookup.loading, false);
+    assert.equal(lookup.issuer?.country, 'TW');
+
+    // The next lookup is possible again.
+    fetchMock.mock.mockImplementation(async () => answer('US'));
+    await other.check();
+    assert.equal(fetchMock.mock.callCount(), 2);
+    assert.equal(other.issuer?.country, 'US');
+  });
+
+  void it('shows a failure as such and allows another try', async () => {
+    const sessionId = await seedTsm();
+    const failures: [() => Promise<Response>, RegExp][] = [
+      [
+        () => Promise.reject(new TypeError('Failed to fetch')),
+        /role="alert"[^>]*>\s*GLEIF could not be reached/,
+      ],
+      [
+        async () => new Response('', { status: 429 }),
+        /role="alert"[^>]*>\s*GLEIF is limiting requests/,
+      ],
+      [
+        async () => new Response('', { status: 500 }),
+        /role="alert"[^>]*>\s*GLEIF sent an unexpected answer/,
+      ],
+    ];
+    const lookup = issuerLookups.of(targetOf(sessionId));
+    for (const [respond, text] of failures) {
+      fetchMock.mock.mockImplementation(respond);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- one lookup at a time
+      await lookup.check();
+      // oxlint-disable-next-line eslint/no-await-in-loop -- as above
+      const { body } = await tableOf(sessionId);
+      assert.match(body, text);
+      assert.match(body, CHECK_BUTTON);
+      assert.doesNotMatch(body, NOT_FOUND);
+    }
+
+    fetchMock.mock.mockImplementation(async () => Response.json({ data: [] }));
+    await lookup.check();
+    const { body } = await tableOf(sessionId);
+    assert.match(body, NOT_FOUND);
+    assert.doesNotMatch(body, /role="alert"/);
+  });
+
+  void it('saves once when "Use" is clicked twice', async () => {
+    const sessionId = await seedTsm();
+    const lookup = issuerLookups.of(targetOf(sessionId));
+    await lookup.check();
+    assert.deepEqual(
+      await Promise.all([lookup.accept('TW'), lookup.accept('TW')]),
+      [true, false],
+    );
+    assert.equal(await lookup.accept('TW'), false);
+    assert.deepEqual(await overridesOf(sessionId), [
+      { symbol: 'TSM', country: 'TW', scope: 'dividends' },
+    ]);
+    const { body } = await tableOf(sessionId);
+    assert.match(body, /value="TW"/);
+    assert.doesNotMatch(body, CHANGED);
+
+    // Without the override the row starts again with a check.
+    await db.symbolCountryOverrides.clear();
+    assert.match((await tableOf(sessionId)).body, CHECK_BUTTON);
+  });
+
+  void it('says when the rows changed and nothing was saved', async () => {
+    const sessionId = await seedTsm();
+    const lookup = issuerLookups.of(targetOf(sessionId));
+    await lookup.check();
+    const row = { sessionId, symbol: 'TSM', currency: 'PLN', amount: -1 };
+    const date = new Date(2024, 5, 15);
+    await db.withholdingTaxes.bulkAdd([
+      { ...row, date, taxCountry: 'TW' },
+      { ...row, date, taxCountry: 'US' },
+    ]);
+    assert.equal(await lookup.accept('TW'), false);
+    assert.deepEqual(await overridesOf(sessionId), []);
+    const { body } = await tableOf(sessionId);
+    assert.match(body, CHANGED);
+    assert.doesNotMatch(body, CHECK_BUTTON);
+    assert.doesNotMatch(body, USE_BUTTON);
+
+    // Not in another session, and gone with the next check.
+    const other = await seedTsm();
+    assert.doesNotMatch((await tableOf(other)).body, CHANGED);
+    await issuerLookups.of(targetOf(other)).check();
+    assert.doesNotMatch((await tableOf(sessionId)).body, CHANGED);
+  });
+
+  void it('can be accepted again after the database failed', async () => {
+    const sessionId = await seedTsm();
+    const lookup = issuerLookups.of(targetOf(sessionId));
+    const failing = mock.method(db, 'transaction', () => {
+      throw new Error('quota');
+    });
+    await assert.rejects(lookup.accept('TW'), /quota/);
+    failing.mock.restore();
+    assert.equal(await lookup.accept('TW'), true);
+  });
+
+  void it('keeps a result with its session, symbol and ISIN', async () => {
+    const target = targetOf('a');
+    const lookup = issuerLookups.of(target);
+    await lookup.check();
+    assert.equal(issuerLookups.of({ ...target }), lookup);
+    for (const change of [
+      { sessionId: 'b' },
+      { symbol: 'AAPL' },
+      { isin: AAPL },
+    ]) {
+      const other = issuerLookups.of({ ...target, ...change });
+      assert.equal(other.issuer, undefined, JSON.stringify(change));
+    }
+    issuerLookups.clear();
+    assert.equal(issuerLookups.of(target).issuer, undefined);
+  });
+
+  void it('drops the result on screen when the ISIN of the symbol changes', async () => {
+    const sessionId = await seedTsm();
+    await issuerLookups.of(targetOf(sessionId)).check();
+    await db.trades.toCollection().modify({ isin: AAPL });
+    await db.dividends.toCollection().modify({ isin: AAPL });
+    const { body } = await tableOf(sessionId);
+    assert.match(body, CHECK_BUTTON);
+    assert.doesNotMatch(body, USE_BUTTON);
+  });
+});
+
 void describe('issuer components', () => {
   void it('escapes the text that GLEIF sends', () => {
     const markup = '<img src=x onerror=alert(1)>';
@@ -486,27 +687,6 @@ void describe('issuer components', () => {
     assert.match(html, /Use TW for dividends\s*</);
   });
 
-  void it('sends nothing when it is rendered', () => {
-    const request = mock.method(globalThis, 'fetch', () => {
-      throw new Error('no request without a click');
-    });
-    const { body } = render(IssuerLookup, {
-      props: {
-        sessionId: 's',
-        symbol: 'TSM',
-        isin: TSM,
-        currentCountry: 'US',
-        rateFor: () => '10%',
-        describedby: 'intro',
-        oncheck: () => undefined,
-        onaccept: () => undefined,
-      },
-    });
-    assert.match(body, /aria-label="Check issuer of TSM at GLEIF"/);
-    assert.equal(request.mock.callCount(), 0);
-    mock.restoreAll();
-  });
-
   void it('contacts GLEIF from one click handler only', () => {
     const sources = readdirSync('src', { recursive: true, encoding: 'utf8' })
       .filter((file) => /\.(ts|svelte)$/.test(file))
@@ -518,13 +698,17 @@ void describe('issuer components', () => {
       .toSorted();
     assert.deepEqual(users, [
       'core/gleif.ts',
-      'routes/data/IssuerLookup.svelte',
+      'lib/state/issuer-lookups.svelte.ts',
     ]);
+    const callers = sources
+      .filter(({ text }) => /\blookup\.check\(/.test(text))
+      .map(({ file }) => file);
+    assert.deepEqual(callers, ['routes/data/IssuerLookup.svelte']);
 
     const lookup = readFileSync('src/routes/data/IssuerLookup.svelte', 'utf8');
-    assert.equal(lookup.split('fetchIssuerByIsin(').length, 2);
+    assert.equal(lookup.split('lookup.check(').length, 2);
     assert.equal(lookup.split('onclick={check}').length, 2);
-    assert.equal(lookup.match(/\bcheck\b(?=[(}])/g)?.length, 2);
+    assert.equal(lookup.match(/\bcheck\b(?=[(}])/g)?.length, 3);
     assert.doesNotMatch(lookup, /\$effect|onMount|\{@html/);
     const result = readFileSync('src/routes/data/IssuerResult.svelte', 'utf8');
     assert.doesNotMatch(result, /\{@html [a-z]/);

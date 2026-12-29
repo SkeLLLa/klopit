@@ -72,7 +72,7 @@ klopit/
 │   │   │   ├── pit38-edition.ts  # PIT-38 field numbers per form edition
 │   │   │   ├── format-pln.ts     # PLN currency formatting
 │   │   │   └── ...
-│   │   ├── state/                # Shared state (session.svelte.ts, theme, sidebar, logger, ...)
+│   │   ├── state/                # Shared state (session.svelte.ts, issuer-lookups.svelte.ts, theme, ...)
 │   │   ├── constants/            # FAQ, acronyms, support funds
 │   │   ├── components/
 │   │   │   ├── ui/               # Small shared widgets (ThemeToggle, LanguagePicker, ...)
@@ -381,7 +381,7 @@ User sees dashboard ✓
 | ---------------------- | ----------------------------------------------- | ----------------------------- |
 | **CSV + PDF Parsers**  | `src/core/parsers/`                             | `index.ts` (`ALL_PARSERS`)    |
 | **Exchange Rates**     | `src/core/nbp.ts`, `src/lib/services/rates.ts`  | Called by `tax.ts` service    |
-| **Issuer Lookup**      | `src/core/gleif.ts`                             | `IssuerLookup.svelte`         |
+| **Issuer Lookup**      | `src/lib/state/issuer-lookups.svelte.ts`        | `IssuerLookup.svelte`         |
 | **FIFO Algorithm**     | `src/core/tax/capital-gains.ts`                 | Called by calculator          |
 | **Settlement Dates**   | `src/core/tax/settlement.ts`                    | Called by `tax.ts` service    |
 | **Options**            | `src/lib/services/session.ts`                   | `resolveCalculationOptions()` |
