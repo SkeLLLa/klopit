@@ -51,4 +51,5 @@ run = ["arbitre", "zizmor --offline .github/"]
 [tasks.check]
 description = "Everything CI checks; builds first, so build-dependent tests run too"
 depends = ["lint:actions"]
-run = ["pnpm build", "pnpm test"]
+# vite build leaves virtual imports in src/lib/paraglide, which Node cannot load.
+run = ["pnpm build", "pnpm i18n", "pnpm test"]
