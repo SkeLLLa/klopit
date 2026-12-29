@@ -17,18 +17,20 @@ const NOINDEX = /<meta\s+name="robots"\s+content="[^"]*noindex/;
 /*
  * Post-build step (runs after `vite build`, see `generate:llms-full`):
  * - build/llms-full.txt: llms.txt intro + every English docs page, one document
- * - build/<docs path>/index.md next to each docs page's index.html, so the
+ * - build/<path>/index.md next to each indexable page's index.html, so the
  *   Markdown of https://klopit.co.pl/docs/faq/ is https://klopit.co.pl/docs/faq/index.md
  *   (GitHub Pages serves it as-is; same convention for /pl/ and /uk/)
  * Content comes from the prerendered <main>, so new pages need no changes.
  */
 
-export interface DocsPage {
+export interface MirrorPage {
   /** Path of the page's index.html relative to the build dir */
   file: string;
   /** Canonical URL, with trailing slash */
   url: string;
   locale: 'en' | 'pl' | 'uk';
+  /** Under /docs/; llms-full.txt holds only these */
+  isDocs: boolean;
   markdown: string;
 }
 
@@ -41,14 +43,14 @@ function* walk(dir: string): Generator<string> {
 }
 
 /**
- * Converts every prerendered docs page (all locales) to Markdown. Redirect
+ * Converts every prerendered indexable page (all locales) to Markdown. Redirect
  * stubs and noindex pages are skipped; new pages are picked up automatically.
  */
-export function collectDocsPages(dir: string): DocsPage[] {
-  const pages: DocsPage[] = [];
+export function collectPages(dir: string): MirrorPage[] {
+  const pages: MirrorPage[] = [];
   for (const path of walk(dir)) {
     const file = relative(dir, path).split('\\').join('/');
-    const match = /^(?:(pl|uk)\/)?docs(?:\/.*)?index\.html$/.exec(file);
+    const match = /^(?:(pl|uk)\/)?(docs\/)?(?:.*\/)?index\.html$/.exec(file);
     if (match === null) continue;
     const html = readFileSync(path, 'utf8');
     if (NOINDEX.test(html) || html.includes('http-equiv="refresh"')) continue;
@@ -60,6 +62,7 @@ export function collectDocsPages(dir: string): DocsPage[] {
       file,
       url,
       locale,
+      isDocs: match.at(2) !== undefined,
       markdown: `${elementToMarkdown(main, url).trimEnd()}\n\nSource: ${url}\n`,
     });
   }
@@ -74,17 +77,17 @@ function llmsIntro(dir: string): string {
 }
 
 export function generate(dir: string = buildDir): void {
-  const pages = collectDocsPages(dir);
+  const pages = collectPages(dir);
   for (const page of pages) {
     writeFileSync(
       join(dir, page.file.replace(/\.html$/, '.md')),
       page.markdown,
     );
   }
-  const english = pages.filter((p) => p.locale === 'en');
+  const english = pages.filter((p) => p.isDocs && p.locale === 'en');
   const full = [
     llmsIntro(dir),
-    'This file concatenates the English documentation of kloPIT. Polish and Ukrainian versions: `/pl/docs/` and `/uk/docs/`. Every docs page also has a Markdown mirror at its URL + `index.md`.',
+    'This file concatenates the English documentation of kloPIT. Polish and Ukrainian versions: `/pl/docs/` and `/uk/docs/`. Every indexable page also has a Markdown mirror at its URL + `index.md`.',
     ...english.map((p) => p.markdown.trimEnd()),
   ].join('\n\n---\n\n');
   writeFileSync(join(dir, 'llms-full.txt'), `${full}\n`);
