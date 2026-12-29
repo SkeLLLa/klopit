@@ -1,0 +1,1368 @@
+Statement,Header,Field Name,Field Value
+Statement,Data,BrokerName,Interactive Brokers LLC
+Statement,Data,Title,Activity Statement
+Statement,Data,Period,"October 27, 2010"
+Account Information,Header,Field Name,Field Value
+Account Information,Data,Name,Joe Customer LLC
+Account Information,Data,Account,FXXXXXX
+Account Information,Data,Account Type,Fund Advisor Consolidated
+Account Information,Data,Customer Type,Limited Liability Company
+Account Information,Data,Account Capabilities,Cash
+Account Information,Data,Trading Permissions,Forex
+Account Information,Data,Base Currency,USD
+Mark-to-Market Performance Summary,Header,Asset Category,Symbol,Prior Quantity,Current Quantity,Prior Price,Current Price,Mark-to-Market P/L Position,Mark-to-Market P/L Transaction,Mark-to-Market P/L Commissions,Mark-to-Market P/L Other,Mark-to-Market P/L Total,Code
+Mark-to-Market Performance Summary,Data,Stocks,ABA,350,350,26.4400,26.4100,-10.50,0.00,0.00,0,-10.50,
+Mark-to-Market Performance Summary,Data,Stocks,AED,8001,8001,22.6400,22.7400,800.10,0.00,0.00,0,800.10,
+Mark-to-Market Performance Summary,Data,Stocks,AEH,-8000,-8000,22.7600,22.8300,-560.00,0.00,0.00,0,-560.00,
+Mark-to-Market Performance Summary,Data,Stocks,AIV PRT,1780,1780,25.3500,25.3800,53.40,0.00,0.00,0,53.40,
+Mark-to-Market Performance Summary,Data,Stocks,AIV PRU,-1780,-1780,25.4100,25.3900,35.60,0.00,0.00,0,35.60,
+Mark-to-Market Performance Summary,Data,Stocks,ALM,-980,-980,26.0900,26.2500,-156.80,0.00,0.00,0,-156.80,
+Mark-to-Market Performance Summary,Data,Stocks,ALQ,140,140,25.3800,25.4000,2.80,0.00,0.00,0,2.80,
+Mark-to-Market Performance Summary,Data,Stocks,ALZ,500,500,25.4200,25.4100,-5.00,0.00,0.00,0,-5.00,
+Mark-to-Market Performance Summary,Data,Stocks,AWF,-6000,-6000,15.2100,15.2800,-420.00,0.00,0.00,0,-420.00,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRC,1000,1000,24.1300,24.3600,230.00,0.00,0.00,0,230.00,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRU,990,-1676,22.3200,22.2900,-29.70,-635.14,-13.50,0,-678.34,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRV,-20900,-27900,24.6000,24.2100,8151.00,80.78,-21.19,0,8210.59,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRW,14216,20409,24.2100,24.4700,3696.16,231.65,-24.50,0,3903.31,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRX,5930,6730,24.3700,24.6100,1423.20,43.40,-4.03,0,1462.57,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRY,-29386,-37208,22.7500,22.8800,-3820.18,-259.56,-29.65,0,-4109.39,
+Mark-to-Market Performance Summary,Data,Stocks,BAC PRZ,28459,38969,22.2700,22.4500,5122.62,945.29,-47.86,0,6020.05,
+Mark-to-Market Performance Summary,Data,Stocks,BOE,-4800,-4330,19.0700,19.1500,-384.00,56.40,-1.50,0,-329.10,
+Mark-to-Market Performance Summary,Data,Stocks,BPOPM,18583,19183,18.9000,19.0000,1858.30,0.00,-5.37,0,1852.93,
+Mark-to-Market Performance Summary,Data,Stocks,BPOPN,-16682,-17332,20.9200,21.0000,-1334.56,-79.50,-4.90,0,-1418.96,
+Mark-to-Market Performance Summary,Data,Stocks,C PRE,-27665,-27665,23.3000,23.1500,4149.75,0.00,0.00,0,4149.75,
+Mark-to-Market Performance Summary,Data,Stocks,C PRM,6945,6945,26.3900,26.3400,-347.25,0.00,0.00,0,-347.25,
+Mark-to-Market Performance Summary,Data,Stocks,C PRP,-6945,-6945,26.6300,26.6200,69.45,0.00,0.00,0,69.45,
+Mark-to-Market Performance Summary,Data,Stocks,C PRW,26969,26969,23.2800,23.1100,-4584.73,0.00,0.00,0,-4584.73,
+Mark-to-Market Performance Summary,Data,Stocks,CGO,0,-1000,--,14.5600,0.00,170.06,-3.45,0,166.61,
+Mark-to-Market Performance Summary,Data,Stocks,CHY,-8300,-8300,13.1400,13.1500,-83.00,0.00,0.00,0,-83.00,
+Mark-to-Market Performance Summary,Data,Stocks,CII,-12770,-12770,15.1000,15.0000,1277.00,0.00,0.00,0,1277.00,
+Mark-to-Market Performance Summary,Data,Stocks,CWB,2900,2900,39.7500,39.9100,464.00,0.00,0.00,0,464.00,
+Mark-to-Market Performance Summary,Data,Stocks,DDR PRH,370,230,24.0900,23.8000,-107.30,21.00,-1.28,0,-87.58,
+Mark-to-Market Performance Summary,Data,Stocks,DDR PRI,-370,-230,24.3600,24.2000,59.20,-14.00,-0.61,0,44.59,
+Mark-to-Market Performance Summary,Data,Stocks,DRE PRJ,1000,1000,23.7400,23.7600,20.00,0.00,0.00,0,20.00,
+Mark-to-Market Performance Summary,Data,Stocks,DRE PRL,-1000,-1000,23.9000,23.9500,-50.00,0.00,0.00,0,-50.00,
+Mark-to-Market Performance Summary,Data,Stocks,DTT,-7780,0,24.4000,24.2800,933.60,-417.00,-33.52,0,483.08,
+Mark-to-Market Performance Summary,Data,Stocks,DUA,7910,0,23.9600,23.9300,-237.30,428.98,-38.07,0,153.61,
+Mark-to-Market Performance Summary,Data,Stocks,DVY,0,450,--,47.9800,0.00,193.52,-3.32,0,190.20,
+Mark-to-Market Performance Summary,Data,Stocks,EEA,0,-1000,--,7.2740,0.00,76.00,-3.97,0,72.03,
+Mark-to-Market Performance Summary,Data,Stocks,EFA,16970,17720,57.1400,56.5900,-9333.50,73.00,-4.58,0,-9265.08,
+Mark-to-Market Performance Summary,Data,Stocks,EOD,-9802,-9802,10.2700,10.2800,-98.02,0.00,0.00,0,-98.02,
+Mark-to-Market Performance Summary,Data,Stocks,ERH,-400,-400,12.1700,12.2200,-20.00,0.00,0.00,0,-20.00,
+Mark-to-Market Performance Summary,Data,Stocks,EVT,-1131,-2631,16.3800,16.4101,-34.04,-109.15,-6.53,0,-149.72,
+Mark-to-Market Performance Summary,Data,Stocks,EWS,0,400,--,13.5000,0.00,44.00,-1.48,0,42.52,
+Mark-to-Market Performance Summary,Data,Stocks,EWT,8700,8700,13.8200,13.6900,-1131.00,0.00,0.00,0,-1131.00,
+Mark-to-Market Performance Summary,Data,Stocks,FBP PRA,-300,-300,10.1400,10.1900,-15.00,0.00,0.00,0,-15.00,
+Mark-to-Market Performance Summary,Data,Stocks,FBP PRB,600,600,9.9000,9.9000,0.00,0.00,0.00,0,0.00,
+Mark-to-Market Performance Summary,Data,Stocks,FBP PRC,700,700,10.1200,9.7800,-238.00,0.00,0.00,0,-238.00,
+Mark-to-Market Performance Summary,Data,Stocks,FBP PRD,-100,-100,10.0500,9.7500,30.00,0.00,0.00,0,30.00,
+Mark-to-Market Performance Summary,Data,Stocks,FBP PRE,-900,-900,9.9300,9.8300,90.00,0.00,0.00,0,90.00,
+Mark-to-Market Performance Summary,Data,Stocks,GEA,2520,2520,25.6400,25.6500,25.20,0.00,0.00,0,25.20,
+Mark-to-Market Performance Summary,Data,Stocks,GEC,-690,2225,25.4800,25.5600,-55.20,204.65,-12.45,0,137.00,
+Mark-to-Market Performance Summary,Data,Stocks,GED,-1300,-2900,25.3600,25.4200,-78.00,-32.00,-8.11,0,-118.11,
+Mark-to-Market Performance Summary,Data,Stocks,GEG,150,0,25.6300,25.7700,21.00,29.50,-3.22,0,47.28,
+Mark-to-Market Performance Summary,Data,Stocks,GEJ,-5400,-7000,25.4600,25.5200,-324.00,-149.00,-6.42,0,-479.42,
+Mark-to-Market Performance Summary,Data,Stocks,GER,9340,9790,25.5100,25.5700,560.40,-1.00,-2.05,0,557.35,
+Mark-to-Market Performance Summary,Data,Stocks,GGN,-7000,-8555,17.6500,17.4510,1393.00,-989.88,-150.11,0,253.02,
+Mark-to-Market Performance Summary,Data,Stocks,GJM,-6700,-5900,22.1200,22.1100,67.00,47.35,-10.52,0,103.83,
+Mark-to-Market Performance Summary,Data,Stocks,GKM,-2301,-1401,21.9700,21.9700,0.00,-110.00,-5.54,0,-115.54,
+Mark-to-Market Performance Summary,Data,Stocks,GMA,21279,20679,22.5200,22.4400,-1702.32,-173.00,-32.74,0,-1908.06,
+Mark-to-Market Performance Summary,Data,Stocks,GOM,-27971,-26371,22.4200,22.4300,-279.71,-369.00,-6.36,0,-655.07,
+Mark-to-Market Performance Summary,Data,Stocks,HBA PRD,810,810,24.7700,24.7300,-32.40,0.00,0.00,0,-32.40,
+Mark-to-Market Performance Summary,Data,Stocks,HBA PRG,-810,-810,23.0000,22.9800,16.20,0.00,0.00,0,16.20,
+Mark-to-Market Performance Summary,Data,Stocks,HJJ,-100,-100,24.0499,23.9800,6.99,0.00,0.00,0,6.99,
+Mark-to-Market Performance Summary,Data,Stocks,HJN,100,100,23.7400,23.7464,0.64,0.00,0.00,0,0.64,
+Mark-to-Market Performance Summary,Data,Stocks,HTD,0,-1400,--,15.4200,0.00,-17.97,-6.76,0,-24.73,
+Mark-to-Market Performance Summary,Data,Stocks,HYG,750,750,90.7500,90.6500,-75.00,0.00,0.00,0,-75.00,
+Mark-to-Market Performance Summary,Data,Stocks,IAE,-5420,-5420,19.1800,19.1000,433.60,0.00,0.00,0,433.60,
+Mark-to-Market Performance Summary,Data,Stocks,IEV,0,150,--,39.2000,0.00,22.51,-0.96,0,21.55,
+Mark-to-Market Performance Summary,Data,Stocks,IGA,-1000,-1000,13.5500,13.6028,-52.80,0.00,0.00,0,-52.80,
+Mark-to-Market Performance Summary,Data,Stocks,IGD,-101940,-104440,11.6600,11.6800,-2038.80,-130.00,-12.99,0,-2181.79,
+Mark-to-Market Performance Summary,Data,Stocks,ISM,1840,1840,17.6600,17.6700,18.40,0.00,0.00,0,18.40,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRJ,42203,42203,25.3200,25.3500,1266.09,0.00,0.00,0,1266.09,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRK,-18779,-18779,24.4800,24.5500,-1314.53,0.00,0.00,0,-1314.53,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRP,-3910,-3910,25.0200,25.0700,-195.50,0.00,0.00,0,-195.50,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRS,7722,7622,25.0900,25.0500,-308.88,8.00,-1.01,0,-301.89,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRW,-15096,-15096,25.6600,25.3500,4679.76,0.00,0.00,0,4679.76,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRX,-4650,-4650,24.8800,24.8200,279.00,0.00,0.00,0,279.00,
+Mark-to-Market Performance Summary,Data,Stocks,JPM PRY,-7686,-7586,24.6100,24.7000,-691.74,8.00,-0.93,0,-684.67,
+Mark-to-Market Performance Summary,Data,Stocks,JTD,-900,-900,12.7600,12.7800,-18.00,0.00,0.00,0,-18.00,
+Mark-to-Market Performance Summary,Data,Stocks,KRB PRD,-1000,-1000,25.1300,25.1225,7.50,0.00,0.00,0,7.50,
+Mark-to-Market Performance Summary,Data,Stocks,KRB PRE,1000,1000,25.2300,25.2000,-30.00,0.00,0.00,0,-30.00,
+Mark-to-Market Performance Summary,Data,Stocks,MER PRD,-9650,-9650,23.3700,23.5600,-1833.50,0.00,0.00,0,-1833.50,
+Mark-to-Market Performance Summary,Data,Stocks,MER PRF,9900,9900,23.9100,24.0700,1584.00,0.00,0.00,0,1584.00,
+Mark-to-Market Performance Summary,Data,Stocks,MER PRK,-4186,-6786,22.4000,22.6400,-1004.64,-531.00,-10.85,0,-1546.49,
+Mark-to-Market Performance Summary,Data,Stocks,MER PRM,4316,6816,22.2600,22.5800,1381.12,724.00,-13.27,0,2091.85,
+Mark-to-Market Performance Summary,Data,Stocks,MJV,0,-600,--,26.3500,0.00,-90.00,-6.39,0,-96.39,
+Mark-to-Market Performance Summary,Data,Stocks,MJY,0,600,--,25.7400,0.00,1.00,-5.36,0,-4.36,
+Mark-to-Market Performance Summary,Data,Stocks,MSF,0,-2000,--,16.0900,0.00,130.06,-7.95,0,122.11,
+Mark-to-Market Performance Summary,Data,Stocks,MSJ,31916,32890,24.6000,24.4900,-3510.76,-91.10,-6.15,0,-3608.01,
+Mark-to-Market Performance Summary,Data,Stocks,MSK,-40015,-41530,24.4300,24.4000,1200.45,111.50,-7.49,0,1304.46,
+Mark-to-Market Performance Summary,Data,Stocks,MSZ,1176,1176,24.6000,24.6100,11.76,0.00,0.00,0,11.76,
+Mark-to-Market Performance Summary,Data,Stocks,MWG,-29889,-30989,23.9800,23.9000,2391.12,6.00,-2.67,0,2394.45,
+Mark-to-Market Performance Summary,Data,Stocks,MWR,36468,37568,24.2100,24.1000,-4011.48,-145.00,-1.92,0,-4158.40,
+Mark-to-Market Performance Summary,Data,Stocks,NCC PRA,3882,3882,25.1900,25.1300,-232.92,0.00,0.00,0,-232.92,
+Mark-to-Market Performance Summary,Data,Stocks,NCC PRB,-3882,-3882,25.2400,25.1500,349.38,0.00,0.00,0,349.38,
+Mark-to-Market Performance Summary,Data,Stocks,NCT PRC,430,430,15.7505,15.6300,-51.82,0.00,0.00,0,-51.82,
+Mark-to-Market Performance Summary,Data,Stocks,NCT PRD,-400,-400,16.3500,16.0800,108.00,0.00,0.00,0,108.00,
+Mark-to-Market Performance Summary,Data,Stocks,NCZ,-11934,-11934,9.3100,9.3100,0.00,0.00,0.00,0,0.00,
+Mark-to-Market Performance Summary,Data,Stocks,NPY,-1400,-1400,14.2620,14.2200,58.80,0.00,0.00,0,58.80,
+Mark-to-Market Performance Summary,Data,Stocks,OFC PRH,-1740,-1740,25.2400,25.0200,382.80,0.00,0.00,0,382.80,
+Mark-to-Market Performance Summary,Data,Stocks,OFC PRJ,1672,1672,25.0100,25.0100,0.00,0.00,0.00,0,0.00,
+Mark-to-Market Performance Summary,Data,Stocks,OSM,-1840,-1840,18.1100,18.1200,-18.40,0.00,0.00,0,-18.40,
+Mark-to-Market Performance Summary,Data,Stocks,PCY,-5356,-5356,28.2500,28.1500,535.60,0.00,0.00,0,535.60,
+Mark-to-Market Performance Summary,Data,Stocks,PIS,2100,2100,25.0000,25.0000,0.00,0.00,0.00,0,0.00,
+Mark-to-Market Performance Summary,Data,Stocks,PKK,-2132,-2132,24.9800,25.0100,-63.96,0.00,0.00,0,-63.96,
+Mark-to-Market Performance Summary,Data,Stocks,PUK PR,2752,2752,25.0700,25.0000,-192.64,0.00,0.00,0,-192.64,
+Mark-to-Market Performance Summary,Data,Stocks,PUK PRA,-2752,-2752,25.0200,24.9000,330.24,0.00,0.00,0,330.24,
+Mark-to-Market Performance Summary,Data,Stocks,PYC,-1090,-1090,23.2600,23.3100,-54.50,0.00,0.00,0,-54.50,
+Mark-to-Market Performance Summary,Data,Stocks,PYY,1067,1067,23.4800,23.3300,-160.05,0.00,0.00,0,-160.05,
+Mark-to-Market Performance Summary,Data,Stocks,RBS PRM,3818,3818,17.1900,17.0800,-419.98,0.00,0.00,0,-419.98,
+Mark-to-Market Performance Summary,Data,Stocks,RBS PRP,-140,-140,17.1900,17.0300,22.40,0.00,0.00,0,22.40,
+Mark-to-Market Performance Summary,Data,Stocks,RBS PRR,-3760,-3760,17.0900,17.0400,188.00,0.00,0.00,0,188.00,
+Mark-to-Market Performance Summary,Data,Stocks,RBS PRS,100,100,17.2900,17.3410,5.10,0.00,0.00,0,5.10,
+Mark-to-Market Performance Summary,Data,Stocks,RSX,-2700,-1200,34.8300,34.0300,2160.00,420.00,-7.23,0,2572.77,
+Mark-to-Market Performance Summary,Data,Stocks,SFI PRG,1275,1275,11.1400,11.4100,344.25,0.00,0.00,0,344.25,
+Mark-to-Market Performance Summary,Data,Stocks,SFI PRI,-1275,-1275,11.1800,11.4100,-293.25,0.00,0.00,0,-293.25,
+Mark-to-Market Performance Summary,Data,Stocks,SGF,0,-330,--,16.3400,0.00,21.10,-1.83,0,19.27,
+Mark-to-Market Performance Summary,Data,Stocks,SPY,3491,3691,118.7200,118.3800,-1186.94,181.00,-1.60,0,-1007.54,
+Mark-to-Market Performance Summary,Data,Stocks,STD PRC,1000,1000,23.6500,23.4600,-190.00,0.00,0.00,0,-190.00,
+Mark-to-Market Performance Summary,Data,Stocks,STD PRI,-1000,-1000,23.4000,23.6799,-279.90,0.00,0.00,0,-279.90,
+Mark-to-Market Performance Summary,Data,Stocks,TWN,-8740,-8740,17.3000,17.0300,2359.80,0.00,0.00,0,2359.80,
+Mark-to-Market Performance Summary,Data,Stocks,USB PRE,-740,-740,24.9700,24.9910,-15.54,0.00,0.00,0,-15.54,
+Mark-to-Market Performance Summary,Data,Stocks,USB PRG,-6390,-6390,25.1100,25.0200,575.10,0.00,0.00,0,575.10,
+Mark-to-Market Performance Summary,Data,Stocks,USB PRI,293,293,25.1100,25.0200,-26.37,0.00,0.00,0,-26.37,
+Mark-to-Market Performance Summary,Data,Stocks,USB PRJ,15984,15984,25.1500,25.1500,0.00,0.00,0.00,0,0.00,
+Mark-to-Market Performance Summary,Data,Stocks,USB PRK,-9130,-9130,25.2800,25.1600,1095.60,0.00,0.00,0,1095.60,
+Mark-to-Market Performance Summary,Data,Stocks,VPL,1670,1670,55.2700,54.7300,-901.80,0.00,0.00,0,-901.80,
+Mark-to-Market Performance Summary,Data,Stocks,VWO,0,650,--,46.5100,0.00,-20.00,-3.01,0,-23.01,
+Mark-to-Market Performance Summary,Data,Stocks,WB PRB,2298,2298,24.9200,25.0200,229.80,0.00,0.00,0,229.80,
+Mark-to-Market Performance Summary,Data,Stocks,WB PRC,-2298,-2298,24.9500,25.0700,-275.76,0.00,0.00,0,-275.76,
+Mark-to-Market Performance Summary,Data,Stocks,WPK,-2622,-2622,24.4300,24.6200,-498.18,0.00,0.00,0,-498.18,
+Mark-to-Market Performance Summary,Data,Stocks,WSF,2850,2850,25.3200,25.3300,28.50,0.00,0.00,0,28.50,
+Mark-to-Market Performance Summary,Data,Stocks,XLU,150,150,31.7200,31.5900,-19.50,0.00,0.00,0,-19.50,
+Mark-to-Market Performance Summary,Data,Stocks,XME,1850,2500,55.6100,55.2600,-647.50,3995.22,-59.89,0,3287.83,
+Open Positions,Header,DataDiscriminator,Asset Category,Currency,Symbol,Quantity,Mult,Cost Price,Cost Basis,Close Price,Value,Unrealized P/L,Code
+Open Positions,Data,Summary,Stocks,USD,ABA,350,1,26.348177,9221.86,26.4100,9243.50,21.64,
+Open Positions,Data,Summary,Stocks,USD,AED,8001,1,22.993684,183972.47,22.7400,181942.74,-2029.73,
+Open Positions,Data,Summary,Stocks,USD,AIV PRT,1780,1,25.566302,45508.02,25.3800,45176.40,-331.62,
+Open Positions,Data,Summary,Stocks,USD,ALQ,140,1,25.36978,3551.77,25.4000,3556.00,4.23,
+Open Positions,Data,Summary,Stocks,USD,ALZ,500,1,25.500504,12750.25,25.4100,12705.00,-45.25,
+Open Positions,Data,Summary,Stocks,USD,BAC PRC,1000,1,24.104772,24104.77,24.3600,24360.00,255.23,
+Open Positions,Data,Summary,Stocks,USD,BAC PRW,20409,1,24.135461,492580.63,24.4700,499408.23,6827.60,
+Open Positions,Data,Summary,Stocks,USD,BAC PRX,6730,1,24.357521,163926.12,24.6100,165625.30,1699.18,
+Open Positions,Data,Summary,Stocks,USD,BAC PRZ,38969,1,22.300857,869042.09,22.4500,874854.05,5811.96,
+Open Positions,Data,Summary,Stocks,USD,BPOPM,19183,1,19.007376,364618.49,19.0000,364477.00,-141.49,
+Open Positions,Data,Summary,Stocks,USD,C PRM,6945,1,26.40651,183393.21,26.3400,182931.30,-461.91,
+Open Positions,Data,Summary,Stocks,USD,C PRW,26969,1,23.120362,623533.05,23.1100,623253.59,-279.46,
+Open Positions,Data,Summary,Stocks,USD,CWB,2900,1,39.558512,114719.69,39.9100,115739.00,1019.31,
+Open Positions,Data,Summary,Stocks,USD,DDR PRH,230,1,23.755219,5463.70,23.8000,5474.00,10.30,
+Open Positions,Data,Summary,Stocks,USD,DRE PRJ,1000,1,23.699966,23699.97,23.7600,23760.00,60.03,
+Open Positions,Data,Summary,Stocks,USD,DVY,450,1,47.557326,21400.80,47.9800,21591.00,190.20,
+Open Positions,Data,Summary,Stocks,USD,EFA,17720,1,57.073702,1011345.99,56.5900,1002774.80,-8571.19,
+Open Positions,Data,Summary,Stocks,USD,EWS,400,1,13.393702,5357.48,13.5000,5400.00,42.52,
+Open Positions,Data,Summary,Stocks,USD,EWT,8700,1,13.407883,116648.58,13.6900,119103.00,2454.42,
+Open Positions,Data,Summary,Stocks,USD,FBP PRB,600,1,9.691036,5814.62,9.9000,5940.00,125.38,
+Open Positions,Data,Summary,Stocks,USD,FBP PRC,700,1,9.031189,6321.83,9.7800,6846.00,524.17,
+Open Positions,Data,Summary,Stocks,USD,GEA,2520,1,25.933786,65353.14,25.6500,64638.00,-715.14,
+Open Positions,Data,Summary,Stocks,USD,GEC,2225,1,25.490325,56715.97,25.5600,56871.00,155.03,
+Open Positions,Data,Summary,Stocks,USD,GER,9790,1,25.608543,250707.64,25.5700,250330.30,-377.34,
+Open Positions,Data,Summary,Stocks,USD,GMA,20679,1,22.462556,464503.21,22.4400,464036.76,-466.45,
+Open Positions,Data,Summary,Stocks,USD,HBA PRD,810,1,24.00749,19446.07,24.7300,20031.30,585.23,
+Open Positions,Data,Summary,Stocks,USD,HJN,100,1,23.808206,2380.82,23.7464,2374.64,-6.18,
+Open Positions,Data,Summary,Stocks,USD,HYG,750,1,90.680855,68010.64,90.6500,67987.50,-23.14,
+Open Positions,Data,Summary,Stocks,USD,IEV,150,1,39.056304,5858.45,39.2000,5880.00,21.55,
+Open Positions,Data,Summary,Stocks,USD,ISM,1840,1,17.596235,32377.07,17.6700,32512.80,135.73,
+Open Positions,Data,Summary,Stocks,USD,JPM PRJ,42203,1,25.409863,1072372.47,25.3500,1069846.05,-2526.42,
+Open Positions,Data,Summary,Stocks,USD,JPM PRS,7622,1,25.168891,191837.29,25.0500,190931.10,-906.19,
+Open Positions,Data,Summary,Stocks,USD,KRB PRE,1000,1,25.304842,25304.84,25.2000,25200.00,-104.84,
+Open Positions,Data,Summary,Stocks,USD,MER PRF,9900,1,24.337709,240943.32,24.0700,238293.00,-2650.32,
+Open Positions,Data,Summary,Stocks,USD,MER PRM,6816,1,22.274835,151825.28,22.5800,153905.28,2080.00,
+Open Positions,Data,Summary,Stocks,USD,MJY,600,1,25.747273,15448.36,25.7400,15444.00,-4.36,
+Open Positions,Data,Summary,Stocks,USD,MSJ,32890,1,24.726152,813243.14,24.4900,805476.10,-7767.04,
+Open Positions,Data,Summary,Stocks,USD,MSZ,1176,1,24.591344,28919.42,24.6100,28941.36,21.94,
+Open Positions,Data,Summary,Stocks,USD,MWR,37568,1,24.132327,906603.26,24.1000,905388.80,-1214.46,
+Open Positions,Data,Summary,Stocks,USD,NCC PRA,3882,1,24.941915,96824.51,25.1300,97554.66,730.15,
+Open Positions,Data,Summary,Stocks,USD,NCT PRC,430,1,15.864954,6821.93,15.6300,6720.90,-101.03,
+Open Positions,Data,Summary,Stocks,USD,OFC PRJ,1672,1,25.094542,41958.07,25.0100,41816.72,-141.35,
+Open Positions,Data,Summary,Stocks,USD,PIS,2100,1,24.981693,52461.55,25.0000,52500.00,38.45,
+Open Positions,Data,Summary,Stocks,USD,PUK PR,2752,1,25.215716,69393.65,25.0000,68800.00,-593.65,
+Open Positions,Data,Summary,Stocks,USD,PYY,1067,1,23.348866,24913.24,23.3300,24893.11,-20.13,
+Open Positions,Data,Summary,Stocks,USD,RBS PRM,3818,1,17.359846,66279.89,17.0800,65211.44,-1068.45,
+Open Positions,Data,Summary,Stocks,USD,RBS PRS,100,1,17.499306,1749.93,17.3410,1734.10,-15.83,
+Open Positions,Data,Summary,Stocks,USD,SFI PRG,1275,1,11.331567,14447.75,11.4100,14547.75,100.00,
+Open Positions,Data,Summary,Stocks,USD,SPY,3691,1,118.210506,436314.98,118.3800,436940.58,625.60,
+Open Positions,Data,Summary,Stocks,USD,STD PRC,1000,1,23.573924,23573.92,23.4600,23460.00,-113.92,
+Open Positions,Data,Summary,Stocks,USD,USB PRI,293,1,25.069674,7345.41,25.0200,7330.86,-14.55,
+Open Positions,Data,Summary,Stocks,USD,USB PRJ,15984,1,25.253084,403645.30,25.1500,401997.60,-1647.70,
+Open Positions,Data,Summary,Stocks,USD,VPL,1670,1,55.530311,92735.62,54.7300,91399.10,-1336.52,
+Open Positions,Data,Summary,Stocks,USD,VWO,650,1,46.545395,30254.51,46.5100,30231.50,-23.01,
+Open Positions,Data,Summary,Stocks,USD,WB PRB,2298,1,24.818582,57033.10,25.0200,57495.96,462.86,
+Open Positions,Data,Summary,Stocks,USD,WSF,2850,1,25.400348,72390.99,25.3300,72190.50,-200.49,
+Open Positions,Data,Summary,Stocks,USD,XLU,150,1,31.854437,4778.17,31.5900,4738.50,-39.67,
+Open Positions,Data,Summary,Stocks,USD,XME,2500,1,54.11385,135284.63,55.2600,138150.00,2865.37,
+Open Positions,Data,Summary,Stocks,USD,AEH,-8000,1,23.08848,-184707.84,22.8300,-182640.00,2067.84,
+Open Positions,Data,Summary,Stocks,USD,AIV PRU,-1780,1,25.355844,-45133.40,25.3900,-45194.20,-60.80,
+Open Positions,Data,Summary,Stocks,USD,ALM,-980,1,26.140927,-25618.11,26.2500,-25725.00,-106.89,
+Open Positions,Data,Summary,Stocks,USD,AWF,-6000,1,15.23883,-91432.98,15.2800,-91680.00,-247.02,
+Open Positions,Data,Summary,Stocks,USD,BAC PRU,-1676,1,22.077043,-37001.12,22.2900,-37358.04,-356.92,
+Open Positions,Data,Summary,Stocks,USD,BAC PRV,-27900,1,24.427208,-681519.09,24.2100,-675459.00,6060.09,
+Open Positions,Data,Summary,Stocks,USD,BAC PRY,-37208,1,22.634238,-842174.73,22.8800,-851319.04,-9144.31,
+Open Positions,Data,Summary,Stocks,USD,BOE,-4330,1,18.98905,-82222.59,19.1500,-82919.50,-696.91,
+Open Positions,Data,Summary,Stocks,USD,BPOPN,-17332,1,20.822718,-360899.35,21.0000,-363972.00,-3072.65,
+Open Positions,Data,Summary,Stocks,USD,C PRE,-27665,1,23.251157,-643243.27,23.1500,-640444.75,2798.52,
+Open Positions,Data,Summary,Stocks,USD,C PRP,-6945,1,26.528779,-184242.37,26.6200,-184875.90,-633.53,
+Open Positions,Data,Summary,Stocks,USD,CGO,-1000,1,14.726609,-14726.61,14.5600,-14560.00,166.61,
+Open Positions,Data,Summary,Stocks,USD,CHY,-8300,1,13.080718,-108569.96,13.1500,-109145.00,-575.04,
+Open Positions,Data,Summary,Stocks,USD,CII,-12770,1,14.847649,-189604.48,15.0000,-191550.00,-1945.52,
+Open Positions,Data,Summary,Stocks,USD,DDR PRI,-230,1,24.13614,-5551.31,24.2000,-5566.00,-14.69,
+Open Positions,Data,Summary,Stocks,USD,DRE PRL,-1000,1,23.870541,-23870.54,23.9500,-23950.00,-79.46,
+Open Positions,Data,Summary,Stocks,USD,EEA,-1000,1,7.346034,-7346.03,7.2740,-7274.00,72.03,
+Open Positions,Data,Summary,Stocks,USD,EOD,-9802,1,10.349844,-101449.17,10.2800,-100764.56,684.61,
+Open Positions,Data,Summary,Stocks,USD,ERH,-400,1,12.276041,-4910.42,12.2200,-4888.00,22.42,
+Open Positions,Data,Summary,Stocks,USD,EVT,-2631,1,16.326609,-42955.31,16.4101,-43174.97,-219.66,
+Open Positions,Data,Summary,Stocks,USD,FBP PRA,-300,1,9.949228,-2984.77,10.1900,-3057.00,-72.23,
+Open Positions,Data,Summary,Stocks,USD,FBP PRD,-100,1,8.620548,-862.05,9.7500,-975.00,-112.95,
+Open Positions,Data,Summary,Stocks,USD,FBP PRE,-900,1,9.319584,-8387.63,9.8300,-8847.00,-459.37,
+Open Positions,Data,Summary,Stocks,USD,GED,-2900,1,25.374507,-73586.07,25.4200,-73718.00,-131.93,
+Open Positions,Data,Summary,Stocks,USD,GEJ,-7000,1,25.414991,-177904.94,25.5200,-178640.00,-735.06,
+Open Positions,Data,Summary,Stocks,USD,GGN,-8555,1,17.321509,-148185.51,17.4510,-149293.30,-1107.79,
+Open Positions,Data,Summary,Stocks,USD,GJM,-5900,1,22.166954,-130785.03,22.1100,-130449.00,336.03,
+Open Positions,Data,Summary,Stocks,USD,GKM,-1401,1,22.025488,-30857.71,21.9700,-30779.97,77.74,
+Open Positions,Data,Summary,Stocks,USD,GOM,-26371,1,22.491702,-593128.68,22.4300,-591501.53,1627.15,
+Open Positions,Data,Summary,Stocks,USD,HBA PRG,-810,1,23.305921,-18877.80,22.9800,-18613.80,264.00,
+Open Positions,Data,Summary,Stocks,USD,HJJ,-100,1,23.85989,-2385.99,23.9800,-2398.00,-12.01,
+Open Positions,Data,Summary,Stocks,USD,HTD,-1400,1,15.402338,-21563.27,15.4200,-21588.00,-24.73,
+Open Positions,Data,Summary,Stocks,USD,IAE,-5420,1,19.063499,-103324.16,19.1000,-103522.00,-197.84,
+Open Positions,Data,Summary,Stocks,USD,IGA,-1000,1,13.736566,-13736.57,13.6028,-13602.80,133.77,
+Open Positions,Data,Summary,Stocks,USD,IGD,-104440,1,11.575235,-1208917.50,11.6800,-1219859.20,-10941.70,
+Open Positions,Data,Summary,Stocks,USD,JPM PRK,-18779,1,24.732298,-464447.82,24.5500,-461024.45,3423.37,
+Open Positions,Data,Summary,Stocks,USD,JPM PRP,-3910,1,25.192934,-98504.37,25.0700,-98023.70,480.67,
+Open Positions,Data,Summary,Stocks,USD,JPM PRW,-15096,1,25.910767,-391148.93,25.3500,-382683.60,8465.33,
+Open Positions,Data,Summary,Stocks,USD,JPM PRX,-4650,1,24.97558,-116136.44,24.8200,-115413.00,723.44,
+Open Positions,Data,Summary,Stocks,USD,JPM PRY,-7586,1,24.949895,-189269.90,24.7000,-187374.20,1895.70,
+Open Positions,Data,Summary,Stocks,USD,JTD,-900,1,12.844681,-11560.21,12.7800,-11502.00,58.21,
+Open Positions,Data,Summary,Stocks,USD,KRB PRD,-1000,1,25.187402,-25187.40,25.1225,-25122.50,64.90,
+Open Positions,Data,Summary,Stocks,USD,MER PRD,-9650,1,24.225546,-233776.52,23.5600,-227354.00,6422.52,
+Open Positions,Data,Summary,Stocks,USD,MER PRK,-6786,1,22.42101,-152148.97,22.6400,-153635.04,-1486.07,
+Open Positions,Data,Summary,Stocks,USD,MJV,-600,1,26.189351,-15713.61,26.3500,-15810.00,-96.39,
+Open Positions,Data,Summary,Stocks,USD,MSF,-2000,1,16.151056,-32302.11,16.0900,-32180.00,122.11,
+Open Positions,Data,Summary,Stocks,USD,MSK,-41530,1,24.762673,-1028393.80,24.4000,-1013332.00,15061.80,
+Open Positions,Data,Summary,Stocks,USD,MWG,-30989,1,24.0805,-746230.61,23.9000,-740637.10,5593.51,
+Open Positions,Data,Summary,Stocks,USD,NCC PRB,-3882,1,24.924028,-96755.08,25.1500,-97632.30,-877.22,
+Open Positions,Data,Summary,Stocks,USD,NCT PRD,-400,1,16.496465,-6598.59,16.0800,-6432.00,166.59,
+Open Positions,Data,Summary,Stocks,USD,NCZ,-11934,1,9.208273,-109891.53,9.3100,-111105.54,-1214.01,
+Open Positions,Data,Summary,Stocks,USD,NPY,-1400,1,14.2447,-19942.58,14.2200,-19908.00,34.58,
+Open Positions,Data,Summary,Stocks,USD,OFC PRH,-1740,1,25.10718,-43686.49,25.0200,-43534.80,151.69,
+Open Positions,Data,Summary,Stocks,USD,OSM,-1840,1,17.924688,-32981.43,18.1200,-33340.80,-359.37,
+Open Positions,Data,Summary,Stocks,USD,PCY,-5356,1,28.266695,-151396.42,28.1500,-150771.40,625.02,
+Open Positions,Data,Summary,Stocks,USD,PKK,-2132,1,24.975536,-53247.84,25.0100,-53321.32,-73.48,
+Open Positions,Data,Summary,Stocks,USD,PUK PRA,-2752,1,24.951687,-68667.04,24.9000,-68524.80,142.24,
+Open Positions,Data,Summary,Stocks,USD,PYC,-1090,1,23.409907,-25516.80,23.3100,-25407.90,108.90,
+Open Positions,Data,Summary,Stocks,USD,RBS PRP,-140,1,17.333473,-2426.69,17.0300,-2384.20,42.49,
+Open Positions,Data,Summary,Stocks,USD,RBS PRR,-3760,1,17.381803,-65355.58,17.0400,-64070.40,1285.18,
+Open Positions,Data,Summary,Stocks,USD,RSX,-1200,1,34.724211,-41669.05,34.0300,-40836.00,833.05,
+Open Positions,Data,Summary,Stocks,USD,SFI PRI,-1275,1,11.361035,-14485.32,11.4100,-14547.75,-62.43,
+Open Positions,Data,Summary,Stocks,USD,SGF,-330,1,16.3984,-5411.47,16.3400,-5392.20,19.27,
+Open Positions,Data,Summary,Stocks,USD,STD PRI,-1000,1,23.757704,-23757.70,23.6799,-23679.90,77.80,
+Open Positions,Data,Summary,Stocks,USD,TWN,-8740,1,17.142626,-149826.55,17.0300,-148842.20,984.35,
+Open Positions,Data,Summary,Stocks,USD,USB PRE,-740,1,24.886193,-18415.78,24.9910,-18493.34,-77.56,
+Open Positions,Data,Summary,Stocks,USD,USB PRG,-6390,1,25.179605,-160897.67,25.0200,-159877.80,1019.87,
+Open Positions,Data,Summary,Stocks,USD,USB PRK,-9130,1,25.235773,-230402.61,25.1600,-229710.80,691.81,
+Open Positions,Data,Summary,Stocks,USD,WB PRC,-2298,1,24.82335,-57044.06,25.0700,-57610.86,-566.80,
+Open Positions,Data,Summary,Stocks,USD,WPK,-2622,1,24.851561,-65160.79,24.6200,-64553.64,607.15,
+Trades,Header,DataDiscriminator,Asset Category,Currency,Account,Symbol,Date/Time,Quantity,T. Price,C. Price,Proceeds,Comm/Fee,Basis,Realized P/L,MTM P/L,Code
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:20:34",-287,22.0000,22.2900,6314.00,-1.34,-6349.95,-37.29,-83.23,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,287,22.125267,,,,6349.95,-37.29,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:20:34",-691,22.0000,22.2900,15202.00,-3.23,-15288.56,-89.79,-200.39,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,691,22.125269,,,,15288.56,-89.79,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:20:46",-683,22.0000,22.2900,15026.00,-3.19,-265.50,-1.55,-198.07,C;O
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,12,22.124806,,,,265.50,-1.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:20:46",-305,22.0000,22.2900,6710.00,-1.43,-6708.57,0.00,-88.45,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:21:06",-69,22.0000,22.2900,1518.00,-0.67,-1517.33,0.00,-20.01,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 11:21:06",-31,22.0000,22.2900,682.00,-0.30,-681.70,0.00,-8.99,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 15:46:11",-186,22.2300,22.2900,4134.78,-1.04,-4133.74,0.00,-11.16,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRU,"2010-10-27, 15:46:11",-414,22.2300,22.2900,9203.22,-2.31,-9200.91,0.00,-24.84,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRV,"2010-10-27, 10:34:53",-100,24.2600,24.2100,2426.00,-0.97,-2425.03,0.00,5.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRV,"2010-10-27, 10:34:59",-900,24.2500,24.2100,21825.00,-4.24,-21820.76,0.00,36.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRV,"2010-10-27, 10:35:07",-1800,24.2500,24.2100,43650.00,-8.77,-43641.23,0.00,72.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRV,"2010-10-27, 10:49:06",-863,24.2500,24.2100,20927.75,-1.13,-20926.62,0.00,34.52,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRV,"2010-10-27, 11:18:34",-3337,24.1900,24.2100,80722.03,-6.07,-80715.96,0.00,-66.74,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 10:36:59",300,24.4000,24.4700,-7320.00,-0.37,7278.39,-41.98,21.00,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-26,-100,24.211643,,,,-2421.16,-19.43,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-26,-100,24.266372,,,,-2426.64,-13.25,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-26,-100,24.305877,,,,-2430.59,-9.30,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 10:41:59",200,24.4200,24.4700,-4884.00,-0.48,3281.71,-15.54,10.00,P;C;O
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-26,-100,24.308981,,,,-2430.90,-11.69,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-26,-35,24.308981,,,,-850.81,-3.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 10:42:16",400,24.4400,24.4700,-9776.00,-1.47,9777.47,0.00,12.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 10:42:25",3100,24.4500,24.4700,-75795.00,-14.24,75809.24,0.00,62.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 10:50:46",2493,24.4200,24.4700,-60879.06,-2.25,60881.31,0.00,124.65,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 11:01:11",-138,24.4700,24.4700,3376.86,-0.98,-3347.16,28.72,0.00,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-19,138,24.254783,,,,3347.16,28.72,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 11:01:11",-62,24.4700,24.4700,1517.14,-0.44,-1513.97,2.73,0.00,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-27,62,24.4189,,,,1513.97,2.73,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 11:22:01",500,24.4300,24.4700,-12215.00,-0.79,12215.79,0.00,20.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 13:03:48",-207,24.4400,24.4700,5059.08,-1.17,-5020.74,37.17,-6.21,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-19,207,24.254783,,,,5020.74,37.17,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 13:03:48",-93,24.4400,24.4700,2272.92,-0.53,-2273.78,-1.38,-2.79,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-27,93,24.449196,,,,2273.78,-1.38,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 13:17:27",-207,24.4400,24.4700,5059.08,-1.23,-5020.74,37.11,-6.21,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-19,207,24.254783,,,,5020.74,37.11,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRW,"2010-10-27, 13:17:27",-93,24.4400,24.4700,2272.92,-0.55,-2273.21,-0.85,-2.79,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BAC PRW,2010-10-27,93,24.44315,,,,2273.21,-0.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 11:01:17",62,24.5800,24.6100,-1523.96,-0.36,1524.32,0.00,1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 11:01:17",138,24.5800,24.6100,-3392.04,-0.80,3392.84,0.00,4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 13:03:42",207,24.5500,24.6100,-5081.85,-0.96,5082.81,0.00,12.42,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 13:03:42",93,24.5500,24.6100,-2283.15,-0.43,2283.58,0.00,5.58,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 13:17:34",207,24.545333,24.6100,-5080.88,-1.02,5081.91,0.00,13.39,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRX,"2010-10-27, 13:17:34",93,24.545333,24.6100,-2282.72,-0.46,2283.17,0.00,6.01,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:40:19",-124,22.7825,22.8800,2825.03,-0.58,-2824.45,0.00,-12.09,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:40:19",-276,22.7825,22.8800,6287.97,-1.29,-6286.68,0.00,-26.91,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:41:14",-309,22.8400,22.8800,7057.56,-0.36,-7057.20,0.00,-12.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:41:14",-691,22.8400,22.8800,15782.44,-0.81,-15781.63,0.00,-27.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:49:19",-309,22.9200,22.8800,7082.28,-0.71,-7081.57,0.00,12.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:49:19",-691,22.9200,22.8800,15837.72,-1.60,-15836.12,0.00,27.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:50:43",-62,22.9250,22.8800,1421.35,-0.38,-1420.97,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:50:43",-138,22.9250,22.8800,3163.65,-0.85,-3162.80,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:51:05",-124,22.9000,22.8800,2839.60,-0.02,-2839.58,0.00,2.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 09:51:05",-276,22.9000,22.8800,6320.40,-0.05,-6320.35,0.00,5.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:13:15",-155,22.9420,22.8800,3556.01,-0.73,-3555.28,0.00,9.61,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:13:15",-345,22.9420,22.8800,7914.99,-1.62,-7913.37,0.00,21.39,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:13:54",-345,22.9100,22.8800,7903.95,-1.08,-7902.87,0.00,10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:13:54",-155,22.9100,22.8800,3551.05,-0.48,-3550.57,0.00,4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:45:05",-309,22.83889,22.8800,7057.22,-1.09,-7056.13,0.00,-12.70,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 10:45:05",-691,22.83889,22.8800,15781.67,-2.43,-15779.25,0.00,-28.41,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:16:58",-251,22.8200,22.8800,5727.82,-1.40,-5726.42,0.00,-15.06,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:16:58",-112,22.8200,22.8800,2555.84,-0.63,-2555.21,0.00,-6.72,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:15",-31,22.8000,22.8800,706.80,-0.30,-706.50,0.00,-2.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:15",-69,22.8000,22.8800,1573.20,-0.67,-1572.53,0.00,-5.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:44",-31,22.7700,22.8800,705.87,-0.30,-705.57,0.00,-3.41,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:44",-69,22.7700,22.8800,1571.13,-0.67,-1570.46,0.00,-7.59,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:53",-247,22.7525,22.8800,5619.87,-1.16,-5618.71,0.00,-31.49,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:17:53",-553,22.7525,22.8800,12582.13,-2.59,-12579.54,0.00,-70.51,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:18:05",-80,22.7500,22.8800,1820.00,-0.43,-1819.57,0.00,-10.40,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:18:05",-179,22.7500,22.8800,4072.25,-0.96,-4071.29,0.00,-23.27,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:18:52",-93,22.7400,22.8800,2114.82,-0.47,-2114.35,0.00,-13.02,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:18:52",-207,22.7400,22.8800,4707.18,-1.04,-4706.14,0.00,-28.98,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:28:05",-69,22.7500,22.8800,1569.75,-0.67,-1569.08,0.00,-8.97,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 11:28:05",-31,22.7500,22.8800,705.25,-0.30,-704.95,0.00,-4.03,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 14:04:44",-345,22.8700,22.8800,7890.15,-1.62,-7888.53,0.00,-3.45,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 14:04:44",-155,22.8700,22.8800,3544.85,-0.73,-3544.12,0.00,-1.55,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 14:29:00",-93,22.8600,22.8800,2125.98,-0.50,-2125.48,0.00,-1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRY,"2010-10-27, 14:29:00",-207,22.8600,22.8800,4732.02,-1.12,-4730.90,0.00,-4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:40:26",276,22.3275,22.4500,-6162.39,-1.66,6164.05,0.00,33.81,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:40:26",124,22.3275,22.4500,-2768.61,-0.75,2769.36,0.00,15.19,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:41:36",691,22.41698,22.4500,-15490.13,-3.80,15493.93,0.00,22.82,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:41:36",309,22.41698,22.4500,-6926.85,-1.70,6928.55,0.00,10.20,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:49:27",93,22.4200,22.4500,-2085.06,-0.50,2085.56,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:49:27",207,22.4200,22.4500,-4640.94,-1.11,4642.05,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:49:46",484,22.485643,22.4500,-10883.05,-2.16,10885.22,0.00,-17.25,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:49:46",216,22.485643,22.4500,-4856.90,-0.97,4857.86,0.00,-7.70,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:50:48",69,22.4200,22.4500,-1546.98,-0.67,1547.65,0.00,2.07,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:50:48",31,22.4200,22.4500,-695.02,-0.30,695.32,0.00,0.93,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:50:51",31,22.4500,22.4500,-695.95,-0.29,696.24,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:50:51",69,22.4500,22.4500,-1549.05,-0.64,1549.69,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:51:15",124,22.4237,22.4500,-2780.54,-0.40,2780.94,0.00,3.26,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 09:51:15",276,22.4237,22.4500,-6188.94,-0.90,6189.84,0.00,7.26,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 10:13:27",309,22.4000,22.4500,-6921.60,-0.37,6921.97,0.00,15.45,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 10:13:27",691,22.4000,22.4500,-15478.40,-0.83,15479.23,0.00,34.55,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 10:42:32",309,22.3600,22.4500,-6909.24,-0.27,6909.51,0.00,27.81,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 10:42:32",691,22.3600,22.4500,-15450.76,-0.59,15451.35,0.00,62.19,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:06",111,22.2800,22.4500,-2473.08,-0.55,2473.63,0.00,18.87,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:06",249,22.2800,22.4500,-5547.72,-1.23,5548.95,0.00,42.33,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:19",31,22.2800,22.4500,-690.68,-0.32,691.00,0.00,5.27,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:19",69,22.2800,22.4500,-1537.32,-0.70,1538.02,0.00,11.73,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:48",69,22.2800,22.4500,-1537.32,-0.70,1538.02,0.00,11.73,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:17:48",31,22.2800,22.4500,-690.68,-0.32,691.00,0.00,5.27,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:00",553,22.2800,22.4500,-12320.84,-2.88,12323.72,0.00,94.01,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:00",247,22.2800,22.4500,-5503.16,-1.28,5504.44,0.00,41.99,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:11",77,22.2800,22.4500,-1715.56,-0.46,1716.02,0.00,13.09,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:11",173,22.2800,22.4500,-3854.44,-1.04,3855.48,0.00,29.41,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:57",207,22.2800,22.4500,-4611.96,-1.15,4613.11,0.00,35.19,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:18:57",93,22.2800,22.4500,-2072.04,-0.51,2072.55,0.00,15.81,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:20:57",618,22.2800,22.4500,-13769.04,-3.21,13772.25,0.00,105.06,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:20:57",1382,22.2800,22.4500,-30790.96,-7.19,30798.15,0.00,234.94,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:21:04",31,22.2800,22.4500,-690.68,-0.32,691.00,0.00,5.27,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:21:04",69,22.2800,22.4500,-1537.32,-0.70,1538.02,0.00,11.73,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:28:09",31,22.2900,22.4500,-690.99,-0.29,691.28,0.00,4.96,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 11:28:09",69,22.2900,22.4500,-1538.01,-0.64,1538.65,0.00,11.04,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 14:04:53",155,22.4000,22.4500,-3472.00,-0.72,3472.72,0.00,7.75,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 14:04:53",345,22.4000,22.4500,-7728.00,-1.59,7729.59,0.00,17.25,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 14:29:08",207,22.4000,22.4500,-4636.80,-1.01,4637.81,0.00,10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 14:29:08",93,22.4000,22.4500,-2083.20,-0.45,2083.65,0.00,4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 15:46:09",186,22.4700,22.4500,-4179.42,-0.83,4180.25,0.00,-3.72,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BAC PRZ,"2010-10-27, 15:46:09",414,22.4700,22.4500,-9302.58,-1.84,9304.42,0.00,-8.28,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BOE,"2010-10-27, 10:41:32",470,19.0300,19.1500,-8944.10,-1.50,8956.44,10.84,56.40,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BOE,2010-10-21,-70,19.056263,,,,-1333.94,1.61,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BOE,2010-10-21,-100,19.056263,,,,-1905.63,2.41,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,BOE,2010-10-21,-300,19.056263,,,,-5716.88,6.82,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:23:08",31,19.0000,19.0000,-589.00,-0.27,589.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:23:08",69,19.0000,19.0000,-1311.00,-0.60,1311.60,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:49:56",69,19.0000,19.0000,-1311.00,-0.60,1311.60,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:49:56",31,19.0000,19.0000,-589.00,-0.27,589.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:04",69,19.0000,19.0000,-1311.00,-0.60,1311.60,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:04",31,19.0000,19.0000,-589.00,-0.27,589.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:06",31,19.0000,19.0000,-589.00,-0.27,589.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:06",69,19.0000,19.0000,-1311.00,-0.60,1311.60,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:08",69,19.0000,19.0000,-1311.00,-0.60,1311.60,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:08",31,19.0000,19.0000,-589.00,-0.27,589.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:09",31,19.0000,19.0000,-589.00,-0.32,589.32,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPM,"2010-10-27, 15:50:09",69,19.0000,19.0000,-1311.00,-0.70,1311.70,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:12:14",-150,20.4700,21.0000,3070.50,-0.42,-3070.08,0.00,-79.50,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:28:00",-69,21.0000,21.0000,1449.00,-0.38,-1448.62,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:28:00",-31,21.0000,21.0000,651.00,-0.17,-650.83,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:49:54",-31,21.0000,21.0000,651.00,-0.28,-650.72,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:49:54",-69,21.0000,21.0000,1449.00,-0.63,-1448.37,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:00",-31,21.0000,21.0000,651.00,-0.28,-650.72,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:00",-69,21.0000,21.0000,1449.00,-0.63,-1448.37,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:15",-69,21.0000,21.0000,1449.00,-0.73,-1448.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:15",-31,21.0000,21.0000,651.00,-0.33,-650.67,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:21",-31,21.0000,21.0000,651.00,-0.33,-650.67,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,BPOPN,"2010-10-27, 15:50:21",-69,21.0000,21.0000,1449.00,-0.73,-1448.27,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,CGO,"2010-10-27, 09:39:18",-691,14.73006,14.5600,10178.47,-2.38,-10176.09,0.00,117.51,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,CGO,"2010-10-27, 09:39:18",-309,14.73006,14.5600,4551.59,-1.07,-4550.52,0.00,52.55,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DDR PRH,"2010-10-27, 10:49:06",-118,23.9500,23.8000,2826.10,-0.62,-2798.00,27.48,17.70,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRH,2010-10-21,18,23.709306,,,,426.77,3.64,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRH,2010-10-21,94,23.709306,,,,2228.67,22.69,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRH,2010-10-22,6,23.760206,,,,142.56,1.14,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DDR PRH,"2010-10-27, 14:13:59",-22,23.9500,23.8000,526.90,-0.66,-522.72,3.51,3.30,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRH,2010-10-22,22,23.760206,,,,522.72,3.51,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DDR PRI,"2010-10-27, 12:45:04",140,24.3000,24.2000,-3402.00,-0.61,3373.38,-29.23,-14.00,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRI,2010-10-21,-100,24.0828,,,,-2408.28,-22.20,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRI,2010-10-21,-12,24.099386,,,,-289.19,-2.45,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DDR PRI,2010-10-22,-28,24.139386,,,,-675.90,-4.59,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:13",691,24.3200,24.2800,-16805.12,-2.63,16706.58,-101.17,-27.64,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-691,24.17739,,,,-16706.58,-101.17,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:13",309,24.3200,24.2800,-7514.88,-1.17,7589.91,73.85,-12.36,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-309,24.562801,,,,-7589.91,73.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:25",186,24.3200,24.2800,-4523.52,-0.92,4568.68,44.24,-7.44,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-186,24.562801,,,,-4568.68,44.24,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:25",414,24.3200,24.2800,-10068.48,-2.04,9985.04,-85.48,-16.56,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-414,24.118453,,,,-9985.04,-85.48,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:36",31,24.3200,24.2800,-753.92,-0.25,761.45,7.27,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-31,24.562801,,,,-761.45,7.27,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:10:36",69,24.3200,24.2800,-1678.08,-0.57,1662.72,-15.93,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.097391,,,,-1662.72,-15.93,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:16:15",69,24.3100,24.2800,-1677.39,-0.41,1662.72,-15.08,-2.07,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.097391,,,,-1662.72,-15.08,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:16:15",31,24.3100,24.2800,-753.61,-0.18,761.45,7.65,-0.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-31,24.562801,,,,-761.45,7.65,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:27:42",31,24.3200,24.2800,-753.92,-0.25,761.45,7.27,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-31,24.562801,,,,-761.45,7.27,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:27:42",69,24.3200,24.2800,-1678.08,-0.57,1662.72,-15.93,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.097391,,,,-1662.72,-15.93,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:59:13",309,24.3500,24.2800,-7524.15,-0.99,7589.91,64.77,-21.63,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-309,24.562801,,,,-7589.91,64.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:59:13",691,24.3500,24.2800,-16825.85,-2.21,16651.30,-176.77,-48.37,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-691,24.097391,,,,-16651.30,-176.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:59:24",186,24.3500,24.2800,-4529.10,-0.86,4569.29,39.33,-13.02,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-20,24.562801,,,,-491.26,4.16,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-166,24.566464,,,,-4078.03,35.17,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 11:59:24",414,24.3500,24.2800,-10080.90,-1.91,9976.32,-106.49,-28.98,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-414,24.097391,,,,-9976.32,-106.49,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:03:22",309,24.3500,24.2800,-7524.15,-0.99,7576.45,51.31,-21.63,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-309,24.519243,,,,-7576.45,51.31,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:03:22",691,24.3500,24.2800,-16825.85,-2.21,16651.30,-176.77,-48.37,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-691,24.097391,,,,-16651.30,-176.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:03:37",138,24.3500,24.2800,-3360.30,-0.65,3325.44,-35.51,-9.66,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-138,24.097391,,,,-3325.44,-35.51,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:03:37",62,24.3500,24.2800,-1509.70,-0.29,1519.80,9.81,-4.34,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-62,24.512883,,,,-1519.80,9.81,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:15:24",69,24.3300,24.2800,-1678.77,-0.57,1662.72,-16.62,-3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.097391,,,,-1662.72,-16.62,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:15:24",31,24.3300,24.2800,-754.23,-0.25,759.90,5.41,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-31,24.512883,,,,-759.90,5.41,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:15:53",93,24.3300,24.2800,-2262.69,-0.33,2279.70,16.68,-4.65,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-93,24.512883,,,,-2279.70,16.68,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:15:53",207,24.3300,24.2800,-5036.31,-0.73,4988.16,-48.88,-10.35,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-207,24.097391,,,,-4988.16,-48.88,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:16:19",31,24.3200,24.2800,-753.92,-0.32,759.90,5.66,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-31,24.512883,,,,-759.90,5.66,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:16:19",69,24.3200,24.2800,-1678.08,-0.70,1662.72,-16.06,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.097391,,,,-1662.72,-16.06,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:16:24",31,24.3200,24.2800,-753.92,-0.29,759.90,5.69,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-31,24.512883,,,,-759.90,5.69,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:16:24",69,24.3200,24.2800,-1678.08,-0.64,1663.92,-14.80,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-69,24.114782,,,,-1663.92,-14.80,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:18:55",341,24.3300,24.2800,-8296.53,-1.09,8223.75,-73.87,-17.05,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-17,-340,24.117391,,,,-8199.91,-73.38,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-1,23.841391,,,,-23.84,-0.49,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:18:55",155,24.3300,24.2800,-3771.15,-0.50,3799.50,27.85,-7.75,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-155,24.512883,,,,-3799.50,27.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:19:18",62,24.3300,24.2800,-1508.46,-0.29,1519.80,11.04,-3.10,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-62,24.512883,,,,-1519.80,11.04,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:19:18",136,24.3300,24.2800,-3308.88,-0.64,3242.57,-66.95,-6.80,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-136,23.842435,,,,-3242.57,-66.95,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:21:38",274,24.3200,24.2800,-6663.68,-1.23,6533.59,-131.31,-10.96,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-274,23.845229,,,,-6533.59,-131.31,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:21:38",126,24.3200,24.2800,-3064.32,-0.56,3088.62,23.74,-5.04,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-126,24.512883,,,,-3088.62,23.74,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:47:14",69,24.3200,24.2800,-1678.08,-0.64,1645.32,-33.40,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-69,23.845229,,,,-1645.32,-33.40,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:47:14",31,24.3200,24.2800,-753.92,-0.29,759.90,5.69,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-31,24.512883,,,,-759.90,5.69,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:56:35",32,24.3200,24.2800,-778.24,-0.30,784.47,5.93,-1.28,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-32,24.514695,,,,-784.47,5.93,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 12:56:35",68,24.3200,24.2800,-1653.76,-0.63,1621.48,-32.92,-2.72,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-68,23.845229,,,,-1621.48,-32.92,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 13:04:37",63,24.3300,24.2800,-1532.79,-0.39,1544.44,11.25,-3.15,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-63,24.514883,,,,-1544.44,11.25,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 13:04:37",137,24.3300,24.2800,-3333.21,-0.86,3266.80,-67.27,-6.85,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-137,23.845229,,,,-3266.80,-67.27,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 13:07:41",308,24.3300,24.2800,-7493.64,-0.99,7550.58,55.96,-15.40,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-22,-308,24.514883,,,,-7550.58,55.96,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DTT,"2010-10-27, 13:07:41",678,24.3300,24.2800,-16495.74,-2.17,16571.18,73.26,-33.90,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-08-24,-115,23.846243,,,,-2742.32,-56.00,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DTT,2010-10-21,-563,24.562801,,,,-13828.86,129.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:05:18",-31,23.9600,23.9300,742.76,-0.16,-743.83,-1.24,0.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,31,23.994652,,,,743.83,-1.24,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:05:18",-69,23.9600,23.9300,1653.24,-0.36,-1608.43,44.45,2.07,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,69,23.310526,,,,1608.43,44.45,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:10:09",-691,23.9700,23.9300,16563.27,-2.49,-16104.37,456.40,27.64,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,691,23.305897,,,,16104.37,456.40,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:10:09",-309,23.9700,23.9300,7406.73,-1.11,-7414.35,-8.73,12.36,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,309,23.994652,,,,7414.35,-8.73,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:10:17",-216,23.9700,23.9300,5177.52,-1.17,-5182.84,-6.50,8.64,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,216,23.994652,,,,5182.84,-6.50,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:10:17",-484,23.9700,23.9300,11601.48,-2.63,-11255.27,343.58,19.36,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,484,23.254687,,,,11255.27,343.58,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:27:38",-31,23.9800,23.9300,743.38,-0.30,-743.83,-0.76,1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,31,23.994652,,,,743.83,-0.76,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:27:38",-69,23.9800,23.9300,1654.62,-0.67,-1604.58,49.37,3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,69,23.254826,,,,1604.58,49.37,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:59:18",-309,24.0000,23.9300,7416.00,-1.11,-7414.35,0.54,21.63,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,309,23.994652,,,,7414.35,0.54,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:59:18",-691,24.0000,23.9300,16584.00,-2.49,-16069.20,512.31,48.37,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,691,23.254992,,,,16069.20,512.31,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:59:31",-414,24.0000,23.9300,9936.00,-1.49,-9627.65,306.85,28.98,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,414,23.255202,,,,9627.65,306.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 11:59:31",-186,24.0000,23.9300,4464.00,-0.67,-4463.60,-0.27,13.02,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,39,23.994652,,,,935.79,0.07,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,147,23.998719,,,,3527.81,-0.34,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:03:26",-309,24.0010,23.9300,7416.31,-1.56,-7417.45,-2.70,21.94,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,309,24.004703,,,,7417.45,-2.70,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:03:26",-691,24.0010,23.9300,16584.69,-3.49,-16069.65,511.55,49.06,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,691,23.255646,,,,16069.65,511.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:03:31",-138,24.0000,23.9300,3312.00,-0.92,-3209.13,101.95,9.66,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,138,23.254576,,,,3209.13,101.95,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:03:31",-62,24.0000,23.9300,1488.00,-0.41,-1488.29,-0.70,4.34,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,62,24.004703,,,,1488.29,-0.70,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:15:21",-74,23.9900,23.9300,1775.26,-0.72,-1720.84,53.70,4.44,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,74,23.254576,,,,1720.84,53.70,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:15:21",-34,23.9900,23.9300,815.66,-0.33,-816.16,-0.83,2.04,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,34,24.004703,,,,816.16,-0.83,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:15:45",-195,23.9800,23.9300,4676.10,-1.01,-4534.64,140.45,9.75,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,195,23.254576,,,,4534.64,140.45,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:15:45",-87,23.9800,23.9300,2086.26,-0.45,-2088.41,-2.60,4.35,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,87,24.004703,,,,2088.41,-2.60,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:10",-69,23.9800,23.9300,1654.62,-0.67,-1604.57,49.38,3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,69,23.254576,,,,1604.57,49.38,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:10",-31,23.9800,23.9300,743.38,-0.30,-744.15,-1.07,1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.07,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:15",-69,23.9800,23.9300,1654.62,-0.67,-1604.46,49.49,3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,69,23.252979,,,,1604.46,49.49,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:15",-31,23.9800,23.9300,743.38,-0.30,-744.15,-1.07,1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.07,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:22",-31,23.9800,23.9300,743.38,-0.30,-744.15,-1.07,1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.07,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:16:22",-69,23.9800,23.9300,1654.62,-0.67,-1604.42,49.52,3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,69,23.252535,,,,1604.42,49.52,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:19:05",-183,23.9800,23.9300,4388.34,-0.86,-4392.86,-5.38,9.15,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,183,24.004703,,,,4392.86,-5.38,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:19:05",-417,23.9800,23.9300,9999.66,-1.96,-9660.34,337.35,20.85,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-17,277,23.252054,,,,6440.82,200.34,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,140,22.996598,,,,3219.52,137.02,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:20:31",-31,23.9800,23.9300,743.38,-0.20,-744.15,-0.96,1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-0.96,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:20:31",-69,23.9800,23.9300,1654.62,-0.44,-1586.49,67.70,3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,69,22.992576,,,,1586.49,67.70,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:21:47",-215,23.9700,23.9300,5153.55,-0.60,-4943.40,209.54,8.60,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,215,22.992576,,,,4943.40,209.54,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:21:47",-95,23.9700,23.9300,2277.15,-0.27,-2280.45,-3.56,3.80,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,95,24.004703,,,,2280.45,-3.56,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:22:11",-31,23.9700,23.9300,743.07,-0.27,-744.15,-1.34,1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.34,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:22:11",-69,23.9700,23.9300,1653.93,-0.59,-1586.49,66.85,2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,69,22.992576,,,,1586.49,66.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:47:19",-69,23.9700,23.9300,1653.93,-0.59,-1586.49,66.85,2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,69,22.992576,,,,1586.49,66.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:47:19",-31,23.9700,23.9300,743.07,-0.27,-744.15,-1.34,1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.34,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:56:43",-31,23.9750,23.9300,743.22,-0.27,-744.15,-1.19,1.40,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,31,24.004703,,,,744.15,-1.19,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 12:56:43",-69,23.9750,23.9300,1654.28,-0.59,-1586.49,67.19,3.10,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,69,22.992576,,,,1586.49,67.19,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 13:04:44",-62,23.9800,23.9300,1486.76,-0.32,-1488.29,-1.85,3.10,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,62,24.004703,,,,1488.29,-1.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 13:04:44",-138,23.9800,23.9300,3309.24,-0.70,-3172.98,135.56,6.90,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,138,22.992576,,,,3172.98,135.56,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 13:07:51",-706,23.9800,23.9300,16929.88,-2.56,-16808.95,118.37,35.30,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-08-24,131,22.992576,,,,3012.03,128.88,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-21,575,23.994652,,,,13796.92,-10.51,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DUA,"2010-10-27, 13:07:51",-304,23.9800,23.9300,7289.92,-1.10,-7297.43,-8.61,15.20,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,DUA,2010-10-22,304,24.004703,,,,7297.43,-8.61,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:21:26",207,47.5500,47.9800,-9842.85,-1.15,9844.00,0.00,89.01,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:21:26",93,47.5500,47.9800,-4422.15,-0.51,4422.66,0.00,39.99,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:22:31",31,47.5498,47.9800,-1474.04,-0.27,1474.31,0.00,13.34,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:22:31",69,47.5498,47.9800,-3280.94,-0.60,3281.54,0.00,29.68,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:22:36",16,47.5500,47.9800,-760.80,-0.25,761.05,0.00,6.88,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,DVY,"2010-10-27, 13:22:36",34,47.5500,47.9800,-1616.70,-0.53,1617.23,0.00,14.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EEA,"2010-10-27, 11:25:44",-691,7.3500,7.2740,5078.85,-2.74,-5076.11,0.00,52.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EEA,"2010-10-27, 11:25:44",-309,7.3500,7.2740,2271.15,-1.23,-2269.92,0.00,23.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 09:39:45",77,56.6700,56.5900,-4363.59,-0.46,4364.05,0.00,-6.16,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 09:39:45",173,56.6700,56.5900,-9803.91,-1.04,9804.95,0.00,-13.84,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 12:46:02",138,56.2200,56.5900,-7758.36,-0.32,7758.68,0.00,51.06,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 12:46:02",62,56.2200,56.5900,-3485.64,-0.14,3485.78,0.00,22.94,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:44:06",69,56.5000,56.5900,-3898.50,-0.40,3898.90,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:44:06",31,56.5000,56.5900,-1751.50,-0.18,1751.68,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:44:07",69,56.5000,56.5900,-3898.50,-0.70,3899.20,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:44:07",31,56.5000,56.5900,-1751.50,-0.32,1751.82,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:59:56",69,56.5800,56.5900,-3904.02,-0.70,3904.72,0.00,0.69,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EFA,"2010-10-27, 15:59:56",31,56.5800,56.5900,-1753.98,-0.32,1754.30,0.00,0.31,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EVT,"2010-10-27, 11:26:18",-309,16.3400,16.4101,5049.06,-1.07,-5047.99,0.00,-21.66,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EVT,"2010-10-27, 11:26:18",-691,16.3400,16.4101,11290.94,-2.40,-11288.54,0.00,-48.44,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EVT,"2010-10-27, 11:26:35",-345,16.3320,16.4101,5634.54,-2.10,-5632.44,0.00,-26.94,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EVT,"2010-10-27, 11:26:35",-155,16.3320,16.4101,2531.46,-0.95,-2530.51,0.00,-12.11,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EWS,"2010-10-27, 11:12:51",124,13.3900,13.5000,-1660.36,-0.46,1660.82,0.00,13.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,EWS,"2010-10-27, 11:12:51",276,13.3900,13.5000,-3695.64,-1.02,3696.66,0.00,30.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 09:34:41",217,25.4500,25.5600,-5522.65,-0.97,5602.99,79.37,23.87,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-09-23,-61,25.871356,,,,-1578.15,25.43,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-10-01,-156,25.800258,,,,-4024.84,53.94,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 09:34:41",98,25.4500,25.5600,-2494.10,-0.44,2500.45,5.91,10.78,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-10-22,-98,25.51477,,,,-2500.45,5.91,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 09:38:44",691,25.5460,25.5600,-17652.29,-2.42,6679.27,10.85,9.67,P;C;O
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-10-01,-44,25.800258,,,,-1135.21,11.03,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-10-21,-217,25.548638,,,,-5544.05,-0.19,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 09:38:44",309,25.5460,25.5600,-7893.71,-1.08,2908.68,-3.96,4.33,P;C;O
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEC,2010-10-22,-114,25.51477,,,,-2908.68,-3.96,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:40",31,25.4700,25.5600,-789.57,-0.25,789.82,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:40",69,25.4700,25.5600,-1757.43,-0.57,1758.00,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:43",31,25.4700,25.5600,-789.57,-0.25,789.82,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:43",69,25.4700,25.5600,-1757.43,-0.57,1758.00,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:47",31,25.4700,25.5600,-789.57,-0.25,789.82,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:47",69,25.4700,25.5600,-1757.43,-0.57,1758.00,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:50",69,25.4700,25.5600,-1757.43,-0.64,1758.07,0.00,6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 11:04:50",31,25.4700,25.5600,-789.57,-0.29,789.86,0.00,2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 12:00:27",309,25.4600,25.5600,-7867.14,-0.99,7868.13,0.00,30.90,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 12:00:27",691,25.4600,25.5600,-17592.86,-2.21,17595.07,0.00,69.10,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 12:00:44",138,25.4600,25.5600,-3513.48,-0.65,3514.13,0.00,13.80,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEC,"2010-10-27, 12:00:44",62,25.4600,25.5600,-1578.52,-0.29,1578.81,0.00,6.20,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:37",-69,25.4000,25.4200,1752.60,-0.60,-1752.00,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:37",-31,25.4000,25.4200,787.40,-0.27,-787.13,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:42",-69,25.4000,25.4200,1752.60,-0.60,-1752.00,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:42",-31,25.4000,25.4200,787.40,-0.27,-787.13,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:45",-31,25.4000,25.4200,787.40,-0.27,-787.13,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:45",-69,25.4000,25.4200,1752.60,-0.60,-1752.00,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:49",-31,25.4000,25.4200,787.40,-0.27,-787.13,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 11:04:49",-69,25.4000,25.4200,1752.60,-0.60,-1752.00,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 12:00:31",-309,25.4000,25.4200,7848.60,-1.12,-7847.48,0.00,-6.18,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 12:00:31",-691,25.4000,25.4200,17551.40,-2.51,-17548.89,0.00,-13.82,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 12:00:40",-138,25.4000,25.4200,3505.20,-0.71,-3504.49,0.00,-2.76,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GED,"2010-10-27, 12:00:40",-62,25.4000,25.4200,1574.80,-0.32,-1574.48,0.00,-1.24,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEG,"2010-10-27, 09:38:14",62,25.5900,25.7700,-1586.58,-0.36,1586.94,0.00,11.16,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEG,"2010-10-27, 09:38:14",138,25.5900,25.7700,-3531.42,-0.80,3532.22,0.00,24.84,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEG,"2010-10-27, 13:16:11",-239,25.751429,25.7700,6154.59,-1.41,-6106.06,47.12,-4.44,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEG,2010-10-25,101,25.483535,,,,2573.84,26.46,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEG,2010-10-27,138,25.595803,,,,3532.22,20.66,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEG,"2010-10-27, 13:16:11",-111,25.751429,25.7700,2858.41,-0.65,-2835.63,22.12,-2.06,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEG,2010-10-25,49,25.483535,,,,1248.69,12.84,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GEG,2010-10-27,62,25.595803,,,,1586.94,9.28,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 09:34:32",-155,25.4200,25.5200,3940.10,-0.56,-3939.54,0.00,-15.50,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 09:34:32",-345,25.4200,25.5200,8769.90,-1.25,-8768.65,0.00,-34.50,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 09:38:31",-309,25.4300,25.5200,7857.87,-1.12,-7856.75,0.00,-27.81,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 09:38:31",-691,25.4300,25.5200,17572.13,-2.51,-17569.62,0.00,-62.19,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 10:02:32",-69,25.4300,25.5200,1754.67,-0.67,-1754.00,0.00,-6.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GEJ,"2010-10-27, 10:02:32",-31,25.4300,25.5200,788.33,-0.30,-788.03,0.00,-2.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GER,"2010-10-27, 10:02:35",31,25.5800,25.5700,-792.98,-0.29,793.27,0.00,-0.31,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GER,"2010-10-27, 10:02:35",69,25.5800,25.5700,-1765.02,-0.64,1765.66,0.00,-0.69,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GER,"2010-10-27, 13:16:32",242,25.5700,25.5700,-6187.94,-0.77,6188.71,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GER,"2010-10-27, 13:16:32",108,25.5700,25.5700,-2761.56,-0.35,2761.91,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:41:59",-309,17.4600,17.4510,5395.14,-1.20,-5393.94,0.00,2.78,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:41:59",-691,17.4600,17.4510,12064.86,-2.69,-12062.17,0.00,6.22,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:42:04",-62,17.4600,17.4510,1082.52,-0.25,-1082.27,0.00,0.56,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:42:04",-138,17.4600,17.4510,2409.48,-0.56,-2408.92,0.00,1.24,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:47:43",-309,17.42425,17.4510,5384.09,-1.30,-5382.79,0.00,-8.27,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:47:43",-691,17.42425,17.4510,12040.16,-2.91,-12037.25,0.00,-18.48,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:54:13",-309,17.41007,17.4510,5379.71,-1.08,-5378.63,0.00,-12.65,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:54:13",-691,17.41007,17.4510,12030.36,-2.42,-12027.94,0.00,-28.28,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:54:20",-1382,17.41013,17.4510,24060.80,-5.73,-24055.07,0.00,-56.48,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 09:54:20",-618,17.41013,17.4510,10759.46,-2.56,-10756.90,0.00,-25.26,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:18:49",-618,17.3800,17.4510,10740.84,-2.16,-10738.68,0.00,-43.88,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:18:49",-1382,17.3800,17.4510,24019.16,-4.83,-24014.33,0.00,-98.12,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:18:56",-553,17.380075,17.4510,9611.18,-1.86,-9609.32,0.00,-39.22,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:18:56",-247,17.380075,17.4510,4292.88,-0.83,-4292.05,0.00,-17.52,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:22:52",-2764,17.35551,17.4510,47970.63,-9.94,-47960.69,0.00,-263.93,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:22:52",-1236,17.35551,17.4510,21451.41,-4.44,-21446.97,0.00,-118.03,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:25:13",-927,17.332167,17.4510,16066.92,-4.72,-16062.20,0.00,-110.16,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:25:13",-2073,17.332167,17.4510,35929.58,-10.56,-35919.02,0.00,-246.34,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:26:53",-1545,17.3200,17.4510,26759.40,-8.04,-26751.36,0.00,-202.40,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 10:26:53",-3455,17.3200,17.4510,59840.60,-17.98,-59822.62,0.00,-452.60,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 12:24:12",1572,17.32956,17.4510,-27242.07,-5.94,27490.84,242.83,190.90,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-1572,17.48781,,,,-27490.84,242.83,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 12:24:12",703,17.32956,17.4510,-12182.68,-2.66,12293.93,108.59,85.37,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-703,17.48781,,,,-12293.93,108.59,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 12:36:17",138,17.3300,17.4510,-2391.54,-0.24,2413.30,21.53,16.70,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-138,17.487702,,,,-2413.30,21.53,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 12:36:17",62,17.3300,17.4510,-1074.46,-0.11,1084.24,9.67,7.50,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-62,17.487702,,,,-1084.24,9.67,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 14:48:00",2764,17.4000,17.4510,-48093.60,-14.34,48472.65,364.71,140.96,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-2764,17.537138,,,,-48472.65,364.71,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 14:48:00",1236,17.4000,17.4510,-21506.40,-6.41,21675.92,163.11,63.04,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-1236,17.537156,,,,-21675.92,163.11,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:40:11",3317,17.415417,17.4510,-57766.94,-10.97,57841.99,64.08,118.03,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-363,17.556641,,,,-6373.06,50.06,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-2954,17.423469,,,,-51468.93,14.02,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:40:11",1483,17.415417,17.4510,-25827.06,-4.91,25860.59,28.62,52.77,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-26,-162,17.556641,,,,-2844.18,22.34,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-1321,17.42348,,,,-23016.42,6.28,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:53:37",3144,17.437253,17.4510,-54822.72,-8.20,54636.66,-194.26,43.22,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-3144,17.378073,,,,-54636.66,-194.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:53:37",1406,17.437253,17.4510,-24516.78,-3.67,24433.58,-86.87,19.33,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-1406,17.378076,,,,-24433.58,-86.87,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:58:03",1810,17.449809,17.4510,-31584.15,-4.56,31406.97,-181.74,2.16,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-1810,17.351915,,,,-31406.97,-181.74,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GGN,"2010-10-27, 15:58:03",810,17.449809,17.4510,-14134.35,-2.04,14055.05,-81.33,0.96,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GGN,2010-10-27,-810,17.351915,,,,-14055.05,-81.33,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 10:11:48",31,22.2700,22.1100,-690.37,-0.29,686.81,-3.85,-4.96,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155204,,,,-686.81,-3.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 10:11:48",69,22.2700,22.1100,-1536.63,-0.64,1502.78,-34.49,-11.04,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.779426,,,,-1502.78,-34.49,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 10:12:15",-600,22.2800,22.1100,13368.00,-0.77,-13367.23,0.00,102.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 10:46:33",69,22.2300,22.1100,-1533.87,-0.64,1502.81,-31.70,-8.28,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.77986,,,,-1502.81,-31.70,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 10:46:33",31,22.2300,22.1100,-689.13,-0.29,686.81,-2.61,-3.72,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155204,,,,-686.81,-2.61,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 11:05:45",345,22.1800,22.1100,-7652.10,-0.95,7514.71,-138.34,-24.15,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-345,21.781778,,,,-7514.71,-138.34,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 11:05:45",155,22.1800,22.1100,-3437.90,-0.43,3434.06,-4.27,-10.85,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-155,22.155204,,,,-3434.06,-4.27,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 11:30:33",31,22.1200,22.1100,-685.72,-0.29,686.81,0.80,-0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155204,,,,-686.81,0.80,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 11:30:33",69,22.1200,22.1100,-1526.28,-0.64,1502.65,-24.27,-0.69,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-24.27,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 12:34:10",69,22.0965,22.1100,-1524.66,-0.64,1502.65,-22.65,0.93,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.65,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 12:34:10",31,22.0965,22.1100,-684.99,-0.29,686.81,1.53,0.42,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155204,,,,-686.81,1.53,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:04:59",69,22.0900,22.1100,-1524.21,-0.64,1502.65,-22.20,1.38,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.20,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:04:59",31,22.0900,22.1100,-684.79,-0.29,686.81,1.73,0.62,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155208,,,,-686.81,1.73,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:08:37",69,22.1000,22.1100,-1524.90,-0.64,1502.65,-22.89,0.69,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.89,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:08:37",31,22.1000,22.1100,-685.10,-0.29,686.82,1.43,0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155324,,,,-686.82,1.43,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:15:29",69,22.0900,22.1100,-1524.21,-0.64,1502.65,-22.20,1.38,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.20,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:15:29",31,22.0900,22.1100,-684.79,-0.29,686.82,1.74,0.62,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155324,,,,-686.82,1.74,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:27:14",31,22.1000,22.1100,-685.10,-0.29,686.82,1.43,0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155324,,,,-686.82,1.43,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:27:14",69,22.1000,22.1100,-1524.90,-0.64,1502.65,-22.89,0.69,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.89,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:31:47",69,22.0900,22.1100,-1524.21,-0.64,1502.65,-22.20,1.38,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-18,-69,21.777604,,,,-1502.65,-22.20,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GJM,"2010-10-27, 13:31:47",31,22.0900,22.1100,-684.79,-0.29,686.82,1.74,0.62,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GJM,2010-10-26,-31,22.155324,,,,-686.82,1.74,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 11:32:41",31,22.0800,21.9700,-684.48,-0.29,683.49,-1.28,-3.41,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-31,22.048086,,,,-683.49,-1.28,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 11:32:41",69,22.0800,21.9700,-1523.52,-0.64,1522.05,-2.11,-7.59,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-69,22.058725,,,,-1522.05,-2.11,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:10:19",345,22.1000,21.9700,-7624.50,-1.41,7606.74,-19.17,-44.85,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-345,22.048518,,,,-7606.74,-19.17,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:10:19",155,22.1000,21.9700,-3425.50,-0.63,3417.45,-8.68,-20.15,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-155,22.048086,,,,-3417.45,-8.68,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:20",69,22.0900,21.9700,-1524.21,-0.57,1521.32,-3.46,-8.28,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-69,22.048086,,,,-1521.32,-3.46,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:20",31,22.0900,21.9700,-684.79,-0.25,683.49,-1.55,-3.72,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-31,22.048086,,,,-683.49,-1.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:26",31,22.0900,21.9700,-684.79,-0.25,683.49,-1.55,-3.72,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-31,22.048086,,,,-683.49,-1.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:26",69,22.0900,21.9700,-1524.21,-0.57,1521.32,-3.46,-8.28,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-69,22.048086,,,,-1521.32,-3.46,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:39",68,22.0700,21.9700,-1500.76,-0.63,1499.27,-2.12,-6.80,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-68,22.048086,,,,-1499.27,-2.12,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GKM,"2010-10-27, 12:52:39",32,22.0700,21.9700,-706.24,-0.30,705.54,-1.00,-3.20,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GKM,2010-10-21,-32,22.048086,,,,-705.54,-1.00,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:12:03",-31,22.7000,22.4400,703.70,-0.27,-694.50,8.93,8.06,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,31,22.403212,,,,694.50,8.93,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:12:03",-69,22.7000,22.4400,1566.30,-0.59,-1542.39,23.32,17.94,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,69,22.353429,,,,1542.39,23.32,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:12:24",-216,22.7000,22.4400,4903.20,-0.77,-4839.09,63.33,56.16,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,216,22.403212,,,,4839.09,63.33,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:12:24",-484,22.7000,22.4400,10986.80,-1.74,-10784.06,201.00,125.84,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,484,22.281119,,,,10784.06,201.00,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:31:39",927,22.7000,22.4400,-21042.90,-2.90,21045.80,0.00,-241.02,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:31:39",2073,22.7000,22.4400,-47057.10,-6.48,47063.58,0.00,-538.98,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:46:37",-69,22.6600,22.4400,1563.54,-0.59,-1536.13,26.82,15.18,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,69,22.262771,,,,1536.13,26.82,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:46:37",-31,22.6600,22.4400,702.46,-0.27,-694.50,7.69,6.82,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,31,22.403212,,,,694.50,7.69,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:58:27",-216,22.6600,22.4400,4894.56,-0.91,-4839.09,54.55,47.52,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,216,22.403212,,,,4839.09,54.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 10:58:27",-484,22.6600,22.4400,10967.44,-2.05,-10779.62,185.78,106.48,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,484,22.271932,,,,10779.62,185.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:05:37",-155,22.6100,22.4400,3504.55,-0.85,-3472.50,31.21,26.35,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,155,22.403212,,,,3472.50,31.21,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:05:37",-345,22.6100,22.4400,7800.45,-1.89,-7700.69,97.87,58.65,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,345,22.320843,,,,7700.69,97.87,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:30:31",-69,22.5800,22.4400,1558.02,-0.67,-1542.72,14.64,9.66,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,69,22.358206,,,,1542.72,14.64,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:30:31",-31,22.5800,22.4400,699.98,-0.30,-694.50,5.18,4.34,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,31,22.403212,,,,694.50,5.18,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:32:42",-69,22.5900,22.4400,1558.71,-0.72,-1540.61,17.39,10.35,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-19,38,22.358206,,,,849.61,8.41,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,31,22.290206,,,,691.00,8.97,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 11:32:42",-31,22.5900,22.4400,700.29,-0.32,-698.50,1.46,4.65,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-21,1,22.403212,,,,22.40,0.18,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,30,22.536703,,,,676.10,1.29,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:10:14",-155,22.5200,22.4400,3490.60,-0.75,-3493.19,-3.34,12.40,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,155,22.536703,,,,3493.19,-3.34,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:10:14",-345,22.5200,22.4400,7769.40,-1.66,-7690.12,77.62,27.60,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,345,22.290206,,,,7690.12,77.62,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:34:07",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:34:07",-69,22.5200,22.4400,1553.88,-0.59,-1538.02,15.26,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.290206,,,,1538.02,15.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:19",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:19",-69,22.5200,22.4400,1553.88,-0.59,-1538.02,15.26,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.290206,,,,1538.02,15.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:24",-69,22.5200,22.4400,1553.88,-0.59,-1538.02,15.26,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.290206,,,,1538.02,15.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:24",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:45",-69,22.5200,22.4400,1553.88,-0.67,-1537.83,15.38,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.287378,,,,1537.83,15.38,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 12:52:45",-31,22.5200,22.4400,698.12,-0.30,-698.64,-0.82,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.82,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:04:57",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:04:57",-69,22.5200,22.4400,1553.88,-0.59,-1537.77,15.52,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.286453,,,,1537.77,15.52,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:08:35",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:08:35",-69,22.5200,22.4400,1553.88,-0.59,-1537.77,15.52,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.286453,,,,1537.77,15.52,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:15:25",-69,22.5200,22.4400,1553.88,-0.59,-1537.99,15.30,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.289662,,,,1537.99,15.30,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:15:25",-31,22.5200,22.4400,698.12,-0.27,-698.64,-0.78,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.78,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:27:12",-69,22.5200,22.4400,1553.88,-0.67,-1537.91,15.30,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.288602,,,,1537.91,15.30,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:27:12",-31,22.5200,22.4400,698.12,-0.30,-698.64,-0.82,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-0.82,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:31:45",-69,22.5100,22.4400,1553.19,-0.67,-1537.75,14.77,4.83,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-20,69,22.286253,,,,1537.75,14.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 13:31:45",-31,22.5100,22.4400,697.81,-0.30,-698.64,-1.13,2.17,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GMA,2010-10-22,31,22.536703,,,,698.64,-1.13,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 15:32:53",69,22.4600,22.4400,-1549.74,-0.67,1550.41,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GMA,"2010-10-27, 15:32:53",31,22.4600,22.4400,-696.26,-0.30,696.56,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,GOM,"2010-10-27, 10:12:14",216,22.6600,22.4300,-4894.56,-1.12,4863.83,-31.86,-49.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-10-21,-216,22.51771,,,,-4863.83,-31.86,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GOM,"2010-10-27, 10:12:14",484,22.6600,22.4300,-10967.44,-2.52,10830.75,-139.21,-111.32,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-09-17,-281,22.35831,,,,-6282.69,-86.24,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-09-20,-203,22.404236,,,,-4548.06,-52.98,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GOM,"2010-10-27, 10:33:49",200,22.6300,22.4300,-4526.00,-0.48,4503.54,-22.94,-40.00,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-10-21,-100,22.51771,,,,-2251.77,-11.82,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-10-21,-100,22.51771,,,,-2251.77,-11.12,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GOM,"2010-10-27, 10:49:44",484,22.6700,22.4300,-10972.28,-1.55,10844.98,-128.85,-116.16,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-09-20,-484,22.406976,,,,-10844.98,-128.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,GOM,"2010-10-27, 10:49:44",216,22.6700,22.4300,-4896.72,-0.69,4863.83,-33.59,-51.84,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,GOM,2010-10-21,-216,22.51771,,,,-4863.83,-33.59,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,HTD,"2010-10-27, 13:20:50",-691,15.41003,15.4200,10648.33,-3.16,-10645.17,0.00,-6.89,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,HTD,"2010-10-27, 13:20:50",-309,15.41003,15.4200,4761.70,-1.41,-4760.29,0.00,-3.08,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,HTD,"2010-10-27, 13:22:26",-276,15.4000,15.4200,4250.40,-1.51,-4248.89,0.00,-5.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,HTD,"2010-10-27, 13:22:26",-124,15.4000,15.4200,1909.60,-0.68,-1908.92,0.00,-2.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IEV,"2010-10-27, 11:26:08",103,39.049933,39.2000,-4022.14,-0.66,4022.80,0.00,15.46,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IEV,"2010-10-27, 11:26:08",47,39.049933,39.2000,-1835.35,-0.30,1835.65,0.00,7.05,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 12:45:42",-309,11.6000,11.6800,3584.40,-1.54,-3582.86,0.00,-24.72,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 12:45:42",-691,11.6000,11.6800,8015.60,-3.45,-8012.15,0.00,-55.28,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:44:01",-691,11.6400,11.6800,8043.24,-2.62,-8040.62,0.00,-27.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:44:01",-309,11.6400,11.6800,3596.76,-1.17,-3595.59,0.00,-12.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:41",-31,11.6600,11.6800,361.46,-0.26,-361.20,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:41",-69,11.6600,11.6800,804.54,-0.58,-803.96,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:43",-69,11.6600,11.6800,804.54,-0.58,-803.96,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:43",-31,11.6600,11.6800,361.46,-0.26,-361.20,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:45",-69,11.6600,11.6800,804.54,-0.58,-803.96,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:45",-31,11.6600,11.6800,361.46,-0.26,-361.20,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:51",-31,11.6600,11.6800,361.46,-0.26,-361.20,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:51",-69,11.6600,11.6800,804.54,-0.58,-803.96,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:53",-69,11.6600,11.6800,804.54,-0.58,-803.96,0.00,-1.38,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,IGD,"2010-10-27, 15:59:53",-31,11.6600,11.6800,361.46,-0.26,-361.20,0.00,-0.62,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,JPM PRS,"2010-10-27, 09:32:50",-69,25.1300,25.0500,1733.97,-0.70,-1735.95,-2.68,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,JPM PRS,2010-10-19,69,25.158762,,,,1735.95,-2.68,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,JPM PRS,"2010-10-27, 09:32:50",-31,25.1300,25.0500,779.03,-0.31,-783.09,-4.37,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,JPM PRS,2010-10-25,31,25.260902,,,,783.09,-4.37,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,JPM PRY,"2010-10-27, 09:32:49",31,24.6200,24.7000,-763.22,-0.29,774.96,11.45,2.48,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,JPM PRY,2010-10-21,-31,24.998805,,,,-774.96,11.45,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,JPM PRY,"2010-10-27, 09:32:49",69,24.6200,24.7000,-1698.78,-0.64,1723.98,24.56,5.52,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,JPM PRY,2010-10-21,-69,24.985276,,,,-1723.98,24.56,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 09:46:42",-691,22.3500,22.6400,15443.85,-2.06,-15441.79,0.00,-200.39,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 09:46:42",-309,22.3500,22.6400,6906.15,-0.92,-6905.23,0.00,-89.61,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 09:48:39",-207,22.3500,22.6400,4626.45,-1.04,-4625.41,0.00,-60.03,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 09:48:39",-93,22.3500,22.6400,2078.55,-0.47,-2078.08,0.00,-26.97,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 12:27:58",-622,22.5000,22.6400,13995.00,-2.91,-13992.09,0.00,-87.08,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 12:27:58",-278,22.5000,22.6400,6255.00,-1.30,-6253.70,0.00,-38.92,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 13:38:26",-276,22.5700,22.6400,6229.32,-1.49,-6227.83,0.00,-19.32,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRK,"2010-10-27, 13:38:26",-124,22.5700,22.6400,2798.68,-0.67,-2798.01,0.00,-8.68,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:46:49",155,22.2000,22.5800,-3441.00,-0.75,3441.75,0.00,58.90,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:46:49",345,22.2000,22.5800,-7659.00,-1.67,7660.67,0.00,131.10,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:46:56",31,22.2000,22.5800,-688.20,-0.29,688.49,0.00,11.78,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:46:56",69,22.2000,22.5800,-1531.80,-0.64,1532.44,0.00,26.22,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:47:04",138,22.2000,22.5800,-3063.60,-0.80,3064.40,0.00,52.44,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:47:04",62,22.2000,22.5800,-1376.40,-0.36,1376.76,0.00,23.56,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:47:07",31,22.2000,22.5800,-688.20,-0.29,688.49,0.00,11.78,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:47:07",69,22.2000,22.5800,-1531.80,-0.64,1532.44,0.00,26.22,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:48:44",93,22.2100,22.5800,-2065.53,-0.43,2065.96,0.00,34.41,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 09:48:44",207,22.2100,22.5800,-4597.47,-0.96,4598.43,0.00,76.59,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 12:27:53",622,22.3500,22.5800,-13901.70,-3.17,13904.87,0.00,143.06,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 12:27:53",278,22.3500,22.5800,-6213.30,-1.42,6214.72,0.00,63.94,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 13:38:21",124,22.4200,22.5800,-2780.08,-0.57,2780.65,0.00,19.84,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MER PRM,"2010-10-27, 13:38:21",276,22.4200,22.5800,-6187.92,-1.27,6189.19,0.00,44.16,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:02",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:02",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:08",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:08",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:14",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:14",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:19",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:19",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:25",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:25",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:29",-31,26.2000,26.3500,812.20,-0.33,-811.87,0.00,-4.65,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJV,"2010-10-27, 15:14:29",-69,26.2000,26.3500,1807.80,-0.73,-1807.07,0.00,-10.35,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:05",31,25.7300,25.7400,-797.63,-0.29,797.92,0.00,0.31,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:05",69,25.7300,25.7400,-1775.37,-0.64,1776.01,0.00,0.69,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:11",69,25.7400,25.7400,-1776.06,-0.57,1776.63,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:11",31,25.7400,25.7400,-797.94,-0.25,798.19,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:17",69,25.7400,25.7400,-1776.06,-0.57,1776.63,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:17",31,25.7400,25.7400,-797.94,-0.25,798.19,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:22",69,25.7400,25.7400,-1776.06,-0.64,1776.70,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:22",31,25.7400,25.7400,-797.94,-0.29,798.23,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:26",31,25.7400,25.7400,-797.94,-0.29,798.23,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:26",69,25.7400,25.7400,-1776.06,-0.64,1776.70,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:32",31,25.7400,25.7400,-797.94,-0.29,798.23,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MJY,"2010-10-27, 15:14:32",69,25.7400,25.7400,-1776.06,-0.64,1776.70,0.00,0.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSF,"2010-10-27, 09:31:10",-309,16.16006,16.0900,4993.46,-1.07,-4992.38,0.00,21.65,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSF,"2010-10-27, 09:31:10",-691,16.16006,16.0900,11166.60,-2.40,-11164.20,0.00,48.41,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSF,"2010-10-27, 09:31:22",-309,16.1500,16.0900,4990.35,-1.38,-4988.97,0.00,18.54,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSF,"2010-10-27, 09:31:22",-691,16.1500,16.0900,11159.65,-3.09,-11156.56,0.00,41.46,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 10:10:06",274,24.6400,24.4900,-6751.36,-0.64,6752.00,0.00,-41.10,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:33:33",31,24.6000,24.4900,-762.60,-0.25,762.85,0.00,-3.41,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:33:33",69,24.6000,24.4900,-1697.40,-0.57,1697.97,0.00,-7.59,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:33:42",31,24.6000,24.4900,-762.60,-0.25,762.85,0.00,-3.41,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:33:42",69,24.6000,24.4900,-1697.40,-0.57,1697.97,0.00,-7.59,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:33",69,24.5500,24.4900,-1693.95,-0.57,1694.52,0.00,-4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:33",31,24.5500,24.4900,-761.05,-0.25,761.30,0.00,-1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:37",69,24.5500,24.4900,-1693.95,-0.57,1694.52,0.00,-4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:37",31,24.5500,24.4900,-761.05,-0.25,761.30,0.00,-1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:41",31,24.5500,24.4900,-761.05,-0.25,761.30,0.00,-1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:41",69,24.5500,24.4900,-1693.95,-0.57,1694.52,0.00,-4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:47",31,24.5500,24.4900,-761.05,-0.25,761.30,0.00,-1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:56:47",69,24.5500,24.4900,-1693.95,-0.57,1694.52,0.00,-4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:57:03",69,24.5300,24.4900,-1692.57,-0.41,1692.98,0.00,-2.76,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSJ,"2010-10-27, 15:57:03",31,24.5300,24.4900,-760.43,-0.18,760.61,0.00,-1.24,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 10:09:52",-915,24.5000,24.4000,22417.50,-4.32,-22413.18,0.00,91.50,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:33:31",-69,24.4600,24.4000,1687.74,-0.59,-1687.15,0.00,4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:33:31",-31,24.4600,24.4000,758.26,-0.27,-757.99,0.00,1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:33:38",-31,24.4600,24.4000,758.26,-0.27,-757.99,0.00,1.86,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:33:38",-69,24.4600,24.4000,1687.74,-0.59,-1687.15,0.00,4.14,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:56:55",-276,24.4200,24.4000,6739.92,-1.00,-6738.92,0.00,5.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MSK,"2010-10-27, 15:56:55",-124,24.4200,24.4000,3028.08,-0.45,-3027.63,0.00,2.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWG,"2010-10-27, 10:17:05",-100,23.9500,23.9000,2395.00,-0.63,-2394.37,0.00,5.00,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWG,"2010-10-27, 10:41:48",-900,23.9000,23.9000,21510.00,-1.18,-21508.82,0.00,0.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWG,"2010-10-27, 15:57:23",-31,23.9100,23.9000,741.21,-0.27,-740.94,0.00,0.31,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWG,"2010-10-27, 15:57:23",-69,23.9100,23.9000,1649.79,-0.59,-1649.20,0.00,0.69,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWR,"2010-10-27, 10:09:47",1000,24.2400,24.1000,-24240.00,-0.90,24240.90,0.00,-140.00,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWR,"2010-10-27, 15:57:20",31,24.1500,24.1000,-748.65,-0.32,748.97,0.00,-1.55,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,MWR,"2010-10-27, 15:57:20",69,24.1500,24.1000,-1666.35,-0.70,1667.05,0.00,-3.45,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,RSX,"2010-10-27, 11:14:54",1036,33.7500,34.0300,-34965.00,-5.00,35974.28,1004.29,290.08,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,RSX,2010-10-26,-1036,34.724211,,,,-35974.28,1004.29,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,RSX,"2010-10-27, 11:14:54",464,33.7500,34.0300,-15660.00,-2.24,16112.03,449.80,129.92,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,RSX,2010-10-26,-464,34.724211,,,,-16112.03,449.80,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,SGF,"2010-10-27, 11:12:10",-102,16.403939,16.3400,1673.20,-0.57,-1672.64,0.00,6.52,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,SGF,"2010-10-27, 11:12:10",-228,16.403939,16.3400,3740.10,-1.26,-3738.84,0.00,14.58,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,SPY,"2010-10-27, 11:26:54",69,117.4700,118.3800,-8105.43,-0.70,8106.13,0.00,62.79,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,SPY,"2010-10-27, 11:26:54",31,117.4700,118.3800,-3641.57,-0.32,3641.89,0.00,28.21,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,SPY,"2010-10-27, 11:27:01",69,117.4800,118.3800,-8106.12,-0.40,8106.52,0.00,62.10,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,SPY,"2010-10-27, 11:27:01",31,117.4800,118.3800,-3641.88,-0.18,3642.06,0.00,27.90,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,VWO,"2010-10-27, 09:32:14",414,46.5400,46.5100,-19267.56,-1.53,19269.09,0.00,-12.42,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,VWO,"2010-10-27, 09:32:14",186,46.5400,46.5100,-8656.44,-0.69,8657.13,0.00,-5.58,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,VWO,"2010-10-27, 09:32:25",34,46.5500,46.5100,-1582.70,-0.53,1583.23,0.00,-1.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,VWO,"2010-10-27, 09:32:25",16,46.5500,46.5100,-744.80,-0.25,745.05,0.00,-0.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:42:16",93,54.889667,55.2600,-5104.74,-0.38,5105.11,0.00,34.44,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:42:16",207,54.889667,55.2600,-11362.16,-0.84,11363.00,0.00,76.66,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:47:54",77,54.6600,55.2600,-4208.82,-0.46,4209.28,0.00,46.20,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:47:54",173,54.6600,55.2600,-9456.18,-1.04,9457.22,0.00,103.80,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:48:21",93,54.679867,55.2600,-5085.23,-0.38,5085.60,0.00,53.95,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:48:21",207,54.679867,55.2600,-11318.73,-0.84,11319.57,0.00,120.09,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:54:29",414,54.549967,55.2600,-22583.69,-1.53,22585.22,0.00,293.95,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 09:54:29",186,54.549967,55.2600,-10146.29,-0.69,10146.98,0.00,132.07,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:19:21",247,54.4900,55.2600,-13459.03,-0.91,13459.94,0.00,190.19,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:19:21",553,54.4900,55.2600,-30132.97,-2.05,30135.02,0.00,425.81,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:03",309,54.2200,55.2600,-16753.98,-1.61,16755.59,0.00,321.36,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:03",691,54.2200,55.2600,-37466.02,-3.59,37469.61,0.00,718.64,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:10",69,54.2200,55.2600,-3741.18,-0.60,3741.78,0.00,71.76,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:10",31,54.2200,55.2600,-1680.82,-0.27,1681.09,0.00,32.24,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:12",31,54.2200,55.2600,-1680.82,-0.27,1681.09,0.00,32.24,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:23:12",69,54.2200,55.2600,-3741.18,-0.60,3741.78,0.00,71.76,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:25:41",247,54.1000,55.2600,-13362.70,-0.91,13363.61,0.00,286.52,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:25:41",553,54.1000,55.2600,-29917.30,-2.05,29919.35,0.00,641.48,O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:27:04",371,54.069933,55.2600,-20059.95,-1.37,20061.32,0.00,441.51,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 10:27:04",829,54.069933,55.2600,-44823.97,-3.07,44827.04,0.00,986.57,P;O
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:25:00",-276,54.7601,55.2600,15113.79,-1.28,-15148.75,-36.24,-137.97,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,276,54.886773,,,,15148.75,-36.24,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:25:00",-124,54.7601,55.2600,6790.25,-0.57,-6806.07,-16.39,-61.99,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,124,54.88768,,,,6806.07,-16.39,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:37:19",-31,54.8001,55.2600,1698.80,-0.30,-1707.75,-9.24,-14.26,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,31,55.088606,,,,1707.75,-9.24,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:37:19",-69,54.8001,55.2600,3781.21,-0.66,-3801.11,-20.57,-31.73,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,69,55.088606,,,,3801.11,-20.57,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:37:28",-69,54.8001,55.2600,3781.21,-0.66,-3800.77,-20.23,-31.73,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,69,55.083679,,,,3800.77,-20.23,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 12:37:28",-31,54.8001,55.2600,1698.80,-0.30,-1707.59,-9.08,-14.26,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,31,55.083445,,,,1707.59,-9.08,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 14:47:43",-278,54.871967,55.2600,15254.41,-1.29,-15310.71,-57.59,-107.87,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,278,55.074496,,,,15310.71,-57.59,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 14:47:43",-622,54.871967,55.2600,34130.36,-2.88,-34256.43,-128.95,-241.36,P;C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,622,55.074647,,,,34256.43,-128.95,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:40:44",-69,55.0601,55.2600,3799.15,-0.66,-3809.83,-11.35,-13.79,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,69,55.214938,,,,3809.83,-11.35,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:40:44",-31,55.0601,55.2600,1706.86,-0.30,-1711.54,-4.98,-6.20,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,31,55.210964,,,,1711.54,-4.98,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:23",-31,55.0002,55.2600,1705.01,-0.30,-1714.26,-9.55,-8.05,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,31,55.298706,,,,1714.26,-9.55,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:23",-69,55.0002,55.2600,3795.01,-0.66,-3815.61,-21.26,-17.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,69,55.298706,,,,3815.61,-21.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:25",-31,55.0001,55.2600,1705.00,-0.30,-1713.96,-9.26,-8.06,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,31,55.289029,,,,1713.96,-9.26,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:25",-69,55.0001,55.2600,3795.01,-0.66,-3814.91,-20.57,-17.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,69,55.288561,,,,3814.91,-20.57,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:27",-69,55.0001,55.2600,3795.01,-0.66,-3800.76,-6.41,-17.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,34,55.278706,,,,1879.48,-9.80,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,35,54.893702,,,,1921.28,3.39,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:27",-31,55.0001,55.2600,1705.00,-0.30,-1707.86,-3.16,-8.06,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-26,16,55.278706,,,,884.46,-4.61,,ST
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,15,54.893702,,,,823.41,1.45,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:29",-69,55.0000,55.2600,3795.00,-0.77,-3787.67,6.57,-17.94,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.893702,,,,3787.67,6.57,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:29",-31,55.0000,55.2600,1705.00,-0.35,-1701.70,2.95,-8.06,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.893702,,,,1701.70,2.95,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:31",-31,54.9900,55.2600,1704.69,-0.30,-1701.70,2.69,-8.37,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.893702,,,,1701.70,2.69,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:31",-69,54.9900,55.2600,3794.31,-0.66,-3787.67,5.98,-18.63,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.893702,,,,3787.67,5.98,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:34",-69,54.9900,55.2600,3794.31,-0.41,-3779.70,14.20,-18.63,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.778202,,,,3779.70,14.20,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:34",-31,54.9900,55.2600,1704.69,-0.18,-1698.29,6.22,-8.37,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.783525,,,,1698.29,6.22,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:38",-31,54.9800,55.2600,1704.38,-0.30,-1694.65,9.44,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.666002,,,,1694.65,9.44,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:38",-69,54.9800,55.2600,3793.62,-0.66,-3771.95,21.00,-19.32,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.666002,,,,3771.95,21.00,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:40",-31,54.9801,55.2600,1704.38,-0.30,-1694.65,9.44,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.666002,,,,1694.65,9.44,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:40",-69,54.9801,55.2600,3793.63,-0.66,-3771.95,21.01,-19.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.666002,,,,3771.95,21.01,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:42",-69,54.9801,55.2600,3793.63,-0.66,-3773.19,19.77,-19.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.683902,,,,3773.19,19.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:42",-31,54.9801,55.2600,1704.38,-0.30,-1695.20,8.88,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.683902,,,,1695.20,8.88,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:44",-69,54.9801,55.2600,3793.63,-0.66,-3773.19,19.77,-19.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.683902,,,,3773.19,19.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:44",-31,54.9801,55.2600,1704.38,-0.30,-1695.20,8.88,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.683902,,,,1695.20,8.88,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:47",-31,54.9801,55.2600,1704.38,-0.30,-1695.20,8.88,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.683902,,,,1695.20,8.88,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:47",-69,54.9801,55.2600,3793.63,-0.66,-3773.19,19.77,-19.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.683902,,,,3773.19,19.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:50",-31,54.9800,55.2600,1704.38,-0.30,-1691.16,12.92,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.553668,,,,1691.16,12.92,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:50",-69,54.9800,55.2600,3793.62,-0.66,-3764.20,28.75,-19.32,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.553668,,,,3764.20,28.75,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:54",-31,54.9801,55.2600,1704.38,-0.30,-1691.16,12.92,-8.68,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.553668,,,,1691.16,12.92,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:42:54",-69,54.9801,55.2600,3793.63,-0.66,-3764.20,28.76,-19.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.553668,,,,3764.20,28.76,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:03",-31,55.2200,55.2600,1711.82,-0.30,-1691.16,20.36,-1.24,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.553668,,,,1691.16,20.36,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:03",-69,55.2200,55.2600,3810.18,-0.67,-3764.20,45.31,-2.76,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.553668,,,,3764.20,45.31,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:20",-31,55.2101,55.2600,1711.51,-0.30,-1691.16,20.05,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.553668,,,,1691.16,20.05,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:20",-69,55.2101,55.2600,3809.50,-0.67,-3764.20,44.63,-3.44,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.553668,,,,3764.20,44.63,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:22",-31,55.2101,55.2600,1711.51,-0.30,-1691.16,20.05,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.553668,,,,1691.16,20.05,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:22",-69,55.2101,55.2600,3809.50,-0.67,-3764.20,44.63,-3.44,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.553668,,,,3764.20,44.63,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:27",-155,55.2100,55.2600,8557.55,-0.72,-8448.38,108.45,-7.75,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,155,54.505695,,,,8448.38,108.45,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:27",-345,55.2100,55.2600,19047.45,-1.60,-18804.46,241.39,-17.25,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,345,54.505695,,,,18804.46,241.39,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:30",-69,55.2101,55.2600,3809.50,-0.67,-3760.07,48.77,-3.44,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.493702,,,,3760.07,48.77,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:30",-31,55.2101,55.2600,1711.51,-0.30,-1689.30,21.91,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.493702,,,,1689.30,21.91,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:37",-69,55.2000,55.2600,3808.80,-0.67,-3760.07,48.07,-4.14,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.493702,,,,3760.07,48.07,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:37",-31,55.2000,55.2600,1711.20,-0.30,-1689.30,21.60,-1.86,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.493702,,,,1689.30,21.60,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:38",-31,55.2100,55.2600,1711.51,-0.18,-1689.30,22.02,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.493702,,,,1689.30,22.02,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:38",-69,55.2100,55.2600,3809.49,-0.41,-3760.07,49.01,-3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.493702,,,,3760.07,49.01,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:42",-31,55.2100,55.2600,1711.51,-0.30,-1689.04,22.17,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.48504,,,,1689.04,22.17,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:42",-69,55.2100,55.2600,3809.49,-0.67,-3760.07,48.76,-3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.493702,,,,3760.07,48.76,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:45",-31,55.2100,55.2600,1711.51,-0.30,-1680.98,30.23,-1.55,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,30.23,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:55:45",-69,55.2100,55.2600,3809.49,-0.67,-3741.81,67.02,-3.45,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.229093,,,,3741.81,67.02,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:07",-31,55.2701,55.2600,1713.37,-0.30,-1680.98,32.09,0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,32.09,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:07",-69,55.2701,55.2600,3813.64,-0.67,-3741.54,71.43,0.70,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,71.43,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:11",-31,55.2700,55.2600,1713.37,-0.30,-1680.98,32.09,0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,32.09,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:11",-69,55.2700,55.2600,3813.63,-0.67,-3741.54,71.43,0.69,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,71.43,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:26",-31,55.2700,55.2600,1713.37,-0.18,-1680.98,32.20,0.31,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,32.20,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:58:26",-69,55.2700,55.2600,3813.63,-0.41,-3741.54,71.68,0.69,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,71.68,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:59:19",-69,55.2301,55.2600,3810.88,-0.67,-3741.54,68.67,-2.06,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,68.67,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:59:19",-31,55.2301,55.2600,1712.13,-0.30,-1680.98,30.85,-0.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,30.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:59:22",-69,55.2300,55.2600,3810.87,-0.67,-3741.54,68.67,-2.07,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,68.67,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 15:59:22",-31,55.2300,55.2600,1712.13,-0.30,-1680.98,30.85,-0.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,30.85,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 16:00:06",-31,55.2300,55.2600,1712.13,-0.35,-1680.98,30.80,-0.93,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,31,54.225202,,,,1680.98,30.80,,ST
+Trades,Data,Order,Stocks,USD,UXXXXXX,XME,"2010-10-27, 16:00:06",-69,55.2300,55.2600,3810.87,-0.77,-3741.54,68.56,-2.07,C
+Trades,Data,ClosedLot,Stocks,USD,UXXXXXX,XME,2010-10-27,69,54.225202,,,,3741.54,68.56,,ST
+Change in Dividend Accruals,Header,Asset Category,Currency,Account,Symbol,Date,Ex Date,Pay Date,Quantity,Tax,Fee,Gross Rate,Gross Amount,Net Amount,Code
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,-264,0.00,0.00,0.37,-96.94,-96.94,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,JPM PRW,2010-10-26,2010-10-27,2010-11-01,-10432,0.00,0.00,0.43,-4482.49,-4482.49,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRV,2010-10-26,2010-10-27,2010-11-01,-19296,0.00,0.00,0.44,-8442.00,-8442.00,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,-264,0.00,0.00,0.37,96.94,96.94,Re
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,703,0.00,0.00,0.37,258.13,258.13,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,-146,0.00,0.00,0.37,-53.61,-53.61,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,JPM PRW,2010-10-26,2010-10-27,2010-11-01,-4664,0.00,0.00,0.43,-2004.06,-2004.06,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRV,2010-10-26,2010-10-27,2010-11-01,-1604,0.00,0.00,0.44,-701.75,-701.75,Po
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,-146,0.00,0.00,0.37,53.61,53.61,Re
+Change in Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-26,2010-10-27,2010-11-01,287,0.00,0.00,0.37,105.38,105.38,Po
+Open Dividend Accruals,Header,Asset Category,Currency,Account,Symbol,Ex Date,Pay Date,Quantity,Tax,Fee,Gross Rate,Gross Amount,Net Amount
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,NZX PRC,2010-10-13,2010-11-01,1000,0.00,0.00,0.02,22.08,22.08
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,NZR PRC,2010-10-13,2010-11-01,2650,0.00,0.00,0.02,57.42,57.42
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BPOPM,2010-10-13,2010-11-01,6883,87.83,0.00,0.13,878.30,790.47
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,MSJ,2010-10-13,2010-11-01,59760,0.00,0.00,0.41,24650.40,24650.40
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRV,2010-10-27,2010-11-01,-19296,0.00,0.00,0.44,-8442.00,-8442.00
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,NMB PRC,2010-10-13,2010-11-01,500,0.00,0.00,0.02,10.83,10.83
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,GKM,2010-10-13,2010-11-08,13,0.00,0.00,0.45,5.89,5.89
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,JPM PRW,2010-10-27,2010-11-01,-10432,0.00,0.00,0.43,-4482.49,-4482.49
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,EOI,2010-10-20,2010-10-29,-3000,0.00,0.00,0.12,-349.20,-349.20
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BPOPN,2010-10-13,2010-11-01,-6082,0.00,0.00,0.14,-848.94,-848.94
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,GJM,2010-10-13,2010-11-08,-2970,0.00,0.00,0.46,-1364.34,-1364.34
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-27,2010-11-01,703,0.00,0.00,0.37,258.13,258.13
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRV,2010-10-27,2010-11-01,-1604,0.00,0.00,0.44,-701.75,-701.75
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,JPM PRW,2010-10-27,2010-11-01,-4664,0.00,0.00,0.43,-2004.06,-2004.06
+Open Dividend Accruals,Data,Stocks,USD,UXXXXXX,BAC PRU,2010-10-27,2010-11-01,287,0.00,0.00,0.37,105.38,105.38
+Interest Accruals,Header,Currency,Field Name,Field Value
+Interest Accruals,Data,Base Currency Summary,Starting Accrual Balance,-8094.83
+Interest Accruals,Data,Base Currency Summary,Interest Accrued,-732.69
+Interest Accruals,Data,Base Currency Summary,Accrual Reversal,0.00
+Interest Accruals,Data,Base Currency Summary,Ending Accrual Balance,-8827.52
+Interest Accruals,Data,USD,Starting Accrual Balance,-8094.83
+Interest Accruals,Data,USD,Interest Accrued,-732.69
+Interest Accruals,Data,USD,Accrual Reversal,0.00
+Interest Accruals,Data,USD,Ending Accrual Balance,-8827.52
+Financial Instrument Information,Header,Asset Category,Symbol,Description,Security ID,Multiplier
+Financial Instrument Information,Data,Stocks,ABA,ALABAMA POWER CO 6.375% SER JJ SENIOR NOTES 06.15.2046,010392520,1
+Financial Instrument Information,Data,Stocks,AED,AEGON NV PERP CAP SECURITIES PFD,007924400,1
+Financial Instrument Information,Data,Stocks,AEH,AEGON N.V. PERP.CAP SECS PFD 6.375%,007924301,1
+Financial Instrument Information,Data,Stocks,AIV PRT,APARTMENT INVESTMENT & MANAGEMENT 8.00% CUMUL PFD STOCK T,03748R838,1
+Financial Instrument Information,Data,Stocks,AIV PRU,APARTMENT INVT & MGMT CO PFD U,03748R820,1
+Financial Instrument Information,Data,Stocks,ALM,ALABAMA POWER COMPANY 5.875% SR NTS,010392496,1
+Financial Instrument Information,Data,Stocks,ALQ,ALABAMA POWER COMPANY SR NT SER GG,010392546,1
+Financial Instrument Information,Data,Stocks,ALZ,ALABAMA PWR CO 5.875% SERIES II SENIOR NOTES 3.15.2046,010392538,1
+Financial Instrument Information,Data,Stocks,AWF,ALLIANCEBERNSTEIN GLOBAL HIGH,01879R106,1
+Financial Instrument Information,Data,Stocks,BAC PRC,BAC CAPITAL TRUST X11 6 7/8% CAPITAL SECU,05633T209,1
+Financial Instrument Information,Data,Stocks,BAC PRU,"BAC CAPITAL TRUST IV, 5 7/8% CAPITAL SECURITIES",055185201,1
+Financial Instrument Information,Data,Stocks,BAC PRV,BAC CAPITAL TRUST II,055188205,1
+Financial Instrument Information,Data,Stocks,BAC PRW,BAC CAPITAL TRUST I,055187207,1
+Financial Instrument Information,Data,Stocks,BAC PRX,BAC CAP PFD TRUST III 7% 8/15/32,05518E202,1
+Financial Instrument Information,Data,Stocks,BAC PRY,BAC CAP TR V GTD CAP SECS,055184204,1
+Financial Instrument Information,Data,Stocks,BAC PRZ,BAC CAPITAL TRUST VIII %6.0 PFD,05518T209,1
+Financial Instrument Information,Data,Stocks,BOE,BLACKROCK GLOBAL OPP EQTY TR,092501105,1
+Financial Instrument Information,Data,Stocks,BPOPM,POPULAR CAPT TRUST II 6.125% CUML MTLY INC TRST PFD SEC,73317H206,1
+Financial Instrument Information,Data,Stocks,BPOPN,"POPULAR CAPITAL TR I, 6.70% CUMUL MTHLY INC TR PFD SE",73317W203,1
+Financial Instrument Information,Data,Stocks,C PRE,CITIGROUP CAP 6.35% ENHANCED TR PFD XVII,17311H209,1
+Financial Instrument Information,Data,Stocks,C PRM,"CITIGROUP INC. 8 1/2% NON-CUM PFD SH, SERIES F",172967556,1
+Financial Instrument Information,Data,Stocks,C PRP,CITIGROUP INC DEP SHS REPSTG 1/1000,172967572,1
+Financial Instrument Information,Data,Stocks,C PRW,CITIGROUP CAP XVI GTD ENHANCED 6.45% PFD,17310L201,1
+Financial Instrument Information,Data,Stocks,CGO,CALAMOS GLOBAL TOTAL RETURN,128118106,1
+Financial Instrument Information,Data,Stocks,CHY,CALAMOS CVT AND HIGH INCOME,12811P108,1
+Financial Instrument Information,Data,Stocks,CII,BLACKROCK CAPITAL AND INCOME S,09256A109,1
+Financial Instrument Information,Data,Stocks,CWB,SPDR BARCLAYS CAPITAL CONVERTI,78464A359,1
+Financial Instrument Information,Data,Stocks,DDR PRH,DEVELOPERS DIVERSIFIED RLTY CRP DEP,251591822,1
+Financial Instrument Information,Data,Stocks,DDR PRI,DEVELOPERS DIVERS REALTY PRF I,251591780,1
+Financial Instrument Information,Data,Stocks,DRE PRJ,DUKE REALITY CORP DEP SHS REPSTG 1/,264411778,1
+Financial Instrument Information,Data,Stocks,DRE PRL,DUKE REALTY CORP 6.6% PREFERRED,264411745,1
+Financial Instrument Information,Data,Stocks,DTT,"DEUTSCHE BANK CAP FDG TR IX, 6.625%",25153Y206,1
+Financial Instrument Information,Data,Stocks,DUA,DEUTSCHE BANK CAP FDG TR VIII 6.375%,25153U204,1
+Financial Instrument Information,Data,Stocks,DVY,ISHARES DJ SELECT DIVIDEND,464287168,1
+Financial Instrument Information,Data,Stocks,EEA,"THE EUROPEAN EQUITY FUND, IN",298768102,1
+Financial Instrument Information,Data,Stocks,EFA,ISHARES MSCI EAFE INDEX FUND,464287465,1
+Financial Instrument Information,Data,Stocks,EOD,WELLS FARGO ADVANTAGE GLOBAL D,94987C103,1
+Financial Instrument Information,Data,Stocks,ERH,WELLS FARGO ADVANTAGE UTILITIE,94987E109,1
+Financial Instrument Information,Data,Stocks,EVT,EATON VANCE TAX-ADV DVD INC,27828G107,1
+Financial Instrument Information,Data,Stocks,EWS,ISHARES MSCI SINGAPORE,464286673,1
+Financial Instrument Information,Data,Stocks,EWT,ISHARES MSCI TAIWAN INDEX FD,464286731,1
+Financial Instrument Information,Data,Stocks,FBP PRA,FIRST BANCORP,318672201,1
+Financial Instrument Information,Data,Stocks,FBP PRB,FIRST BANCORP 8.35% PFD SERIES B,318672300,1
+Financial Instrument Information,Data,Stocks,FBP PRC,FIRST BANCORP,318672409,1
+Financial Instrument Information,Data,Stocks,FBP PRD,FIRST BANCP 7.25% MNTHLY PFD STK,318672508,1
+Financial Instrument Information,Data,Stocks,FBP PRE,"FIRST BANCORP, 7.00% NON-CUM PERP MNTHLY INCOME PFD STOCK E",318672607,1
+Financial Instrument Information,Data,Stocks,GEA,GENERAL ELECTRIC 6.625% PFD,369622527,1
+Financial Instrument Information,Data,Stocks,GEC,GENERAL ELECTRIC 6.100% PFD,369622519,1
+Financial Instrument Information,Data,Stocks,GED,GENERAL ELECTRIC CAP CORP 5.875% NT,369622493,1
+Financial Instrument Information,Data,Stocks,GEG,GENERAL ELECTRIC CAP CORP NTS 6.05,369622469,1
+Financial Instrument Information,Data,Stocks,GEJ,GENERAL ELECTRIC CAPITAL CORP - PUBLIC INC 6.00% PINES,369622451,1
+Financial Instrument Information,Data,Stocks,GER,GENERAL ELEC CAP CORP 6.45% NOTES,369622477,1
+Financial Instrument Information,Data,Stocks,GGN,GABELLI GOLD NAT RES & INCOM,36244N109,1
+Financial Instrument Information,Data,Stocks,GJM,GENERAL MOTORS ACCEPTANCE CORP 7.35% SENIOR NOTE 8AUG32,36186C301,1
+Financial Instrument Information,Data,Stocks,GKM,GENERAL MOTORS ACCEPT CORP 7.25% 2/,36186C400,1
+Financial Instrument Information,Data,Stocks,GMA,GENERAL MOTORS ACCEPTANCE CORPORATION 7.30% PINES,36186C202,1
+Financial Instrument Information,Data,Stocks,GOM,"GENERAL MOTORS ACCEPTANCE , 7.375% NOTES DUE 12-16-2044",36186C509,1
+Financial Instrument Information,Data,Stocks,HBA PRD,HSBC USA INC. 1/4 SHR ADJ RT CUM,40428H706,1
+Financial Instrument Information,Data,Stocks,HBA PRG,HSBC USA INC DEP SHS SERIES G,40428H888,1
+Financial Instrument Information,Data,Stocks,HJJ,"MS STRUCTURED ASSET SATURNS 2004-04, 6.0% GOLDMAN",80411Y209,1
+Financial Instrument Information,Data,Stocks,HJN,"MS STRUCTURED ASSET SATURNS 2005-01, 6.125% GOLDMAN I",80412A200,1
+Financial Instrument Information,Data,Stocks,HTD,JOHN HANCOCK T/A DVD INCOME,41013V100,1
+Financial Instrument Information,Data,Stocks,HYG,ISHARES IBOXX H/Y CORP BOND,464288513,1
+Financial Instrument Information,Data,Stocks,IAE,ING ASIA PACIFIC HIGH DIVIDE,44983J107,1
+Financial Instrument Information,Data,Stocks,IEV,ISHARES S&P EUROPE 350,464287861,1
+Financial Instrument Information,Data,Stocks,IGA,ING GLOBAL ADVANTAGE AND PRE,44982N109,1
+Financial Instrument Information,Data,Stocks,IGD,ING GLOBAL EQUITY & PR OPPT,45684E107,1
+Financial Instrument Information,Data,Stocks,ISM,SLM CORPORATION 6.398% CPI LKD,78442P601,1
+Financial Instrument Information,Data,Stocks,JPM PRJ,JP MORGAN CHASE CAPITAL X PFD,46623D200,1
+Financial Instrument Information,Data,Stocks,JPM PRK,JP MORGAN CHASE CAP XI SER K,46626V207,1
+Financial Instrument Information,Data,Stocks,JPM PRP,JPMORGAN CHASE CAP XVI TR PFD 6.375%,481228203,1
+Financial Instrument Information,Data,Stocks,JPM PRS,JPMORGAN CHASE CAP XIX 6.625% SER S PFD,48123A207,1
+Financial Instrument Information,Data,Stocks,JPM PRW,"JP MORGAN CHASE CAP XXIV, 6.875% CAPITAL SEC, SERIES X",48123W209,1
+Financial Instrument Information,Data,Stocks,JPM PRX,"J.P. MORGAN CHASE CAPITAL XII, 6.25% CAPITAL SECURITIES SERI",46626X203,1
+Financial Instrument Information,Data,Stocks,JPM PRY,"J.P. MORGAN CAPITAL XIV, 6.20% CAPITAL SECURITIES SER N",48122F207,1
+Financial Instrument Information,Data,Stocks,JTD,NUVEEN TAX-ADVANTAGED DIVIDE,67073G105,1
+Financial Instrument Information,Data,Stocks,KRB PRD,MBNA D 8.25% TRUST PRD,55266J200,1
+Financial Instrument Information,Data,Stocks,KRB PRE,MBNA CAP TR PFD SECS SER E,55270B201,1
+Financial Instrument Information,Data,Stocks,MER PRD,MERRILL LYNCH PREFERRED CAPITAL TRUST III - TOPRS,59021F206,1
+Financial Instrument Information,Data,Stocks,MER PRF,MERRILL LYNCH PREFERRED CAP TRUST V - TOPRS,59021K205,1
+Financial Instrument Information,Data,Stocks,MER PRK,MERRILL LYNCH CAP TR 6.45% PFD K,590199204,1
+Financial Instrument Information,Data,Stocks,MER PRM,MERRILL LYNCH CAP - TRUST II 6.45% PFD,59024T203,1
+Financial Instrument Information,Data,Stocks,MJV,MSDW STRUTED SATURNS 2002--4 CL-A,80410C208,1
+Financial Instrument Information,Data,Stocks,MJY,MSDW STRUCTURED ASSET CORP SATURNS,80410E204,1
+Financial Instrument Information,Data,Stocks,MSF,MORGAN STANLEY EMRG MARKETS,61744G107,1
+Financial Instrument Information,Data,Stocks,MSJ,MORGAN STANLEY CAP TR VI 6.60%,617461207,1
+Financial Instrument Information,Data,Stocks,MSK,MORGAN STANLEY CAP TRUST VIII 6.45% PFD,61753R200,1
+Financial Instrument Information,Data,Stocks,MSZ,MORGAN STANLEY CAPITAL TRUST VII 6.60%,61750K208,1
+Financial Instrument Information,Data,Stocks,MWG,"MORGAN STANLEY CAPITAL TRUST IV, 6 1/4% CAPITAL SEC",617462205,1
+Financial Instrument Information,Data,Stocks,MWR,MORGAN STANLEY CAPITAL TRUST III,617460209,1
+Financial Instrument Information,Data,Stocks,NCC PRA,NATIONAL CITY CAP TR II 6.625% PFD,63540T200,1
+Financial Instrument Information,Data,Stocks,NCC PRB,"NATIONAL CITY CAP TRUST III, 6.625% TRUST",63540X201,1
+Financial Instrument Information,Data,Stocks,NCT PRC,NEWCASTLE INVESTMENT CORP. 8.05% SERIES C PFD,65105M306,1
+Financial Instrument Information,Data,Stocks,NCT PRD,NEWCASTLE INVESTMENT CORP PFD SER D 8.375% CUM RED,65105M405,1
+Financial Instrument Information,Data,Stocks,NCZ,AGIC CONVERTIBLE & INCOME FUND,001191105,1
+Financial Instrument Information,Data,Stocks,NPY,NUVEEN PA PREMIUM INC MUNI 2,67061F101,1
+Financial Instrument Information,Data,Stocks,OFC PRH,"CORPORATE OFFICE PROPERTIES TRUST, 7 1/2% CUM REDEEM PFD SHR",22002T603,1
+Financial Instrument Information,Data,Stocks,OFC PRJ,CORPORATE OFFICE PROPERTIES TR PFD 7.625% SER J,22002T702,1
+Financial Instrument Information,Data,Stocks,OSM,SLM CORP CPI LINKED NT FLTG RATE,78442P403,1
+Financial Instrument Information,Data,Stocks,PCY,POWERSHARES EM MAR SOV DE PT,73936T573,1
+Financial Instrument Information,Data,Stocks,PIS,MERRILL LYNCH DEPOSITOR INC,740434808,1
+Financial Instrument Information,Data,Stocks,PKK,MERRILL LYNCH DEPOSITOR INC,740434840,1
+Financial Instrument Information,Data,Stocks,PUK PR,"PRUDENTIAL PLC, 6.75% PERPETUAL SUBORDINATED CAP SEC",GB00B02FFZ25,1
+Financial Instrument Information,Data,Stocks,PUK PRA,PRUDENTIAL PLC 6.50 EXCHG PERP SUB,GB00B0G40271,1
+Financial Instrument Information,Data,Stocks,PYC,ML DEPOSITOR PPLUS TRST 6.00% GOLDMAN I CERT GSC-3,73941X643,1
+Financial Instrument Information,Data,Stocks,PYY,ML DEPOSITOR 6% TRUST CERT -A-GSC-4,73941X577,1
+Financial Instrument Information,Data,Stocks,RBS PRM,"ROYAL BANK SCOTLAND, 6.40% NONCUM PREFERENCE SHARES M ADR",780097796,1
+Financial Instrument Information,Data,Stocks,RBS PRP,ROYAL BANK OF SCOTLAND 6.25% NONCUMUL PFD SERIES P,780097762,1
+Financial Instrument Information,Data,Stocks,RBS PRR,ROYAL BANK OF SCOTLAND GP $1.5313 NON-CUM,780097747,1
+Financial Instrument Information,Data,Stocks,RBS PRS,ROYAL BANK OF SCOTLAND GRP PLC 6.60% PFD SER S,780097739,1
+Financial Instrument Information,Data,Stocks,RSX,MARKET VECTORS RUSSIA ETF,57060U506,1
+Financial Instrument Information,Data,Stocks,SFI PRG,"ISTAR FINANCIAL INC., 7.65% SERIES G CUM PFD",45031U705,1
+Financial Instrument Information,Data,Stocks,SFI PRI,ISTAR FINANCIAL INC PFD I,45031U804,1
+Financial Instrument Information,Data,Stocks,SGF,SINGAPORE FUND INC,82929L109,1
+Financial Instrument Information,Data,Stocks,SPY,SPDR S&P 500 ETF TRUST,78462F103,1
+Financial Instrument Information,Data,Stocks,STD PRC,SANTANDER FIN PFD S A UNIPERSONAL G,80281R805,1
+Financial Instrument Information,Data,Stocks,STD PRI,"SANTANDER FIN PFD, 6.41% NON-CUM GUAR SER 1 PFD SEC",80281R300,1
+Financial Instrument Information,Data,Stocks,TWN,TAIWAN FUND INC,874036106,1
+Financial Instrument Information,Data,Stocks,USB PRE,USB CAP VI GTD TR. 5.75% SER E PFD,903304202,1
+Financial Instrument Information,Data,Stocks,USB PRG,USB CAP VIII TR PFD 6.35%,903307205,1
+Financial Instrument Information,Data,Stocks,USB PRI,USB CAPITAL X %6.5 PFD SER I,91731L207,1
+Financial Instrument Information,Data,Stocks,USB PRJ,USB CAP XI - 6.60% TRUST PFD -SER J,903300200,1
+Financial Instrument Information,Data,Stocks,USB PRK,USB CAP XII - 6.60% TRUST PFD -SER K,903305209,1
+Financial Instrument Information,Data,Stocks,VPL,VANGUARD PACIFIC ETF,922042866,1
+Financial Instrument Information,Data,Stocks,VWO,VANGUARD EMERGING MARKETS ETF,922042858,1
+Financial Instrument Information,Data,Stocks,WB PRB,WACHOVIA CAP TR IV 6.375% TST PFD,92978U207,1
+Financial Instrument Information,Data,Stocks,WB PRC,WACHOVIA CAP TR IX 6.375% TR PFD SEC,92978X201,1
+Financial Instrument Information,Data,Stocks,WPK,WELLS FARGO CAP VII (TRUPS) 5.85%,94979B204,1
+Financial Instrument Information,Data,Stocks,WSF,WELLS FARGO CAPITAL IV,94976Y207,1
+Financial Instrument Information,Data,Stocks,XLU,UTILITIES SELECT SECTOR SPDR,81369Y886,1
+Financial Instrument Information,Data,Stocks,XME,SPDR METALS & MINING ETF,78464A755,1
+Base Currency Exchange Rate,Header,Currency,Exchange Rate
+Base Currency Exchange Rate,Data,AUD,0.971330
+Base Currency Exchange Rate,Data,BRL,0.580860
+Base Currency Exchange Rate,Data,CAD,0.972010
+Base Currency Exchange Rate,Data,CHF,1.009300
+Base Currency Exchange Rate,Data,DKK,0.184580
+Base Currency Exchange Rate,Data,EUR,1.376700
+Base Currency Exchange Rate,Data,GBP,1.576600
+Base Currency Exchange Rate,Data,HKD,0.128910
+Base Currency Exchange Rate,Data,ILS,0.274090
+Base Currency Exchange Rate,Data,INR,0.022444
+Base Currency Exchange Rate,Data,JPY,0.012239
+Base Currency Exchange Rate,Data,KRW,0.000884
+Base Currency Exchange Rate,Data,MXN,0.080316
+Base Currency Exchange Rate,Data,NOK,0.169350
+Base Currency Exchange Rate,Data,NZD,0.743480
+Base Currency Exchange Rate,Data,SEK,0.147580
+Base Currency Exchange Rate,Data,SGD,0.767120
+Codes,Header,Code,Meaning
+Codes,Data,A,Assignment
+Codes,Data,Adj,Adjustment
+Codes,Data,Aw,Away Trade
+Codes,Data,B,Automatic Buy-in
+Codes,Data,Bo,Direct Borrow
+Codes,Data,C,Closing Trade
+Codes,Data,CD,Cash Delivery
+Codes,Data,Ca,Cancelled
+Codes,Data,Cc,Cancelled Corporate Action
+Codes,Data,Co,Corrected Trade
+Codes,Data,E,External Transfer
+Codes,Data,Ep,Resulted from an Expired Position
+Codes,Data,Ex,Exercise
+Codes,Data,G,Trade in Guaranteed Account Segment
+Codes,Data,I,Internal Transfer
+Codes,Data,L,Ordered by IB (Margin Violation)
+Codes,Data,LD,Adjusted by Loss Disallowed from Wash Sale
+Codes,Data,LI,"Last In, First Out (LIFO) tax basis election"
+Codes,Data,Lo,Direct Loan
+Codes,Data,Lt,Long Term P/L
+Codes,Data,M,Entered manually by IB
+Codes,Data,ML,Maximize Losses tax basis election
+Codes,Data,N,Late Trade. Profit or Loss will be recognized on next day's statement
+Codes,Data,O,Opening Trade
+Codes,Data,P,Partial Execution
+Codes,Data,PI,Price Improvement
+Codes,Data,Plc,P/L affected by Corporate Action
+Codes,Data,Plt,P/L affected by Transfer
+Codes,Data,Po,Interest or Dividend Accrual Posting
+Codes,Data,R,Dividend Reinvestment
+Codes,Data,Re,Interest or Dividend Accrual Reversal
+Codes,Data,St,Short Term P/L
+Codes,Data,T,Transfer
