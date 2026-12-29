@@ -28,11 +28,6 @@
 
 <article class="space-y-8">
   <header class="space-y-4">
-    <p
-      class="text-xs font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400"
-    >
-      {content.updatedLabel}
-    </p>
     <h1 class="text-3xl font-bold text-slate-900 dark:text-slate-100">
       {content.h1}
     </h1>

@@ -30,9 +30,6 @@ interface BrokerPageContent {
   notYetTitle: string;
   notYet: string[];
   sourcesTitle: string;
-  itemListName: string;
-  itemListDescriptionPrefix: string;
-  faqPairs: { q: string; a: string }[];
 }
 
 const contentByLocale: Record<Locale, BrokerPageContent> = {
@@ -106,23 +103,11 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'spin-offs, rights issues and securities-lending fees (a warning is shown)',
     ],
     sourcesTitle: 'Sources',
-    itemListName: 'Brokers supported by kloPIT',
-    itemListDescriptionPrefix: 'Import formats:',
-    faqPairs: [
-      {
-        q: 'Which brokers does kloPIT support?',
-        a: 'kloPIT supports Interactive Brokers CSV, IBI Capital PDF and Charles Schwab CSV import. Other transactions can be added manually.',
-      },
-      {
-        q: 'Which tax features does kloPIT support?',
-        a: 'kloPIT calculates FIFO, converts NBP exchange rates, handles foreign dividends with treaty credit limits, PIT-38 sections C/D/G, PIT/ZG where foreign tax on gains is credited, and prior-year losses.',
-      },
-    ],
   },
   pl: {
     metaTitle: 'Obsługiwani brokerzy i funkcje PIT-38 | kloPIT',
     metaDescription:
-      'Lista brokerów i formatów obsługiwanych przez kloPIT: Interactive Brokers CSV, IBI Capital PDF, Charles Schwab CSV, import ręczny, FIFO, NBP, dywidendy i PIT/ZG.',
+      'Brokerzy i formaty obsługiwane przez kloPIT: Interactive Brokers CSV, IBI Capital PDF, Charles Schwab CSV, wpisy ręczne, FIFO, NBP, dywidendy i PIT/ZG.',
     pageTitle: 'Obsługiwani brokerzy',
     h1: 'Obsługiwani brokerzy i funkcje kloPIT',
     intro:
@@ -192,18 +177,6 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'wydzielenia spółek (spin-off), prawa poboru i opłaty za pożyczanie akcji (pojawia się ostrzeżenie)',
     ],
     sourcesTitle: 'Źródła',
-    itemListName: 'Obsługiwani brokerzy w kloPIT',
-    itemListDescriptionPrefix: 'Import plików',
-    faqPairs: [
-      {
-        q: 'Którzy brokerzy są obsługiwani w kloPIT?',
-        a: 'kloPIT obsługuje import Interactive Brokers CSV, IBI Capital PDF oraz Charles Schwab CSV. Pozostałe transakcje można dodać ręcznie.',
-      },
-      {
-        q: 'Jakie funkcje podatkowe obsługuje kloPIT?',
-        a: 'kloPIT liczy FIFO, przelicza kursy NBP, obsługuje dywidendy zagraniczne z limitem UPO, sekcje PIT-38 C/D/G, PIT/ZG tam, gdzie odlicza się podatek zagraniczny od zysków, oraz straty z lat ubiegłych.',
-      },
-    ],
   },
   uk: {
     metaTitle: 'Підтримувані брокери і функції PIT-38 | kloPIT',
@@ -279,18 +252,6 @@ const contentByLocale: Record<Locale, BrokerPageContent> = {
       'виділення компаній (spin-off), права на купівлю акцій і плата за позичання акцій (з’являється попередження)',
     ],
     sourcesTitle: 'Джерела',
-    itemListName: 'Брокери, підтримувані kloPIT',
-    itemListDescriptionPrefix: 'Формати імпорту:',
-    faqPairs: [
-      {
-        q: 'Яких брокерів підтримує kloPIT?',
-        a: 'kloPIT підтримує імпорт Interactive Brokers CSV, IBI Capital PDF та Charles Schwab CSV. Інші транзакції можна додати вручну.',
-      },
-      {
-        q: 'Які податкові функції підтримує kloPIT?',
-        a: 'kloPIT розраховує FIFO, перераховує курси NBP, обробляє іноземні дивіденди з лімітом зарахування за податковою угодою, секції PIT-38 C/D/G, PIT/ZG там, де зараховується іноземний податок на приріст, та збитки минулих років.',
-      },
-    ],
   },
 };
 
@@ -307,29 +268,6 @@ export const load = () => {
       ogType: 'article',
       datePublished: '2026-04-27',
       dateModified: '2026-12-29',
-      jsonLd: [
-        {
-          '@type': 'ItemList',
-          'name': content.itemListName,
-          'itemListElement': brokers.map((broker, index) => ({
-            '@type': 'ListItem',
-            'position': index + 1,
-            'name': broker.name,
-            'description': `${content.itemListDescriptionPrefix} ${broker.fileExtensions.join(', ')}`,
-          })),
-        },
-        {
-          '@type': 'FAQPage',
-          'mainEntity': content.faqPairs.map((pair) => ({
-            '@type': 'Question',
-            'name': pair.q,
-            'acceptedAnswer': {
-              '@type': 'Answer',
-              'text': pair.a,
-            },
-          })),
-        },
-      ],
     },
   };
 };

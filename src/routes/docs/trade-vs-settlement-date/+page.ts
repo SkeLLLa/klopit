@@ -35,7 +35,7 @@ interface TradeSettlementPageContent {
   tables: Record<'settings' | 'estimates' | 'year-end', TableContent>;
   sourcesTitle: string;
   disclaimer: string;
-  itemListName: string;
+  faqTitle: string;
   faqPairs: { q: string; a: string }[];
 }
 
@@ -211,7 +211,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     sourcesTitle: 'Sources',
     disclaimer:
       'Educational summary, not tax advice. If a lot depends on the date, ask for an individual KIS ruling or consult a tax adviser.',
-    itemListName: 'Date options for securities trades in kloPIT',
+    faqTitle: 'Frequently asked questions',
     faqPairs: [
       {
         q: 'Does kloPIT use the trade date or the settlement date?',
@@ -230,7 +230,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
   pl: {
     metaTitle: 'Data transakcji czy rozrachunku w PIT-38 | kloPIT',
     metaDescription:
-      'Która data decyduje o kursie NBP i roku podatkowym sprzedaży akcji w PIT-38: interpretacje KIS z 2024 i 2026 roku, szacowanie T+1 i T+2, sprzedaż pod koniec grudnia.',
+      'Która data wyznacza kurs NBP i rok podatkowy sprzedaży akcji w PIT-38: interpretacje KIS z lat 2024 i 2026, terminy T+1 i T+2, sprzedaż pod koniec grudnia.',
     pageTitle: 'Data transakcji a data rozrachunku',
     h1: 'Data transakcji a data rozrachunku: kiedy powstaje przychód w PIT-38?',
     intro:
@@ -369,7 +369,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     sourcesTitle: 'Źródła',
     disclaimer:
       'Opracowanie edukacyjne, nie porada podatkowa. Jeśli od daty zależy duża kwota, wystąp o interpretację indywidualną KIS lub skonsultuj się z doradcą podatkowym.',
-    itemListName: 'Opcje daty transakcji papierami wartościowymi w kloPIT',
+    faqTitle: 'Najczęstsze pytania',
     faqPairs: [
       {
         q: 'Czy kloPIT używa daty transakcji czy daty rozrachunku?',
@@ -522,7 +522,7 @@ const contentByLocale: Record<Locale, TradeSettlementPageContent> = {
     sourcesTitle: 'Джерела',
     disclaimer:
       'Освітній огляд, а не податкова консультація. Якщо від дати залежить значна сума, зверніться по індивідуальну інтерпретацію KIS або до податкового консультанта.',
-    itemListName: 'Варіанти дати для угод із цінними паперами в kloPIT',
+    faqTitle: 'Поширені запитання',
     faqPairs: [
       {
         q: 'kloPIT використовує дату угоди чи дату розрахунку?',
@@ -554,18 +554,6 @@ export const load = () => {
       datePublished: '2026-05-01',
       dateModified: '2026-12-29',
       jsonLd: [
-        {
-          '@type': 'ItemList',
-          'name': content.itemListName,
-          'itemListElement': content.tables.settings.rows.map(
-            ([option, , , when], index) => ({
-              '@type': 'ListItem',
-              'position': index + 1,
-              'name': option,
-              'description': when,
-            }),
-          ),
-        },
         {
           '@type': 'FAQPage',
           'mainEntity': content.faqPairs.map((pair) => ({

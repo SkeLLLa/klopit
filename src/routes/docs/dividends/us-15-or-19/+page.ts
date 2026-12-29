@@ -5,7 +5,6 @@ interface DividendPageContent {
   metaTitle: string;
   metaDescription: string;
   pageTitle: string;
-  updatedLabel: string;
   h1: string;
   intro: string;
   cta: string;
@@ -32,8 +31,6 @@ interface DividendPageContent {
   faqPairs: { q: string; a: string }[];
   relatedLinks: { label: string; href: string }[];
   sourcesTitle: string;
-  howToName: string;
-  howToSteps: string[];
 }
 
 const SOURCES = docsSources({
@@ -52,14 +49,13 @@ const SOURCES = docsSources({
 
 const contentByLocale: Record<Locale, DividendPageContent> = {
   en: {
-    metaTitle: 'US dividends in PIT-38 - 15% or 19%? IB trap | kloPIT',
+    metaTitle: 'US dividends in PIT-38: 15% or 19%? | kloPIT',
     metaDescription:
-      'US dividends in PIT-38: crediting tax up to the 15% treaty rate or up to 19%, what KIS and the Supreme Administrative Court say, and what to do with excess tax.',
+      'US dividends in PIT-38: tax credit up to the 15% treaty rate or up to 19%, what KIS and the Supreme Administrative Court say, and what to do with excess tax.',
     pageTitle: 'US dividends in PIT-38',
-    updatedLabel: 'Last updated: December 29, 2026',
     h1: 'US dividends in PIT-38: 15% or 19%?',
     intro:
-      'Short answer: Poland taxes US dividends at a flat 19% and credits the tax withheld in the US. The safe limit of the credit is 15%, the rate in the Poland-US tax treaty. The Supreme Administrative Court (NSA) has allowed a credit up to 19%, but the tax authority still disputes it. kloPIT uses 15% unless you change the setting.',
+      'Poland taxes US dividends at a flat 19% and credits the tax withheld in the US. The safe limit of the credit is 15%, the rate in the Poland-US tax treaty. The Supreme Administrative Court (NSA) has allowed a credit up to 19%, but the tax authority still disputes it. kloPIT uses 15% unless you change the setting.',
     cta: 'Enter a dividend and calculate PIT-38',
     readingsTitle: 'Two readings of the credit limit',
     readings: [
@@ -165,26 +161,15 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'PIT-38 FAQ', href: '/docs/faq' },
     ],
     sourcesTitle: 'Legal basis and sources',
-    howToName: 'How to report a US dividend in PIT-38',
-    howToSteps: [
-      'Download the broker statement.',
-      'Check the WHT withheld in the US.',
-      'Convert the gross USD amount to PLN with the NBP rate from the previous business day.',
-      'Calculate 19% Polish tax on the gross PLN amount.',
-      'Calculate the credit limit: 15% of the gross PLN amount, or 19% if you follow the court judgments.',
-      'Do not credit tax above the chosen limit.',
-      'Enter the values in section G of PIT-38. Dividends do not need a PIT/ZG attachment.',
-    ],
   },
   pl: {
-    metaTitle: 'Dywidendy USA w PIT-38 - 15% czy 19%? IB trap | kloPIT',
+    metaTitle: 'Dywidendy z USA w PIT-38: 15% czy 19%? | kloPIT',
     metaDescription:
       'Dywidendy USA w PIT-38: odliczenie do stawki 15% z umowy albo do 19%, stanowisko KIS i wyroki NSA, przykład liczbowy i co zrobić z nadwyżką podatku.',
     pageTitle: 'Dywidendy USA w PIT-38',
-    updatedLabel: 'Ostatnia aktualizacja: 29 grudnia 2026',
     h1: 'Dywidendy USA w PIT-38: 15% czy 19%?',
     intro:
-      'Krótka odpowiedź: Polska pobiera od dywidend z USA 19% zryczałtowanego podatku i odlicza podatek pobrany w USA. Bezpieczny limit odliczenia to 15%, czyli stawka z umowy Polska-USA. Naczelny Sąd Administracyjny (NSA) dopuścił odliczenie do 19%, ale organ podatkowy nadal to kwestionuje. kloPIT stosuje 15%, chyba że zmienisz ustawienie.',
+      'Polska pobiera od dywidend z USA 19% zryczałtowanego podatku i odlicza podatek pobrany w USA. Bezpieczny limit odliczenia to 15%, czyli stawka z umowy Polska-USA. Naczelny Sąd Administracyjny (NSA) dopuścił odliczenie do 19%, ale organ podatkowy nadal to kwestionuje. kloPIT stosuje 15%, chyba że zmienisz ustawienie.',
     cta: 'Wpisz dywidendę i policz PIT-38',
     readingsTitle: 'Dwa sposoby rozumienia limitu',
     readings: [
@@ -289,26 +274,15 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'FAQ PIT-38', href: '/docs/faq' },
     ],
     sourcesTitle: 'Podstawa prawna i źródła',
-    howToName: 'Jak rozliczyć dywidendę USA w PIT-38',
-    howToSteps: [
-      'Pobierz statement z brokera.',
-      'Sprawdź WHT pobrany w USA.',
-      'Przelicz brutto USD na PLN kursem NBP z dnia poprzedzającego.',
-      'Oblicz 19% polskiego podatku od brutto PLN.',
-      'Oblicz limit odliczenia: 15% brutto PLN albo 19%, jeśli opierasz się na wyrokach NSA.',
-      'Nie odliczaj podatku ponad wybrany limit.',
-      'Wpisz wartości w sekcji G PIT-38. Dywidendy nie wymagają załącznika PIT/ZG.',
-    ],
   },
   uk: {
-    metaTitle: 'Дивіденди США в PIT-38 - 15% чи 19%? Пастка IB | kloPIT',
+    metaTitle: 'Дивіденди зі США в PIT-38: 15% чи 19%? | kloPIT',
     metaDescription:
       'Дивіденди США в PIT-38: зарахування до ставки 15% за угодою або до 19%, позиція KIS і рішення суду NSA, числовий приклад і що робити з надлишком податку.',
     pageTitle: 'Дивіденди США в PIT-38',
-    updatedLabel: 'Останнє оновлення: 29 грудня 2026',
     h1: 'Дивіденди США в PIT-38: 15% чи 19%?',
     intro:
-      'Коротко: Польща оподатковує дивіденди зі США за фіксованою ставкою 19% і зараховує податок, утриманий у США. Безпечний ліміт зарахування становить 15%, тобто ставку угоди Польща-США. Вищий адміністративний суд Польщі (NSA) дозволив зарахування до 19%, але податковий орган досі це заперечує. kloPIT застосовує 15%, якщо ви не зміните налаштування.',
+      'Польща оподатковує дивіденди зі США за фіксованою ставкою 19% і зараховує податок, утриманий у США. Безпечний ліміт зарахування становить 15%, тобто ставку угоди Польща-США. Вищий адміністративний суд Польщі (NSA) дозволив зарахування до 19%, але податковий орган досі це заперечує. kloPIT застосовує 15%, якщо ви не зміните налаштування.',
     cta: 'Введіть дивіденд і розрахуйте PIT-38',
     readingsTitle: 'Два тлумачення ліміту зарахування',
     readings: [
@@ -414,16 +388,6 @@ const contentByLocale: Record<Locale, DividendPageContent> = {
       { label: 'FAQ PIT-38', href: '/docs/faq' },
     ],
     sourcesTitle: 'Правова основа і джерела',
-    howToName: 'Як розрахувати дивіденд США в PIT-38',
-    howToSteps: [
-      'Завантажте звіт брокера.',
-      'Перевірте WHT, утриманий у США.',
-      'Перерахуйте валову суму USD у PLN за курсом NBP з попереднього робочого дня.',
-      'Розрахуйте польський податок 19% від валової суми PLN.',
-      'Розрахуйте ліміт зарахування: 15% від валової суми PLN або 19%, якщо спираєтеся на рішення суду.',
-      'Не зараховуйте податок понад обраний ліміт.',
-      'Внесіть значення до секції G PIT-38. Додаток PIT/ZG для дивідендів не потрібен.',
-    ],
   },
 };
 
@@ -449,15 +413,6 @@ export const load = () => {
               '@type': 'Answer',
               'text': pair.a,
             },
-          })),
-        },
-        {
-          '@type': 'HowTo',
-          'name': content.howToName,
-          'step': content.howToSteps.map((text, index) => ({
-            '@type': 'HowToStep',
-            'position': index + 1,
-            text,
           })),
         },
       ],
