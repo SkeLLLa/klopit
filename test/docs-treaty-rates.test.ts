@@ -31,19 +31,6 @@ function pageData(locale: (typeof LOCALES)[number]) {
   return load();
 }
 
-/** The PwC-only codes named in HOW-IT-WORKS. */
-function pwcOnlyCodes(): string[] {
-  const doc = readFileSync(resolve(root, 'docs/HOW-IT-WORKS.md'), 'utf8');
-  const match =
-    /(\d+) were matched only to \[PwC[^\n]*?scans: ((?:[A-Z]{2}(?:, )?)+)\./.exec(
-      doc,
-    );
-  assert.ok(match, 'PwC list not found in docs/HOW-IT-WORKS.md');
-  const codes = match[2].split(', ');
-  assert.equal(codes.length, Number(match[1]));
-  return codes;
-}
-
 /** 1,000 PLN from the US with 300 PLN withheld. */
 function example(dividendCreditCap: DividendCreditCap) {
   const row = {
@@ -138,16 +125,28 @@ void describe('treaty rates guide', () => {
       }
     });
 
-    void it(`${locale}: exactly the rates checked only against PwC are marked`, () => {
-      const { rows } = pageData(locale).content.ratesTable;
-      const marked = rows.filter((row) => row.unverified !== undefined);
-      assert.deepEqual(
-        marked.map((row) => row.code).toSorted(),
-        pwcOnlyCodes(),
+    void it(`${locale}: every rate was checked against the treaty text`, () => {
+      const { ratesTable, sections } = pageData(locale).content;
+      const [checked] = ratesTable.rows.map((row) => row.checked);
+      assert.match(checked, /^(Treaty text|Tekst umowy|Текст договору)$/);
+      assert.ok(ratesTable.rows.every((row) => row.checked === checked));
+      assert.doesNotMatch(JSON.stringify([ratesTable, sections]), /PwC/);
+    });
+
+    void it(`${locale}: the item on Russia and Belarus names the rates used`, () => {
+      const data = pageData(locale);
+      const index = data.content.sections.rates.items?.findIndex((item) =>
+        /Belarus|Białoruś|Білорусь/.test(item),
       );
-      for (const row of rows) {
-        assert.equal(row.checked.includes('PwC'), marked.includes(row));
-      }
+      assert.ok(index !== undefined && index >= 0);
+      const item = data.content.sections.rates.items?.[index] ?? '';
+      const rates = ['RU', 'BY'].map(
+        (country) =>
+          `${(getDividendCreditCapRate({ country, year: 2026 }) * 100).toFixed(0)}%`,
+      );
+      assert.deepEqual(item.match(/\d+%/g), rates);
+      const { items } = data.sections.find(({ id }) => id === 'rates') ?? {};
+      assert.deepEqual(items?.[index], ['kis107-2025', 'kis709525']);
     });
 
     void it(`${locale}: title, description and answer have the agreed length`, () => {
@@ -174,7 +173,7 @@ void describe('treaty rates guide', () => {
       assert.deepEqual(shape(pageData(locale)), shape(pageData('en')));
     });
 
-    void it(`${locale}: the built page marks each unverified rate in its row`, (t) => {
+    void it(`${locale}: the built page shows every limit in its row`, (t) => {
       const prefix = locale === 'en' ? '' : `${locale}/`;
       const file = resolve(
         root,
@@ -184,18 +183,14 @@ void describe('treaty rates guide', () => {
         t.skip('page not built — run `pnpm build` first');
         return;
       }
-      const label = pageData(locale).content.ratesTable.rows.find(
-        (row) => row.unverified,
-      )?.unverified;
-      assert.ok(label);
-      const marked = [
-        ...readFileSync(file, 'utf8').matchAll(/<tr[\s\S]*?<\/tr>/g),
-      ]
-        .map((match) => match[0])
-        .filter((row) => row.includes(label))
-        .map((row) => /\(([A-Z]{2})\)/.exec(row)?.[1]);
-      assert.equal(marked.length, pwcOnlyCodes().length);
-      assert.deepEqual(new Set(marked), new Set(pwcOnlyCodes()));
+      const built = new Map(
+        [...readFileSync(file, 'utf8').matchAll(/<tr[\s\S]*?<\/tr>/g)].map(
+          ([row]) => [/\(([A-Z]{2})\)/.exec(row)?.[1], row],
+        ),
+      );
+      for (const { code, limit } of pageData(locale).content.ratesTable.rows) {
+        assert.ok(built.get(code)?.includes(limit), code);
+      }
     });
   }
 });

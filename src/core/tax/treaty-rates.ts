@@ -53,7 +53,10 @@ export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
     // Brazil: in force 6 Nov 2025, applies to dividends paid from 1 Jan 2026
     // (Dz.U. 2025 poz. 1604)
     ['BR', { rate: 0.15, fromYear: 2026 }],
-    ['BY', { rate: 0.15 }], // Belarus
+    // Belarus: suspended arts. 10, 11 and 13 on its own from 1 June 2024; the
+    // limit stays (KIS 0114-KDIP3-1.4011.721.2026.2.PT,
+    // https://eureka.mf.gov.pl/informacje/podglad/709525)
+    ['BY', { rate: 0.15 }],
     ['CA', { rate: 0.15 }], // Canada
     ['CH', { rate: 0.15 }], // Switzerland
     ['CL', { rate: 0.15 }], // Chile
@@ -114,7 +117,9 @@ export const TREATY_DIVIDEND_RATE_MAP: ReadonlyMap<string, TreatyDividendRate> =
     ['RO', { rate: 0.15 }], // Romania
     ['RS', { rate: 0.15 }], // Serbia
     // Russia: 1992 treaty art. 7, applied by KIS in 0112-KDIL2-1.4011.1113.2021.1.TR
-    // (https://eureka.mf.gov.pl/informacje/podglad/486463)
+    // (https://eureka.mf.gov.pl/informacje/podglad/486463). Russia's own
+    // suspension of August 2023 does not change the limit: KIS
+    // 0111-KDIB2-1.4010.107.2025.1.AR (corporate tax, read at Inforlex)
     ['RU', { rate: 0.1 }],
     ['SA', { rate: 0.05 }], // Saudi Arabia
     ['SE', { rate: 0.15 }], // Sweden

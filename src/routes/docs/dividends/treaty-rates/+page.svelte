@@ -57,13 +57,6 @@
       </td>
       <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
         {row.limit}
-        {#if row.unverified}
-          <span
-            class="ml-1 inline-block rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900 dark:bg-amber-400/15 dark:text-amber-200"
-          >
-            {row.unverified}
-          </span>
-        {/if}
       </td>
       <td class="px-4 py-3 text-slate-700 dark:text-slate-300">
         {row.checked}

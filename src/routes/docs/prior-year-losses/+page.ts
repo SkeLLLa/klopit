@@ -54,7 +54,7 @@ const SECTIONS: {
   { id: 'methods', body: [['art9'], ['mfLosses']] },
   { id: 'example', body: [[], []] },
   { id: 'choice', body: [['kis715021'], []], items: [[], [], []] },
-  { id: 'rest', body: [['art9']], items: [[], ['mfLosses'], []] },
+  { id: 'rest', body: [['art9']], items: [[], ['mfLosses'], ['mfLosses']] },
   { id: 'window', body: [['art9'], ['du2018-2244']] },
   {
     id: 'income',
@@ -108,7 +108,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
         items: [
           'A loss of PLN 8,000,000: at most PLN 5,000,000 at once. The remaining PLN 3,000,000 is below the yearly limit of PLN 4,000,000, so one more year with enough income is sufficient.',
           'A loss of PLN 200,000, of which PLN 60,000 was deducted earlier: the one-off deduction can take the whole remaining PLN 140,000. The 50% method would allow PLN 100,000.',
-          'Our reading: a deduction of up to 50% of the loss does not use up the one-off right, because the first method allows it anyway. kloPIT applies this rule.',
+          'A deduction of up to 50% of the loss in an earlier year does not use up the one-off right, as the Ministry of Finance example above shows. kloPIT applies this rule.',
         ],
       },
       window: {
@@ -239,7 +239,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
       choice: {
         title: 'Którą metodę wybrać?',
         body: [
-          'W październiku 2026 Krajowa Informacja Skarbowa (KIS) potwierdziła, że podatnik może w zeznaniu za 2026 rok odliczyć od razu wszystkie nierozliczone straty z lat 2021–2025, jeżeli nie przekraczają 5 000 000 zł. Interpretacja indywidualna chroni tylko osobę, która o nią wystąpiła.',
+          'W październiku 2026 roku Krajowa Informacja Skarbowa (KIS) potwierdziła, że podatnik może w zeznaniu za 2026 rok odliczyć od razu wszystkie nierozliczone straty z lat 2021–2025, jeżeli nie przekraczają 5 000 000 zł. Interpretacja indywidualna chroni tylko osobę, która o nią wystąpiła.',
           'Z porównania obu limitów wynika, kiedy która metoda jest korzystniejsza:',
         ],
         items: [
@@ -256,7 +256,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
         items: [
           'Strata 8 000 000 zł: jednorazowo najwyżej 5 000 000 zł. Pozostałe 3 000 000 zł mieści się w rocznym limicie 4 000 000 zł, więc wystarczy jeszcze jeden rok z odpowiednio wysokim dochodem.',
           'Strata 200 000 zł, z której odliczono wcześniej 60 000 zł: jednorazowo można odliczyć całe pozostałe 140 000 zł. Metoda 50% pozwoliłaby na 100 000 zł.',
-          'Nasza interpretacja: odliczenie do 50% straty nie zużywa prawa do jednorazowego odliczenia, bo i tak pozwala na nie pierwsza metoda. Tak liczy kloPIT.',
+          'Wcześniejsze odliczenie do 50% straty nie odbiera prawa do odliczenia jednorazowego, co pokazuje powyższy przykład Ministerstwa Finansów. Tak liczy kloPIT.',
         ],
       },
       window: {
@@ -264,7 +264,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
           'Jak długo można odliczać stratę i co ze stratami sprzed 2019 roku?',
         body: [
           'Masz na to pięć kolejnych lat podatkowych po roku, w którym powstała strata. Rok bez dochodu nie wydłuża tego okresu, a kwota nieodliczona w terminie przepada.',
-          'Metoda jednorazowa dotyczy strat od 2019 roku (art. 38 ust. 1 ustawy z 9 listopada 2018 r., Dz.U. 2018 poz. 2244). Starsze straty można było odliczać tylko metodą 50%, a termin dla ostatnich z nich minął z końcem 2023 roku. Każdą stratę, którą da się jeszcze odliczyć w zeznaniu za 2026 rok, można rozliczyć dowolną z dwóch metod.',
+          'Metoda jednorazowa dotyczy strat powstałych od 2019 roku (art. 38 ust. 1 ustawy z 9 listopada 2018 r., Dz.U. 2018 poz. 2244). Starsze straty można było odliczać tylko metodą 50%, a termin dla ostatnich z nich minął z końcem 2023 roku. Każdą stratę, którą da się jeszcze odliczyć w zeznaniu za 2026 rok, można rozliczyć dowolną z dwóch metod.',
         ],
       },
       income: {
@@ -283,7 +283,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
           'Na stronie Straty z lat ubiegłych dodaj osobny wiersz dla każdego roku straty i wybierz metodę. Domyślna jest metoda 50%, bo z jednorazowego odliczenia można skorzystać tylko raz i decyzja należy do Ciebie. Odliczenie trafia do części D formularza, z podziałem na lata strat.',
         ],
         items: [
-          'Wykazana strata: przepisz ją z PIT-38 za rok, w którym powstała. W zeznaniach od 2025 roku jest to poz. 29, a w zeznaniach za lata 2021–2024 poz. 27.',
+          'Wykazana strata: przepisz ją z PIT-38 za rok, w którym powstała. W zeznaniach za 2025 rok i lata późniejsze jest to poz. 29, a w zeznaniach za lata 2021–2024 poz. 27.',
           'Już odliczone: zsumuj kwoty tej straty odliczone we wcześniejszych zeznaniach. kloPIT nie przenosi ich z zeszłorocznej sesji.',
           'Jeśli we wcześniejszym zeznaniu odliczono od razu ponad połowę tej straty, zaznacz „Jednorazowe odliczenie już wykorzystane we wcześniejszym zeznaniu”.',
           'kloPIT zaczyna od najstarszej straty i odlicza tyle, na ile pozwalają limity i dochód. Przepisy pozwalają samodzielnie wybrać lata i kwoty, więc jeśli chcesz zostawić stratę na później, nie wpisuj jej w tegorocznej sesji.',
@@ -392,7 +392,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
       choice: {
         title: 'Який метод обрати?',
         body: [
-          'У жовтні 2026 Національна податкова інформація (KIS) підтвердила, що платник може в декларації за 2026 рік відрахувати одразу всі невикористані збитки 2021–2025 років, якщо вони не перевищують 5 000 000 PLN. Індивідуальна інтерпретація захищає лише того, хто її отримав.',
+          'У жовтні 2026 року Національна податкова інформація (KIS) підтвердила, що платник може в декларації за 2026 рік відрахувати одразу всі невикористані збитки 2021–2025 років, якщо вони не перевищують 5 000 000 PLN. Індивідуальна інтерпретація захищає лише того, хто її отримав.',
           'Порівняння двох лімітів показує, коли який метод вигідніший:',
         ],
         items: [
@@ -404,39 +404,39 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
       rest: {
         title: 'Що буде із залишком після одноразового відрахування?',
         body: [
-          'Він не згорає. Його відраховують у решті років п’ятирічного періоду, щороку до 50% початкового збитку. Одноразове відрахування можна застосувати до кожного збитку лише один раз.',
+          'Він не втрачається. Його відраховують у решті років п’ятирічного періоду, щороку до 50% початкового збитку. Одноразове відрахування можна застосувати до кожного збитку лише один раз.',
         ],
         items: [
           'Збиток 8 000 000 PLN: одноразово щонайбільше 5 000 000 PLN. Решта, 3 000 000 PLN, менша за річний ліміт 4 000 000 PLN, тож вистачить ще одного року з достатнім доходом.',
           'Збиток 200 000 PLN, з якого раніше відраховано 60 000 PLN: одноразово можна відрахувати весь залишок, 140 000 PLN. Метод 50% дозволив би 100 000 PLN.',
-          'Наше тлумачення: відрахування до 50% збитку не використовує права на одноразове відрахування, бо його й так дозволяє перший метод. Саме так рахує kloPIT.',
+          'Попереднє відрахування в межах 50% збитку не позбавляє права на одноразове відрахування, як показує наведений вище приклад Міністерства фінансів. Саме так рахує kloPIT.',
         ],
       },
       window: {
         title:
           'Як довго можна відраховувати збиток і що зі збитками до 2019 року?',
         body: [
-          'На це є п’ять податкових років поспіль після року, в якому виник збиток. Рік без доходу не продовжує цього строку, а невідрахована вчасно сума згорає.',
+          'На це є п’ять податкових років поспіль після року, в якому виник збиток. Рік без доходу не продовжує цього строку, а невідрахована вчасно сума втрачається.',
           'Одноразовий метод діє для збитків, починаючи з 2019 року (ст. 38 ч. 1 закону від 9 листопада 2018 року, Dz.U. 2018 poz. 2244). Старіші збитки можна було відраховувати лише за методом 50%, і строк для останніх із них сплив наприкінці 2023 року. Для кожного збитку, який ще можна відрахувати в декларації за 2026 рік, доступні обидва методи.',
         ],
       },
       income: {
         title: 'Який дохід можна зменшити на збиток від акцій?',
         body: [
-          'Лише дохід із того самого джерела. У PIT-38 це дохід із розділу C: від продажу акцій, ETF та облігацій і від похідних інструментів. Не має значення, у якого брокера виник збиток. Відрахування не може перевищувати цей дохід.',
+          'Лише дохід із того самого джерела. У PIT-38 це дохід із секції C: від продажу акцій, ETF та облігацій і від похідних інструментів. Не має значення, у якого брокера виник збиток. Відрахування не може перевищувати цей дохід.',
         ],
         items: [
-          'Дивіденди та відсотки: ні. Фіксований податок 19% беруть з усієї отриманої суми.',
+          'Дивіденди та відсотки: ні. Податок за фіксованою ставкою 19% сплачують з усієї отриманої суми.',
           'Криптовалюти: ні. Дохід від них оподатковують окремо від цінних паперів, а збитки від криптовалют не відраховують за ст. 9 ч. 3.',
         ],
       },
       klopit: {
         title: 'Як внести збиток у kloPIT?',
         body: [
-          'На сторінці «Збитки минулих років» додайте окремий рядок для кожного року збитку й оберіть метод. Типовим є метод 50%, бо одноразове відрахування можна використати лише раз і це рішення за вами. Відрахування потрапляє до розділу D форми з розбивкою за роками збитків.',
+          'На сторінці «Збитки минулих років» додайте окремий рядок для кожного року збитку й оберіть метод. За замовчуванням діє метод 50%, бо одноразове відрахування можна використати лише раз і це рішення за вами. Відрахування потрапляє до секції D форми з розбивкою за роками збитків.',
         ],
         items: [
-          'Заявлений збиток: перепишіть його з PIT-38 за рік, у якому він виник. У деклараціях від 2025 року це поз. 29, а в деклараціях за 2021–2024 роки поз. 27.',
+          'Заявлений збиток: перепишіть його з PIT-38 за рік, у якому він виник. У деклараціях за 2025 рік і пізніші роки це поз. 29, а в деклараціях за 2021–2024 роки поз. 27.',
           'Вже відраховано: додайте всі суми цього збитку, відраховані в попередніх деклараціях. kloPIT не переносить їх із торішньої сесії.',
           'Якщо в попередній декларації вже відрахували одразу понад половину цього збитку, позначте «Одноразове відрахування вже використано в попередній декларації».',
           'kloPIT починає з найстарішого збитку й відраховує стільки, скільки дозволяють ліміти та дохід. Закон дає змогу самостійно обирати роки й суми, тож якщо хочете залишити збиток на потім, не вносьте його до цьогорічної сесії.',

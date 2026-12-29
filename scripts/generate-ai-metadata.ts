@@ -187,7 +187,7 @@ await writeJson('static/ai/service.json', {
     'Ustawa o PIT art. 9 ust. 3 (rozliczenie strat: do 50% rocznie albo jednorazowo do 5 mln zł)',
     'Ordynacja podatkowa art. 63 § 1 (zaokrąglanie podstawy i podatku do pełnych złotych)',
     'Ordynacja podatkowa art. 63 § 1a (zaokrąglanie w górę do pełnych groszy, tylko przychody z art. 30a ust. 1 pkt 1–3, np. odsetki)',
-    'OECD MTC art. 13 (capital gains)',
+    'Double-tax treaty with the source country, usually art. 13 (capital gains)',
   ],
   'serviceOutput': ['PIT-38 field values', 'PIT/ZG country breakdown'],
   'supportedBrokers': brokers.map((broker) => ({

@@ -88,7 +88,7 @@ const REQUIRED_KEYS = [
 
 const PILLAR_WORDS: Record<(typeof LOCALES)[number], string[]> = {
   en: ['free', 'online', 'open-source', 'no signup'],
-  pl: ['darmowy', 'online', 'open-source', 'bez rejestracji'],
+  pl: ['darmowy', 'online', 'open source', 'bez rejestracji'],
   uk: ['безкоштовний', 'онлайн', 'open-source', 'без реєстрації'],
 };
 

@@ -577,7 +577,7 @@ totalDeductibleWithholdingPln = sum of deductibleWithholding for all dividends
 dividendTaxOwedPln = max(totalDividendsPln × 0.19 − totalDeductibleWithholdingPln, 0) + totalDividendAddBackPln
 ```
 
-Mapped treaty rates (portfolio / default column — the higher rate from each "X/Y" treaty entry, since individual investors virtually never hold the ≥10–25 % stakes required to unlock the reduced rate). Which treaties are in force: [Ministry of Finance treaty list](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania). Most rates were checked against the Polish treaty texts in December 2026; 22 were matched only to [PwC Worldwide Tax Summaries](https://taxsummaries.pwc.com/poland/corporate/withholding-taxes), because the ministry's files are scans: BD, DE, ET, GE, IR, IT, KG, KW, LB, MA, MD, ME, MK, NL, PH, SE, SY, TJ, TR, TW, UZ, ZW.
+Mapped treaty rates (portfolio / default column — the higher rate from each "X/Y" treaty entry, since individual investors virtually never hold the ≥10–25 % stakes required to unlock the reduced rate). Which treaties are in force: [Ministry of Finance treaty list](https://podatki.gov.pl/podatkowa-wspolpraca-miedzynarodowa/wykaz-umow-o-unikaniu-podwojnego-opodatkowania). All rates were checked in December 2026 against the treaty texts published by the Ministry of Finance or in the Journal of Laws (Dziennik Ustaw).
 
 | ISO | Country              | Rate           | ISO | Country         | Rate          | ISO | Country         | Rate |
 | --- | -------------------- | -------------- | --- | --------------- | ------------- | --- | --------------- | ---- |
@@ -615,7 +615,8 @@ Notes:
 - Greece (GR) — the treaty's dividend rate equals the Polish domestic 19 %, so there is effectively no foreign-credit benefit.
 - Thailand (TH) — treaty rate is 20 %; stored at 19 % because the domestic cap applies anyway.
 - Brazil (BR) — the treaty applies to dividends paid from 1 January 2026 (Dz.U. 2025 poz. 1604); 19 % before.
-- Russia (RU) — 10 % under art. 7 of the 1992 treaty, as applied in [KIS 486463](https://eureka.mf.gov.pl/informacje/podglad/486463).
+- Russia (RU) — 10 % under art. 7 of the 1992 treaty, as applied in [KIS 486463](https://eureka.mf.gov.pl/informacje/podglad/486463). Russia suspended parts of the treaty on its own in August 2023 and may withhold 15 %. According to KIS 0111-KDIB2-1.4010.107.2025.1.AR (30 May 2025, corporate tax; [read at Inforlex](https://www.inforlex.pl/dok/tresc,FOB0000000000006969135,x.html), not at Eureka) the treaty stays in force and the credit stops at 10 %.
+- Belarus (BY) — 15 %. Belarus suspended arts. 10, 11 and 13 on its own from 1 June 2024 to 31 December 2026; [KIS 709525](https://eureka.mf.gov.pl/informacje/podglad/709525) keeps the treaty limit. In both cases the excess is not credited, and getting it back abroad may be impossible in practice.
 - Algeria, Nigeria, Uruguay and Zambia are not in the table: their treaties were signed but never entered into force.
 - Pakistan and Malta are not in the table: their treaties set no percentage limit on source tax for an individual (our reading of art. 10 of each).
 - Georgia (GE) — 10 % for dividends paid up to the end of 2023 (treaty of 5 November 1999, Dz.U. 2006 poz. 1820, art. 10 ust. 2); 5 % from 2024 (treaty of 7 July 2021, Dz.U. 2023 poz. 563, art. 10 ust. 2).

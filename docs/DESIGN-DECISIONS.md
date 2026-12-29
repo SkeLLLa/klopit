@@ -638,7 +638,7 @@ at 0.
 [Art. 9 ust. 3](https://lexlege.pb.pl/ustawa-o-podatku-dochodowym-od-osob-fizycznych/art-9) gives the taxpayer two ways to deduct a loss in the 5 years after it:
 
 - **50% method (pkt 1):** at most half of the original loss per year.
-- **One-off method (pkt 2):** up to PLN 5,000,000 once, the rest by the 50% method. The limit is per loss year ([MF loss page](https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit), [KIS 715021](https://eureka.mf.gov.pl/informacje/podglad/715021)). It covers losses from 2019 on (Dz.U. 2018 poz. 2244, art. 38 ust. 1).
+- **One-off method (pkt 2):** up to PLN 5,000,000 once, the rest by the 50% method. The limit is per loss year ([MF loss page](https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit)). It covers losses from 2019 on (Dz.U. 2018 poz. 2244, art. 38 ust. 1).
 
 ### The Decision
 

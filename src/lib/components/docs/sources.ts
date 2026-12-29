@@ -169,6 +169,12 @@ export const LEGAL_SOURCES = [
     href: 'https://eureka.mf.gov.pl/informacje/podglad/709525',
   },
   {
+    key: 'kis107-2025',
+    kind: 'ruling',
+    label: 'KIS 0111-KDIB2-1.4010.107.2025.1.AR (30.05.2025, CIT) - Inforlex',
+    href: 'https://www.inforlex.pl/dok/tresc,FOB0000000000006969135,x.html',
+  },
+  {
     key: 'kis574003',
     kind: 'ruling',
     label: 'KIS 0113-KDIPT2-3.4011.763.2023.1.IR (15.12.2023)',
