@@ -244,3 +244,110 @@ void describe('applyLossCarryForward', () => {
     assert.equal(result.deductedPln, 0.45);
   });
 });
+
+const applyOne = (loss: Partial<PriorYearLoss>, gainPln: number, year = 2026) =>
+  applyLossCarryForward({
+    gainPln,
+    currentYear: year,
+    priorLosses: [makeLoss({ year: 2025, ...loss })],
+  });
+
+void describe('applyLossCarryForward one-off method (art. 9 ust. 3 pkt 2)', () => {
+  void it('deducts the whole loss where the 50% rule allows half', () => {
+    const half = applyOne({ totalLossPln: 100000 }, 100000);
+    assert.equal(half.deductedPln, 50000);
+    assert.equal(half.perYear[0].method, 'half');
+    assert.equal(half.updatedLosses[0].oneOffUsed, undefined);
+
+    const oneOff = applyOne(
+      { totalLossPln: 100000, method: 'one-off' },
+      100000,
+    );
+    assert.equal(oneOff.deductedPln, 100000);
+    assert.equal(oneOff.perYear[0].method, 'one-off');
+    assert.equal(oneOff.perYear[0].capPln, 100000);
+    assert.equal(oneOff.updatedLosses[0].oneOffUsed, true);
+  });
+
+  void it('is limited to PLN 5,000,000, then to 50% of the loss a year', () => {
+    const first = applyOne(
+      { totalLossPln: 8_000_000, method: 'one-off' },
+      10_000_000,
+    );
+    assert.equal(first.deductedPln, 5_000_000);
+
+    // The remaining 3,000,000 is under the 4,000,000 yearly cap.
+    const second = applyLossCarryForward({
+      gainPln: 10_000_000,
+      currentYear: 2027,
+      priorLosses: first.updatedLosses,
+    });
+    assert.equal(second.deductedPln, 3_000_000);
+    assert.equal(second.perYear[0].method, 'half');
+  });
+
+  void it('applies the PLN 5,000,000 limit to each loss year', () => {
+    const result = applyLossCarryForward({
+      gainPln: 20_000_000,
+      currentYear: 2026,
+      priorLosses: [
+        makeLoss({ year: 2024, totalLossPln: 8_000_000, method: 'one-off' }),
+        makeLoss({ year: 2025, totalLossPln: 6_000_000, method: 'one-off' }),
+      ],
+    });
+    assert.equal(result.deductedPln, 10_000_000);
+  });
+
+  void it('takes the remainder after an earlier 50% deduction (MF example)', () => {
+    const result = applyOne(
+      { totalLossPln: 200000, alreadyDeductedPln: 60000, method: 'one-off' },
+      500000,
+    );
+    assert.equal(result.deductedPln, 140000);
+    assert.equal(result.updatedLosses[0].alreadyDeductedPln, 200000);
+  });
+
+  void it('falls back to 50% for a 2018 loss or a used one-off', () => {
+    const old = applyOne(
+      { year: 2018, totalLossPln: 100000, method: 'one-off' },
+      100000,
+      2023,
+    );
+    assert.equal(old.deductedPln, 50000);
+    assert.equal(old.perYear[0].method, 'half');
+
+    const from2019 = applyOne(
+      { year: 2019, totalLossPln: 100000, method: 'one-off' },
+      100000,
+      2024,
+    );
+    assert.equal(from2019.deductedPln, 100000);
+
+    const used = applyOne(
+      { totalLossPln: 100000, method: 'one-off', oneOffUsed: true },
+      100000,
+    );
+    assert.equal(used.deductedPln, 50000);
+    assert.equal(used.perYear[0].method, 'half');
+  });
+
+  void it('stays unused while the deduction is within 50% of the loss', () => {
+    const loss = { totalLossPln: 100000, method: 'one-off' as const };
+    const within = applyOne(loss, 50000);
+    assert.equal(within.deductedPln, 50000);
+    assert.equal(within.updatedLosses[0].oneOffUsed, undefined);
+
+    const above = applyOne(loss, 50000.01);
+    assert.equal(above.deductedPln, 50000.01);
+    assert.equal(above.updatedLosses[0].oneOffUsed, true);
+  });
+
+  void it('keeps the five-year window', () => {
+    const result = applyOne(
+      { year: 2020, totalLossPln: 100000, method: 'one-off' },
+      100000,
+    );
+    assert.equal(result.deductedPln, 0);
+    assert.equal(result.warnings[0].code, 'expired');
+  });
+});

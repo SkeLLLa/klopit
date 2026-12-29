@@ -1,15 +1,33 @@
 import {
   TAX_RATE,
+  type CalculationNotice,
+  type CalculationNoticeDetail,
+  type DividendCreditCap,
   type DividendResult,
   type DividendWarning,
   type EnrichedRawDividend,
   type EnrichedWithholdingTax,
+  type NoticeCode,
   type PaymentKind,
   type TaxPeriod,
   type TransactionFee,
+  type WithholdingPurpose,
 } from '../types.js';
 import { isInTaxPeriod } from './period.js';
 import { getDividendCreditCapRate } from './treaty-rates.js';
+
+/** A sale that may have been taxed at source; see `CalculateDividendsArgs`. */
+export interface DividendSale {
+  symbol: string;
+  isin?: string | undefined;
+  /** Execution date. */
+  date: Date;
+  /**
+   * Settlement date, reported or estimated. Absent = only tax posted on the
+   * sale day itself is screened.
+   */
+  settlementDate?: Date | undefined;
+}
 
 export interface CalculateDividendsArgs {
   dividends: EnrichedRawDividend[];
@@ -26,10 +44,21 @@ export interface CalculateDividendsArgs {
    */
   isinCountryMap?: Map<string, string> | undefined;
   /**
-   * Sells (symbol, date). Used only to hint that an unmatched withholding row
-   * is probably tax on a sale (US §1446(f)), not dividend tax.
+   * Sells. Withholding of unknown purpose posted between a sale and its
+   * settlement is not credited against an earlier dividend (US §1446(f) tax on
+   * the sale). Also used to hint at the origin of unmatched withholding.
    */
-  sells?: readonly { symbol: string; date: Date }[] | undefined;
+  sells?: readonly DividendSale[] | undefined;
+  /**
+   * Limit of the credit for ordinary dividends (art. 30a ust. 9 updof). Default
+   * `treaty`. Payments in lieu always keep the treaty cap.
+   */
+  dividendCreditCap?: DividendCreditCap | undefined;
+  /**
+   * Problems that can change this period's result. Called at most once per
+   * code, with one detail per affected row.
+   */
+  onNotice?: ((notice: CalculationNotice) => void) | undefined;
 }
 
 function toDateString(args: { date: Date }): string {
@@ -43,14 +72,27 @@ function instrumentId(args: { isin?: string | undefined; symbol: string }) {
   return (args.isin ?? args.symbol).toUpperCase();
 }
 
+type InstrumentRef = Parameters<typeof instrumentId>[0];
+
+/** Same ISIN or same symbol: a sale and its tax row may not both have an ISIN. */
+function isSameInstrument(a: InstrumentRef, b: InstrumentRef): boolean {
+  return (
+    a.symbol.toUpperCase() === b.symbol.toUpperCase() ||
+    (a.isin !== undefined && a.isin.toUpperCase() === b.isin?.toUpperCase())
+  );
+}
+
 function eventKey(args: {
   id: string;
   currency: string;
   date: Date;
   kind: PaymentKind;
+  purpose?: WithholdingPurpose | undefined;
 }): string {
   // An ordinary dividend and a payment in lieu on the same day are separate events.
-  return `${toDateString({ date: args.date })}:${args.id}:${args.currency.toUpperCase()}:${args.kind}`;
+  const key = `${toDateString({ date: args.date })}:${args.id}:${args.currency.toUpperCase()}:${args.kind}`;
+  // Tax on a sale never joins a dividend event.
+  return args.purpose === 'sale' ? `${key}:sale` : key;
 }
 
 function matchKey(args: {
@@ -59,12 +101,14 @@ function matchKey(args: {
   currency: string;
   date: Date;
   kind?: PaymentKind | undefined;
+  purpose?: WithholdingPurpose | undefined;
 }): string {
   return eventKey({
     id: instrumentId(args),
     currency: args.currency,
     date: args.date,
     kind: args.kind ?? 'dividend',
+    purpose: args.purpose,
   });
 }
 
@@ -78,6 +122,7 @@ export function dividendMatchKey(row: {
   currency: string;
   date: Date;
   kind?: PaymentKind | undefined;
+  purpose?: WithholdingPurpose | undefined;
 }): string {
   return matchKey(row);
 }
@@ -110,6 +155,12 @@ export interface ReversalPair {
   original: number;
   /** Index of the reversal row in the input. */
   reversal: number;
+  /**
+   * Set when the choice is ambiguous between tax years: the next candidate of
+   * the same rank, dated in another year than `original`. Never set when
+   * `original` has the reversal's own date.
+   */
+  otherYearOriginal?: number;
 }
 
 const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
@@ -118,14 +169,14 @@ const cents = (amount: number) => Math.round(Math.abs(amount) * 100);
  * Pair each reversal with one unconsumed original of the same instrument,
  * currency and kind that is dated on or before it (at most 366 days earlier)
  * and has the exact opposite amount. Rows with `amount * originalSign > 0` are
- * originals, the rest are reversals. Among candidates the lowest `rank` wins,
- * then the most recent date, then input order. Never pairs on approximate
- * amounts.
+ * originals, the rest are reversals. Among candidates the lowest `rank` wins
+ * (`undefined` = not a candidate), then the most recent date, then input order.
+ * Never pairs on approximate amounts.
  */
 export function pairReversals<T extends PairableRow>(args: {
   rows: readonly T[];
   originalSign: 1 | -1;
-  rank?: ((original: T, reversal: T) => number) | undefined;
+  rank?: ((original: T, reversal: T) => number | undefined) | undefined;
 }): ReversalPair[] {
   const { rows, originalSign } = args;
   const groupKey = (row: T) =>
@@ -151,6 +202,17 @@ export function pairReversals<T extends PairableRow>(args: {
   }
   reversals.sort((a, b) => days[a] - days[b] || a - b);
 
+  interface Candidate {
+    index: number;
+    rank: number;
+    day: number;
+  }
+  const beats = (a: Candidate, b: Candidate | undefined) =>
+    !b ||
+    a.rank < b.rank ||
+    (a.rank === b.rank &&
+      (a.day > b.day || (a.day === b.day && a.index < b.index)));
+
   const consumed = new Set<number>();
   const pairs: ReversalPair[] = [];
   for (const reversalIndex of reversals) {
@@ -158,13 +220,15 @@ export function pairReversals<T extends PairableRow>(args: {
     const reversalDay = days[reversalIndex];
     const group = groupKey(reversal);
     const reversalCents = cents(reversal.amount);
-    let best: { index: number; rank: number; day: number } | undefined;
+    let best: Candidate | undefined;
+    let second: Candidate | undefined;
     // The tolerance can straddle a cent boundary, so look at the neighbours.
     for (const bucketCents of [
       reversalCents,
       reversalCents - 1,
       reversalCents + 1,
     ]) {
+      let found = 0;
       for (const index of buckets.get(`${group}|${String(bucketCents)}`) ??
         []) {
         const day = days[index];
@@ -174,22 +238,32 @@ export function pairReversals<T extends PairableRow>(args: {
         if (Math.abs(original.amount + reversal.amount) > AMOUNT_TOLERANCE) {
           continue;
         }
-        const rank = args.rank?.(original, reversal) ?? 0;
-        if (
-          !best ||
-          rank < best.rank ||
-          (rank === best.rank &&
-            (day > best.day || (day === best.day && index < best.index)))
-        ) {
-          best = { index, rank, day };
+        const rank = args.rank ? args.rank(original, reversal) : 0;
+        if (rank === undefined) continue;
+        const candidate: Candidate = { index, rank, day };
+        if (beats(candidate, best)) {
+          second = best;
+          best = candidate;
+        } else if (beats(candidate, second)) {
+          second = candidate;
         }
-        // Unranked: the first valid entry is the most recent one.
-        if (!args.rank) break;
+        // Unranked: the first two valid entries are the most recent ones.
+        found += 1;
+        if (!args.rank && found === 2) break;
       }
     }
     if (best) {
       consumed.add(best.index);
-      pairs.push({ original: best.index, reversal: reversalIndex });
+      const ambiguous =
+        second?.rank === best.rank &&
+        best.day !== reversalDay &&
+        rows[second.index].date.getFullYear() !==
+          rows[best.index].date.getFullYear();
+      pairs.push({
+        original: best.index,
+        reversal: reversalIndex,
+        ...(second && ambiguous ? { otherYearOriginal: second.index } : {}),
+      });
     }
   }
   return pairs;
@@ -236,6 +310,8 @@ interface WhtLeg {
   id: string;
   kind: PaymentKind;
   eventDate: Date;
+  /** The row's own purpose, or that of the row it is paired with. */
+  purpose: WithholdingPurpose | undefined;
   rate: number;
   rateUnavailable: boolean;
   /** Set on a refund paired with a withholding (1f). */
@@ -256,6 +332,10 @@ interface DividendEvent {
   detached: WhtLeg[];
   /** Own dates of WHT rows attached by symbol (2a). */
   matchedBySymbol: Date[];
+  /** WHT kept off this event because it is probably tax on a sale (2a). */
+  suspectedSaleTax: WhtLeg[];
+  /** A WHT-only group known or suspected to be tax on a sale. */
+  isSaleTax: boolean;
 }
 
 interface ComputeArgs {
@@ -266,13 +346,33 @@ interface ComputeArgs {
   args: CalculateDividendsArgs;
 }
 
+/**
+ * Credit cap of a payment. `domestic19` is the 19% limit of art. 30a ust. 9
+ * updof as written (NSA II FSK 1171/22; KIS 666421), for ordinary dividends
+ * only: neither judgment concerns payments in lieu.
+ */
+function resolveCap(args: {
+  country: string;
+  year: number;
+  kind: PaymentKind;
+  cap: DividendCreditCap | undefined;
+}): { mode: DividendCreditCap; rate: number; treatyRate: number } {
+  const treatyRate = getDividendCreditCapRate({
+    country: args.country,
+    year: args.year,
+  });
+  return args.cap === 'domestic19' && args.kind === 'dividend'
+    ? { mode: 'domestic19', rate: TAX_RATE, treatyRate }
+    : { mode: 'treaty', rate: treatyRate, treatyRate };
+}
+
 const isRefund = (leg: WhtLeg) => leg.row.amount > 0;
 
 const dividendNet = (event: DividendEvent) =>
   event.divLegs.reduce((sum, leg) => sum + leg.row.amount, 0);
 
 /**
- * Compute the result row of one event from its legs (netting, ADR fees, treaty
+ * Compute the result row of one event from its legs (netting, ADR fees, credit
  * cap, warnings).
  */
 function computeEvent(input: ComputeArgs): DividendResult {
@@ -345,19 +445,22 @@ function computeEvent(input: ComputeArgs): DividendResult {
     warnings.push({ kind: 'wht-net-refund' });
   }
 
-  const creditCapRate = getDividendCreditCapRate({
+  const { rate: creditCapRate, treatyRate } = resolveCap({
     country,
     year: first.eventDate.getFullYear(),
+    kind,
+    cap: args.dividendCreditCap,
   });
 
-  // W-8BEN lapse (withheld rate above treaty rate). W-8BEN is a US form, so it
+  // W-8BEN lapse (withheld rate above treaty rate, whatever the credit cap:
+  // the excess can be reclaimed abroad). W-8BEN is a US form, so it
   // cannot lapse for an ADR whose issuer is not US.
   const isNonUsAdr = divRows.some((leg) => leg.row.isAdr) && country !== 'US';
   if (taxableAmountOriginal > 0 && withholdingTaxOriginal > 0) {
     const withheldRate = withholdingTaxOriginal / taxableAmountOriginal;
     const tolerance = 0.005; // ±0.5% tolerance for rounding
 
-    if (withheldRate > creditCapRate + tolerance) {
+    if (withheldRate > treatyRate + tolerance) {
       if (isPil) {
         warnings.push({ kind: 'pil-excess-not-credited' });
       } else if (!isNonUsAdr) {
@@ -398,6 +501,18 @@ function computeEvent(input: ComputeArgs): DividendResult {
   };
 }
 
+function rowDetail(
+  row: EnrichedRawDividend | EnrichedWithholdingTax,
+): CalculationNoticeDetail {
+  return {
+    symbol: row.symbol,
+    isin: row.isin,
+    date: row.date,
+    amount: row.amount,
+    currency: row.currency,
+  };
+}
+
 /**
  * Result row that carries no income, only a warning (and optionally an
  * add-back).
@@ -432,6 +547,47 @@ function infoRow(args: {
   };
 }
 
+/**
+ * Days between a withholding row and the most recent sale of the same
+ * instrument it can belong to: one made on or before that day and not settled
+ * before it. Undefined = no such sale.
+ */
+function daysSinceTaxableSale(args: {
+  leg: WhtLeg;
+  sells: readonly DividendSale[];
+}): number | undefined {
+  const day = dayNumber(args.leg.row.date);
+  let closest: number | undefined;
+  for (const sell of args.sells) {
+    if (!isSameInstrument(sell, args.leg.row)) continue;
+    const saleDay = dayNumber(sell.date);
+    if (day < saleDay || day > dayNumber(sell.settlementDate ?? sell.date)) {
+      continue;
+    }
+    if (closest === undefined || day - saleDay < closest) {
+      closest = day - saleDay;
+    }
+  }
+  return closest;
+}
+
+/** Days to the closest dividend event the 2a fallback could attach `day` to. */
+function daysToNearestDividend(args: {
+  day: number;
+  candidates: readonly DividendEvent[];
+}): number {
+  return Math.min(
+    ...args.candidates.map((candidate) => {
+      const age = args.day - dayNumber(candidate.date);
+      const inWindow =
+        age >= 0
+          ? age <= PAIRING_WINDOW_DAYS
+          : -age <= WHT_BEFORE_DIVIDEND_DAYS;
+      return inWindow ? Math.abs(age) : Infinity;
+    }),
+  );
+}
+
 /** Match dividends with withholding taxes and convert to PLN */
 export function calculateDividends(
   args: CalculateDividendsArgs,
@@ -439,6 +595,24 @@ export function calculateDividends(
   const { dividends, withholdingTaxes, taxPeriod } = args;
   const symbolCountryMap = args.symbolCountryMap ?? new Map<string, string>();
   const inPeriod = (date: Date) => isInTaxPeriod({ date, taxPeriod });
+
+  const noticeDetails = new Map<NoticeCode, CalculationNoticeDetail[]>();
+  const raise = (code: NoticeCode, detail: CalculationNoticeDetail) => {
+    const list = noticeDetails.get(code);
+    if (list) list.push(detail);
+    else noticeDetails.set(code, [detail]);
+  };
+  // A reversal whose original could be in either of two tax years moves income
+  // or credit between them; it matters only if this period is one of the two.
+  const checkAmbiguous = (pair: {
+    reversal: EnrichedRawDividend | EnrichedWithholdingTax;
+    original: Date;
+    otherYearOriginal: Date | undefined;
+  }) => {
+    if (!pair.otherYearOriginal) return;
+    if (!inPeriod(pair.original) && !inPeriod(pair.otherYearOriginal)) return;
+    raise('reversal-ambiguous', rowDetail(pair.reversal));
+  };
 
   const divLegs: DivLeg[] = dividends.map((row) => ({
     row,
@@ -454,6 +628,7 @@ export function calculateDividends(
     id: instrumentId(row),
     kind: row.kind ?? 'dividend',
     eventDate: row.date,
+    purpose: row.purpose,
     rate: row.exchangeRate,
     rateUnavailable: row.rateUnavailable,
     attachedBySymbol: false,
@@ -492,10 +667,19 @@ export function calculateDividends(
     reversal.rate = original.rate;
     reversal.rateUnavailable = original.rateUnavailable;
     original.reversalDates.push(reversal.row.date);
+    checkAmbiguous({
+      reversal: reversal.row,
+      original: original.row.date,
+      otherYearOriginal:
+        pair.otherYearOriginal === undefined
+          ? undefined
+          : divLegs[pair.otherYearOriginal].row.date,
+    });
   }
 
   // 1f: pair each WHT refund with its withholding. Refunds of a withholding
   // whose dividend was reversed rank first so the credit follows the income.
+  // Dividend tax and sale tax never pair with each other.
   const divNetByKey = new Map<string, number>();
   const reversalDaysByKey = new Map<string, Set<number>>();
   for (const leg of divLegs) {
@@ -531,6 +715,12 @@ export function calculateDividends(
     rows: whtRows,
     originalSign: -1,
     rank: (original, reversal) => {
+      const { purpose } = original.leg;
+      const refundPurpose = reversal.leg.purpose;
+      if (purpose && refundPurpose && purpose !== refundPurpose) {
+        return undefined;
+      }
+      if (purpose === 'sale') return 2;
       const key = whtKeyOf(original.leg, original.date);
       if (reversalDaysByKey.get(key)?.has(dayNumber(reversal.date))) return 0;
       const net = divNetByKey.get(key);
@@ -543,12 +733,31 @@ export function calculateDividends(
     refund.eventDate = withholding.eventDate;
     refund.rate = withholding.rate;
     refund.rateUnavailable = withholding.rateUnavailable;
+    // What is known about one row of the pair holds for the other.
+    const purpose = withholding.purpose ?? refund.purpose;
+    withholding.purpose = purpose;
+    refund.purpose = purpose;
+    if (purpose !== 'sale') {
+      checkAmbiguous({
+        reversal: refund.row,
+        original: withholding.row.date,
+        otherYearOriginal:
+          pair.otherYearOriginal === undefined
+            ? undefined
+            : whtLegs[pair.otherYearOriginal].row.date,
+      });
+    }
   }
 
   // Group by event key (effective date).
   const events = new Map<string, DividendEvent>();
   const eventFor = (
-    leg: { id: string; kind: PaymentKind; eventDate: Date },
+    leg: {
+      id: string;
+      kind: PaymentKind;
+      eventDate: Date;
+      purpose?: WithholdingPurpose | undefined;
+    },
     currency: string,
   ) => {
     const key = eventKey({
@@ -556,6 +765,7 @@ export function calculateDividends(
       currency,
       kind: leg.kind,
       date: leg.eventDate,
+      purpose: leg.purpose,
     });
     let event = events.get(key);
     if (!event) {
@@ -569,6 +779,8 @@ export function calculateDividends(
         whtLegs: [],
         detached: [],
         matchedBySymbol: [],
+        suspectedSaleTax: [],
+        isSaleTax: leg.purpose === 'sale',
       };
       events.set(key, event);
     }
@@ -579,7 +791,7 @@ export function calculateDividends(
 
   // 2a: WHT groups whose key has no dividend event attach to the most recent
   // prior event of the same instrument (within 366 days), else the earliest
-  // later one (within 7 days).
+  // later one (within 7 days). Tax on a sale never does.
   const dividendEventsByInstrument = new Map<string, DividendEvent[]>();
   for (const event of events.values()) {
     if (event.divLegs.length === 0) continue;
@@ -593,6 +805,10 @@ export function calculateDividends(
     .toSorted((a, b) => dayNumber(a.date) - dayNumber(b.date));
   const unmatchedEvents: DividendEvent[] = [];
   for (const group of whtOnlyEvents) {
+    if (group.isSaleTax) {
+      unmatchedEvents.push(group);
+      continue;
+    }
     const candidates =
       dividendEventsByInstrument.get(
         `${group.id}|${group.currency.toUpperCase()}|${group.kind}`,
@@ -633,8 +849,30 @@ export function calculateDividends(
       continue;
     }
     events.delete(group.key);
+    // Withholding of unknown purpose dated from a sale to its settlement, with
+    // no dividend nearer than that sale, is probably tax on the sale (US
+    // §1446(f)). Art. 30a ust. 9 updof credits only tax on the dividend itself,
+    // so it is not attached. A refund is never screened on its own, but one
+    // paired with such a row stays with it.
+    const nearestDividend = daysToNearestDividend({
+      day: groupDay,
+      candidates,
+    });
+    const isSuspect = (leg: WhtLeg): boolean => {
+      if (leg.pairedWithholding) return isSuspect(leg.pairedWithholding);
+      if (isRefund(leg) || leg.purpose) return false;
+      const sinceSale = daysSinceTaxableSale({ leg, sells: args.sells ?? [] });
+      return sinceSale !== undefined && nearestDividend >= sinceSale;
+    };
+    const suspects = group.whtLegs.filter(isSuspect);
+    if (suspects.length > 0) {
+      target.suspectedSaleTax.push(...suspects);
+      unmatchedEvents.push({ ...group, whtLegs: suspects, isSaleTax: true });
+    }
+    const attached = group.whtLegs.filter((leg) => !suspects.includes(leg));
+    if (attached.length === 0) continue;
     // Withholdings first, so a refund can take the event's withholding rate.
-    const ordered = group.whtLegs.toSorted(
+    const ordered = attached.toSorted(
       (a, b) => Number(isRefund(a)) - Number(isRefund(b)),
     );
     for (const leg of ordered) {
@@ -789,6 +1027,57 @@ export function calculateDividends(
 
     if (!eventInPeriod) continue;
 
+    // Suspected sale tax matters only if the credit would grow with it.
+    if (event.suspectedSaleTax.length > 0) {
+      const withSuspects = compute(event, [
+        ...event.whtLegs,
+        ...event.suspectedSaleTax.filter(
+          (leg) =>
+            !isRefund(leg) ||
+            leg.row.date.getFullYear() === event.date.getFullYear(),
+        ),
+      ]);
+      if (
+        withSuspects.deductibleWithholdingPln - base.deductibleWithholdingPln >
+        AMOUNT_TOLERANCE
+      ) {
+        for (const leg of event.suspectedSaleTax) {
+          if (!isRefund(leg)) raise('sale-tax-suspected', rowDetail(leg.row));
+        }
+      }
+    }
+    const eventDetail: CalculationNoticeDetail = {
+      symbol: base.symbol,
+      isin: event.divLegs[0].row.isin,
+      date: event.date,
+      amount: dividendNet(event),
+      currency: base.currency,
+      amountPln: base.amountPln,
+    };
+    // A correction that matched no payment took the event below zero: the
+    // payment it corrects is still taxed in full.
+    if (dividendNet(event) < -AMOUNT_TOLERANCE) {
+      raise('reversal-ambiguous', eventDetail);
+    }
+    // Poz. 47-48 are for foreign income (art. 30a ust. 9 updof). Tax on a Polish
+    // dividend is declared only if the payer did not withhold it (art. 45 ust.
+    // 3b updof), in poz. 46.
+    if (base.country === 'PL' && base.amountOriginal > 0) {
+      raise('polish-dividend', eventDetail);
+    }
+    if (
+      base.country === 'XX' &&
+      base.deductibleWithholdingPln > 0 &&
+      resolveCap({
+        country: base.country,
+        year: event.date.getFullYear(),
+        kind: event.kind,
+        cap: args.dividendCreditCap,
+      }).mode === 'treaty'
+    ) {
+      raise('credit-country-unknown', eventDetail);
+    }
+
     const extra: DividendWarning[] = [];
     const reversalDates = new Map<string, Date>();
     for (const date of event.divLegs.flatMap((leg) => leg.reversalDates)) {
@@ -839,11 +1128,13 @@ export function calculateDividends(
     const country =
       taxCountry ?? symbolCountryMap.get(sample.row.symbol) ?? 'XX';
     const groupDay = dayNumber(date);
-    const likelySaleTax = (args.sells ?? []).some(
-      (sell) =>
-        sell.symbol.toUpperCase() === sample.row.symbol.toUpperCase() &&
-        Math.abs(dayNumber(sell.date) - groupDay) <= SALE_TAX_HINT_DAYS,
-    );
+    const likelySaleTax =
+      group.isSaleTax ||
+      (args.sells ?? []).some(
+        (sell) =>
+          isSameInstrument(sell, sample.row) &&
+          Math.abs(dayNumber(sell.date) - groupDay) <= SALE_TAX_HINT_DAYS,
+      );
     const netOriginal = legs.reduce((sum, leg) => sum + leg.row.amount, 0);
     const netPln = legs.reduce(
       (sum, leg) => sum + leg.row.amount * leg.rate,
@@ -870,15 +1161,28 @@ export function calculateDividends(
       exchangeRate: sample.rate,
       rateUnavailable: legs.some((leg) => leg.rateUnavailable),
       country,
-      creditCapRate: getDividendCreditCapRate({
+      creditCapRate: resolveCap({
         country,
         year: date.getFullYear(),
-      }),
+        kind: group.kind,
+        cap: args.dividendCreditCap,
+      }).rate,
       deductibleWithholdingPln: 0,
       taxPlnGross: 0,
       taxToPayPln: 0,
       isInfo: true,
       warnings: [warning],
+    });
+  }
+
+  for (const [code, details] of noticeDetails) {
+    const symbols = details.flatMap((detail) => detail.symbol ?? []);
+    args.onNotice?.({
+      code,
+      severity: 'draft',
+      count: details.length,
+      symbols: [...new Set(symbols)],
+      details,
     });
   }
 

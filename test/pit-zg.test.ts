@@ -326,7 +326,7 @@ void describe('buildPitZg', () => {
     assert.deepEqual(requiredPitZg(result), []);
   });
 
-  void it('nets mixed gain and loss sells within a country', () => {
+  void it('files only the taxed sells of a country with credited tax', () => {
     const result = zg({
       trades: [
         makeSellResult({
@@ -345,10 +345,13 @@ void describe('buildPitZg', () => {
       dividends: [],
       showDividends: false,
     });
-    assert.equal(result[0].gainPln, 2000);
+    // Poz. 29 is the 6000 of the taxed sell; the untaxed -4000 stays out.
+    assert.equal(result[0].proceedsPln, 10000);
+    assert.equal(result[0].costPln, 4000);
+    assert.equal(result[0].gainPln, 6000);
     assert.equal(result[0].lossPln, 0);
     assert.equal(result[0].tradeForeignTaxPln, 300);
-    // credit is capped by 19% of the 2000 gain = 380 -> 300 stays
+    // overall limit: 19% of the 2000 net income = 380 -> 300 stays
     assert.equal(result[0].creditableForeignTaxPln, 300);
     assert.equal(result[0].required, true);
   });
@@ -535,6 +538,16 @@ function calc(trades: EnrichedTrade[], countries: [string, string][]) {
   });
 }
 
+/** DE and FR gains of 100 each, with the given foreign tax. */
+const twoTaxed = (deTax: number, frTax: number) =>
+  buildPitZg({
+    trades: [sell('DE', 100, deTax), sell('FR', 100, frTax)],
+    dividends: [],
+    showDividends: false,
+    taxBeforeCreditPln: 38,
+    totalIncomePln: 200,
+  });
+
 void describe('PIT/ZG review fixes (plan 13)', () => {
   void it('M-3: credit uses the raw foreign tax of a net-negative country', () => {
     // DE +5000 untaxed, US PTP +1000 taxed 300, US AAPL -2000: T = 760, D = 4000.
@@ -551,10 +564,52 @@ void describe('PIT/ZG review fixes (plan 13)', () => {
     });
     assert.equal(creditableGainsForeignTaxPln(list), 190);
     const us = list.find((e) => e.country === 'US');
-    // poz. 30 display stays zeroed: the country's net is a loss.
+    // The attachment shows the sells that support the credit, not the country's
+    // net loss of 1000.
     assert.ok(us);
-    assert.equal(us.tradeForeignTaxPln, 0);
+    assert.equal(us.gainPln, 1000);
+    assert.equal(us.lossPln, 0);
+    assert.equal(us.tradeForeignTaxPln, 300);
     assert.equal(us.required, true);
+  });
+
+  void it('untaxed losses of a country do not remove its credit (art. 30b ust. 5a)', () => {
+    // D = 700, T = 133. US limit 133 * 100/700 = 19, overall 133 * 300/700 = 57.
+    const list = buildPitZg({
+      trades: [
+        sell('US', 100, 15),
+        sell('US', -200, 0),
+        sell('CA', 400, 0),
+        sell('PL', 400, 0),
+      ],
+      dividends: [],
+      showDividends: false,
+      taxBeforeCreditPln: 133,
+      totalIncomePln: 700,
+    });
+    assert.equal(creditableGainsForeignTaxPln(list), 15);
+    assert.deepEqual(
+      requiredPitZg(list).map((e) => [
+        e.country,
+        e.gainPln,
+        e.tradeForeignTaxPln,
+      ]),
+      [['US', 100, 15]],
+    );
+  });
+
+  void it('a credit that rounds to 0.00 requires no attachment', () => {
+    // Two dropped credits do not add up to 0.01 in poz. 34 either.
+    const dropped = twoTaxed(0.004, 0.004);
+    assert.deepEqual(requiredPitZg(dropped), []);
+    assert.equal(creditableGainsForeignTaxPln(dropped), 0);
+
+    const kept = twoTaxed(0.005, 0);
+    assert.deepEqual(
+      requiredPitZg(kept).map((e) => e.country),
+      ['DE'],
+    );
+    assert.equal(creditableGainsForeignTaxPln(kept), 0.01);
   });
 
   void it('minor 1: PL and XX never receive a credit', () => {

@@ -1,4 +1,4 @@
-import type { PriorYearLoss } from '../types.js';
+import type { LossDeductionMethod, PriorYearLoss } from '../types.js';
 import { floorToGrosz, roundToGrosz } from './rounding.js';
 
 /**
@@ -9,6 +9,19 @@ export const LOSS_CARRY_FORWARD_YEARS = 5;
 
 /** Maximum share of the original loss that can be deducted in any single year. */
 export const LOSS_PER_YEAR_CAP = 0.5;
+
+/**
+ * Most that the one-off deduction of a loss can take (art. 9 ust. 3 pkt 2
+ * updof). The limit is per loss year: MF loss page
+ * (https://podatki.gov.pl/ulgi-i-odliczenia/odliczenie-straty-pit), KIS 715021.
+ */
+export const ONE_OFF_LOSS_CAP_PLN = 5_000_000;
+
+/**
+ * First loss year that can be deducted one-off (art. 38 ust. 1 of the act in
+ * Dz.U. 2018 poz. 2244).
+ */
+export const ONE_OFF_FIRST_LOSS_YEAR = 2019;
 
 /** Reason a `PriorYearLoss` entry was skipped or limited during deduction. */
 export type LossWarningCode = 'expired' | 'fully-deducted';
@@ -28,8 +41,13 @@ export interface LossDeductionEntry {
   /** Already-deducted amount before this calculation (PLN). */
   previouslyDeductedPln: number;
   /**
-   * Maximum that could be deducted this year given the 50% cap and residual
-   * remaining after previous deductions.
+   * Method that set `capPln`. `half` also when a one-off election was refused.
+   * Absent on results stored before the method existed.
+   */
+  method?: LossDeductionMethod | undefined;
+  /**
+   * Maximum that could be deducted this year given the limit of `method` and
+   * the residual remaining after previous deductions.
    */
   capPln: number;
   /** Amount actually deducted this year (PLN). */
@@ -52,8 +70,9 @@ export interface ApplyLossCarryForwardResult {
   perYear: LossDeductionEntry[];
   /**
    * Updated `priorLosses` with `alreadyDeductedPln` advanced for entries
-   * deducted this year. Same length and order as the input. Expired entries are
-   * returned unchanged.
+   * deducted this year, and `oneOffUsed` set where the deduction needed the
+   * one-off method (more than 50% of the loss). Same length and order as the
+   * input. Expired entries are returned unchanged.
    */
   updatedLosses: PriorYearLoss[];
   /** Non-fatal notes (expired losses, exhausted residuals, etc.). */
@@ -61,18 +80,35 @@ export interface ApplyLossCarryForwardResult {
 }
 
 /**
+ * The method that applies to a loss: a one-off election is refused, and the 50%
+ * rule applies, for losses from before 2019 and once the one-off deduction was
+ * used.
+ */
+function resolveMethod(args: { loss: PriorYearLoss }): LossDeductionMethod {
+  const { loss } = args;
+  return loss.method === 'one-off' &&
+    loss.oneOffUsed !== true &&
+    loss.year >= ONE_OFF_FIRST_LOSS_YEAR
+    ? 'one-off'
+    : 'half';
+}
+
+/**
  * Apply prior-year losses against the current year's capital gain following
- * art. 9 ust. 3 updof:
+ * art. 9 ust. 3 updof, by the method chosen for each loss:
  *
- * "O wysokość straty ze źródła przychodów, poniesionej w roku podatkowym, można
- * obniżyć dochód z tego źródła w najbliższych kolejno po sobie następujących
- * pięciu latach podatkowych, z tym że wysokość obniżenia w którymkolwiek z tych
- * lat nie może przekroczyć 50% kwoty tej straty."
+ * - Pkt 1 (`half`, the default): in the next five years, "z tym że kwota
+ *   obniżenia w którymkolwiek z tych lat nie może przekroczyć 50% wysokości tej
+ *   straty".
+ * - Pkt 2 (`one-off`): "jednorazowo [...] o kwotę nieprzekraczającą 5 000 000
+ *   zł"; the rest follows the 50% rule in the remaining years. It may take what
+ *   is left after earlier 50% deductions (MF loss page).
  *
  * Rules:
  *
  * 1. A loss from year Y is deductible only in years Y+1 through Y+5.
- * 2. In any single year, at most 50% of the original loss may be deducted.
+ * 2. In any single year, at most 50% of the original loss may be deducted, or up
+ *    to PLN 5,000,000 with the one-off method.
  * 3. The residual after prior deductions further constrains the cap.
  * 4. Older losses are applied first (FIFO across years), so soon-to-expire
  *    capacity is consumed before newer losses.
@@ -96,9 +132,11 @@ export function applyLossCarryForward(
     const ageInYears = currentYear - loss.year;
     const expired = ageInYears > LOSS_CARRY_FORWARD_YEARS || ageInYears <= 0;
 
-    const perYearCap = loss.totalLossPln * LOSS_PER_YEAR_CAP;
+    const halfOfLoss = loss.totalLossPln * LOSS_PER_YEAR_CAP;
+    const method = resolveMethod({ loss });
+    const perYearCap = method === 'one-off' ? ONE_OFF_LOSS_CAP_PLN : halfOfLoss;
     const residual = Math.max(loss.totalLossPln - loss.alreadyDeductedPln, 0);
-    // Floor to the grosz so the deduction never exceeds the 50% limit.
+    // Floor to the grosz so the deduction never exceeds the limit.
     const cap = expired
       ? 0
       : floorToGrosz({ amount: Math.max(Math.min(perYearCap, residual), 0) });
@@ -108,6 +146,7 @@ export function applyLossCarryForward(
       year: loss.year,
       totalLossPln: loss.totalLossPln,
       previouslyDeductedPln: loss.alreadyDeductedPln,
+      method,
       capPln: cap,
       deductedPln: deducted,
     });
@@ -130,6 +169,10 @@ export function applyLossCarryForward(
       updated[index] = {
         ...loss,
         alreadyDeductedPln: loss.alreadyDeductedPln + deducted,
+        // Up to 50% is allowed by pkt 1 as well, so the election stays unused.
+        ...(method === 'one-off' && deducted > halfOfLoss
+          ? { oneOffUsed: true }
+          : {}),
       };
       remainingGain -= deducted;
     }

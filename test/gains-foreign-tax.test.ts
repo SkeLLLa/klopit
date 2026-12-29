@@ -209,6 +209,49 @@ void describe('foreign tax on gains (PIT-38 poz. 34, PIT/ZG)', () => {
     assert.ok(r.pitZg.every((e) => !e.required));
   });
 
+  void it('untaxed loss in the taxed country: poz. 34 = 15 with its attachment', () => {
+    const r = run({
+      trades: [
+        ...position({
+          symbol: 'PTP',
+          cost: 1000,
+          proceeds: 1100,
+          foreignTax: 15,
+        }),
+        ...position({ symbol: 'AAPL', cost: 1000, proceeds: 800 }),
+        ...position({ symbol: 'CA1', cost: 1000, proceeds: 1400 }),
+        ...position({ symbol: 'PL1', cost: 1000, proceeds: 1400 }),
+      ],
+      countries: [
+        ['PTP', 'US'],
+        ['AAPL', 'US'],
+        ['CA1', 'CA'],
+        ['PL1', 'PL'],
+      ],
+    });
+    assert.equal(r.pit38[28], 700);
+    assert.equal(r.pit38[33], 133);
+    assert.equal(r.pit38[34], 15);
+    assert.equal(pz(r, 'US')?.required, true);
+    assert.equal(pz(r, 'US')?.gainPln, 100);
+    assert.equal(pz(r, 'US')?.tradeForeignTaxPln, 15);
+    assert.equal(pz(r, 'CA')?.required, false);
+  });
+
+  void it('foreign tax of 0.004 PLN gives poz. 34 = 0 and no attachment', () => {
+    const r = run({
+      trades: position({
+        symbol: 'US1',
+        cost: 1000,
+        proceeds: 1100,
+        foreignTax: 0.004,
+      }),
+      countries: [['US1', 'US']],
+    });
+    assert.equal(r.pit38[34], 0);
+    assert.equal(pz(r, 'US')?.required, false);
+  });
+
   void it('converts foreign tax at its own rate (art. 11a ust. 3)', () => {
     const r = run({
       trades: position({

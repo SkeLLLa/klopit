@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   buildSymbolCountryMap,
   buildSymbolCountryMaps,
+  findIsinCountryConflicts,
   resolveAdrCountries,
 } from '../src/core/tax/symbol-country.js';
 
@@ -184,5 +185,40 @@ void describe('buildSymbolCountryMaps', () => {
     });
     assert.deepEqual([...maps.adrConflicts], ['TSM']);
     assert.equal(maps.dividends.get('TSM'), 'US');
+  });
+});
+
+void describe('findIsinCountryConflicts', () => {
+  void it('reports a symbol whose rows carry ISINs of different countries', () => {
+    const conflicts = findIsinCountryConflicts({
+      trades: [
+        { symbol: 'SAME', isin: 'US0378331005' },
+        { symbol: 'SAME', isin: 'CA0679011084' },
+        { symbol: 'ASML', isin: 'NL0010273215' },
+      ],
+      dividends: [{ symbol: 'ASML', isin: 'US0378331005' }],
+    });
+    assert.deepEqual([...conflicts], ['SAME', 'ASML']);
+  });
+
+  void it('ignores missing ISINs and different ISINs of one country', () => {
+    const conflicts = findIsinCountryConflicts({
+      trades: [
+        { symbol: 'AAPL' },
+        { symbol: 'AAPL', isin: 'US0378331005' },
+        { symbol: 'AAPL', isin: 'US0378331006' },
+      ],
+      dividends: [{ symbol: 'AAPL', isin: 'X' }],
+    });
+    assert.equal(conflicts.size, 0);
+  });
+
+  void it('is returned by buildSymbolCountryMaps next to the maps', () => {
+    const maps = buildSymbolCountryMaps({
+      trades: [{ symbol: 'SAME', isin: 'US0378331005' }],
+      dividends: [{ symbol: 'SAME', isin: 'CA0679011084' }],
+    });
+    assert.deepEqual([...maps.isinConflicts], ['SAME']);
+    assert.equal(maps.gains.get('SAME'), 'US');
   });
 });

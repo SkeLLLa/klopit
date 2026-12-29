@@ -32,6 +32,28 @@ export function resolveAdrCountries(args: { dividends: AdrCountrySource[] }): {
   return { countries, conflicts };
 }
 
+/**
+ * Symbols whose trade and dividend rows carry ISINs of different countries,
+ * e.g. two instruments that share a ticker. The country maps use the first one,
+ * so the credit and the PIT/ZG country may be wrong (art. 30a ust. 9 and 30b
+ * ust. 5a updof). Overrides are not considered here.
+ */
+export function findIsinCountryConflicts(args: {
+  trades: SymbolCountrySource[];
+  dividends: SymbolCountrySource[];
+}): Set<string> {
+  const countries = new Map<string, string>();
+  const conflicts = new Set<string>();
+  for (const row of [...args.trades, ...args.dividends]) {
+    const country = isinToCountry({ isin: row.isin });
+    if (country === 'XX') continue;
+    const existing = countries.get(row.symbol);
+    if (existing === undefined) countries.set(row.symbol, country);
+    else if (existing !== country) conflicts.add(row.symbol);
+  }
+  return conflicts;
+}
+
 function setDetectedCountry(args: {
   map: Map<string, string>;
   symbol: string;
@@ -115,6 +137,8 @@ export function buildSymbolCountryMaps(args: {
   dividends: Map<string, string>;
   /** ADR symbols whose rows disagree on the issuer country. */
   adrConflicts: Set<string>;
+  /** See `findIsinCountryConflicts`. */
+  isinConflicts: Set<string>;
 } {
   const adr = resolveAdrCountries({ dividends: args.dividends });
   return {
@@ -125,5 +149,6 @@ export function buildSymbolCountryMaps(args: {
       adrCountries: adr.countries,
     }),
     adrConflicts: adr.conflicts,
+    isinConflicts: findIsinCountryConflicts(args),
   };
 }
