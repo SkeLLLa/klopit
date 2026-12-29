@@ -1,3 +1,10 @@
+## [1.27.1](https://github.com/SkeLLLa/klopit/compare/v1.27.0...v1.27.1) (2026-12-29)
+
+### 🛠 Fixes
+
+* **deps:** consolidate dependabot updates ([877addf](https://github.com/SkeLLLa/klopit/commit/877addfe6fbe6b82b8f41a3972f02e610e609fd6))
+* **deps:** drop local registry urls from lockfile ([08064f6](https://github.com/SkeLLLa/klopit/commit/08064f6393d043a7468aefc8df037da95b39a495))
+
 ## [1.27.0](https://github.com/SkeLLLa/klopit/compare/v1.26.3...v1.27.0) (2026-12-29)
 
 ### 🛠 Fixes
