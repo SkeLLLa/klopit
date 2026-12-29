@@ -192,6 +192,11 @@ const contentByLocale: Record<Locale, RsuEsppPageContent> = {
         label: 'Trade date vs settlement date',
         href: '/docs/trade-vs-settlement-date',
       },
+      { href: '/docs/fifo-accounts', label: 'FIFO across brokerage accounts' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Deducting a loss in later years',
+      },
     ],
     sourcesTitle: 'Sources',
     disclaimer:
@@ -316,6 +321,11 @@ const contentByLocale: Record<Locale, RsuEsppPageContent> = {
       {
         label: 'Data transakcji a data rozrachunku',
         href: '/docs/trade-vs-settlement-date',
+      },
+      { href: '/docs/fifo-accounts', label: 'FIFO na kilku rachunkach' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Odliczenie straty w kolejnych latach',
       },
     ],
     sourcesTitle: 'Źródła',
@@ -446,6 +456,11 @@ const contentByLocale: Record<Locale, RsuEsppPageContent> = {
       {
         label: 'Дата угоди чи дата розрахунку',
         href: '/docs/trade-vs-settlement-date',
+      },
+      { href: '/docs/fifo-accounts', label: 'FIFO на кількох рахунках' },
+      {
+        href: '/docs/prior-year-losses',
+        label: 'Відрахування збитку в наступні роки',
       },
     ],
     sourcesTitle: 'Джерела',

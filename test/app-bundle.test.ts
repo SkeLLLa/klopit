@@ -119,6 +119,7 @@ const ALLOWED_HOSTS = new Set([
   'lexlege.pb.pl',
   'www.gov.pl',
   'isap.sejm.gov.pl',
+  'api.sejm.gov.pl',
   'eureka.mf.gov.pl',
   'podatki.gov.pl',
   'podatki-arch.mf.gov.pl',

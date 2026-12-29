@@ -59,6 +59,34 @@
       {m.docs_related_title()}
     </h2>
     <a
+      href={pageHref('/docs/rsu-espp')}
+      class="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
+    >
+      <div>
+        <div class="text-sm font-semibold text-blue-900 dark:text-blue-100">
+          {m.nav_docs_rsu_espp()}
+        </div>
+        <div class="text-xs text-blue-800/80 dark:text-blue-200/80">
+          {m.docs_schwab_link_desc_cost()}
+        </div>
+      </div>
+      <ArrowRight size={16} class="text-blue-600 dark:text-blue-400" />
+    </a>
+    <a
+      href={pageHref('/docs/fifo-accounts')}
+      class="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
+    >
+      <div>
+        <div class="text-sm font-semibold text-blue-900 dark:text-blue-100">
+          {m.nav_docs_fifo_accounts()}
+        </div>
+        <div class="text-xs text-blue-800/80 dark:text-blue-200/80">
+          {m.docs_schwab_link_desc_fifo()}
+        </div>
+      </div>
+      <ArrowRight size={16} class="text-blue-600 dark:text-blue-400" />
+    </a>
+    <a
       href={pageHref('/docs/ibi/espp')}
       class="flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 transition hover:bg-blue-100 dark:border-blue-500/40 dark:bg-blue-500/10 dark:hover:bg-blue-500/20"
     >

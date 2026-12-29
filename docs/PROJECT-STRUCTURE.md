@@ -90,7 +90,9 @@ klopit/
 │   │   ├── about/, support/, settings/ (includes backup export / import)
 │   │   ├── rates/                # NBP rates browser
 │   │   ├── prior-losses/         # Prior-year losses
-│   │   ├── docs/                 # Static docs: brokers, ibkr, ibi (espp, rsu), pit-38, pit-zg, faq, ...
+│   │   ├── docs/                 # Static docs: brokers, ibkr, ibi (espp, rsu), pit-38, pit-zg, faq,
+│   │   │                         #   dividends/ (us-15-or-19, treaty-rates), fifo-accounts,
+│   │   │                         #   prior-year-losses, rsu-espp, ...
 │   │   ├── dashboard/
 │   │   │   ├── +page.svelte      # Dashboard page (orchestrator)
 │   │   │   ├── MetricCards.svelte
@@ -150,7 +152,8 @@ klopit/
 ├── examples/                     # Sample activity statements (sources: THIRD_PARTY_NOTICES.md)
 ├── static/                       # Static assets (icons, theme-init.js, robots.txt, ...)
 ├── scripts/                      # generate-ai-metadata.ts, generate-llms-full.ts, generate-icons.ts,
-│                                 #   html-to-markdown.ts, sitemap-transform.ts
+│                                 #   html-to-markdown.ts, sitemap-transform.ts, generate-og-images.ts (en, pl and uk
+│                                 #   share images; needs Chrome (CHROME variable) and ImageMagick)
 ├── build/                        # Pre-rendered static HTML (generated)
 ├── vite.config.ts                # Vite, SvelteKit (adapter, kit.csp, prerender) and Paraglide config
 ├── .mise.toml                    # Pinned Node 26 / pnpm 12

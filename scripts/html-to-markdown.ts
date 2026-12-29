@@ -381,7 +381,9 @@ function blocks(node: ElementNode, base: string): string[] {
       );
       if (summary !== undefined) {
         const title = collapse(inline(summary.children, base)).trim();
-        if (title !== '') out.push(`### ${title}`);
+        // A question that is a heading in the HTML keeps its level
+        const depth = Number(findHeading(summary)?.tag.slice(1) ?? 3);
+        if (title !== '') out.push(`${'#'.repeat(depth)} ${title}`);
       }
       out.push(
         ...blocks(

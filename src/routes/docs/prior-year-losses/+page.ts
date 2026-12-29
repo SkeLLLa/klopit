@@ -42,7 +42,7 @@ interface PriorYearLossesPageContent {
 }
 
 const SOURCES = docsSources({
-  keys: ['art9', 'mfLosses', 'kis715021', 'art30a', 'art30b'],
+  keys: ['art9', 'mfLosses', 'kis715021', 'du2018-2244', 'art30a', 'art30b'],
 });
 
 /** Section order, with the sources of each paragraph and list item. */
@@ -55,7 +55,7 @@ const SECTIONS: {
   { id: 'example', body: [[], []] },
   { id: 'choice', body: [['kis715021'], []], items: [[], [], []] },
   { id: 'rest', body: [['art9']], items: [[], ['mfLosses'], []] },
-  { id: 'window', body: [['art9'], []] },
+  { id: 'window', body: [['art9'], ['du2018-2244']] },
   {
     id: 'income',
     body: [['art9', 'mfLosses']],
@@ -207,6 +207,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
         path: '/docs/trade-vs-settlement-date',
         label: 'Which year does a loss from the end of December belong to?',
       },
+      { path: '/docs/fifo-accounts', label: 'FIFO across brokerage accounts' },
     ],
     sourcesTitle: 'Sources',
     disclaimer:
@@ -359,6 +360,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
         path: '/docs/trade-vs-settlement-date',
         label: 'Do którego roku należy strata z końca grudnia?',
       },
+      { path: '/docs/fifo-accounts', label: 'FIFO na kilku rachunkach' },
     ],
     sourcesTitle: 'Źródła',
     disclaimer:
@@ -515,6 +517,7 @@ const contentByLocale: Record<Locale, PriorYearLossesPageContent> = {
         path: '/docs/trade-vs-settlement-date',
         label: 'До якого року належить збиток із кінця грудня?',
       },
+      { path: '/docs/fifo-accounts', label: 'FIFO на кількох рахунках' },
     ],
     sourcesTitle: 'Джерела',
     disclaimer:

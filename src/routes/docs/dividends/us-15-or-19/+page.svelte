@@ -208,7 +208,7 @@
     </div>
   </section>
 
-  <section class="grid gap-3 sm:grid-cols-3">
+  <section class="grid gap-3 sm:grid-cols-2">
     {#each content.relatedLinks as link (link.href)}
       <a
         href={pageHref(link.href)}

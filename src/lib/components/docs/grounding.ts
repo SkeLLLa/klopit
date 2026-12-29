@@ -97,6 +97,8 @@ const QUOTES: Partial<Record<DocsSourceKey, string>> = {
   trading7:
     '„przenosi te papiery z chwilą dokonania odpowiedniego zapisu na rachunku”',
   mfPit38Editions: '„PIT-38 (18) za 2025 r. i za 2026 r.”',
+  kis698271:
+    '„Stosuje się tę zasadę odrębnie do każdego rachunku inwestycyjnego”',
   irsInstructions: '“claim a reduced rate of, or exemption from, withholding”',
 };
 
