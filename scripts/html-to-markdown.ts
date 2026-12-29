@@ -1,7 +1,9 @@
 /**
  * Minimal HTML → Markdown converter for the subset the prerendered docs use:
  * headings, paragraphs, lists, tables, links, emphasis, code, details/summary.
- * Chrome (nav, scripts, svg, buttons, images) is dropped.
+ * Chrome (nav, scripts, svg, buttons, images) is dropped. Callers pass <main>,
+ * so <header> and <aside> hold content here (H1, intro, answer boxes) and
+ * stay.
  */
 
 interface ElementNode {
@@ -19,9 +21,7 @@ const DROP = new Set([
   'svg',
   'nav',
   'button',
-  'aside',
   'footer',
-  'header',
   'img',
   'noscript',
   'template',
@@ -137,24 +137,71 @@ function plainText(node: Node): string {
 const collapse = (text: string) => text.replaceAll(/\s+/g, ' ');
 const escapeCell = (text: string) => text.replaceAll('|', String.raw`\|`);
 
+const HEADING = /^h([1-6])$/;
+
+function findHeading(node: ElementNode): ElementNode | undefined {
+  for (const child of node.children) {
+    if (typeof child === 'string' || DROP.has(child.tag)) continue;
+    if (HEADING.test(child.tag)) return child;
+    const found = findHeading(child);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** First of several text-bearing parts, looking through single wrappers. */
+function firstPart(node: ElementNode): Node | undefined {
+  const parts = node.children.filter((c) => plainText(c).trim() !== '');
+  if (parts.length > 1) return parts[0];
+  const only = parts.at(0);
+  return only === undefined || typeof only === 'string'
+    ? undefined
+    : firstPart(only);
+}
+
+const without = (nodes: Node[], omit: Node): Node[] =>
+  nodes
+    .filter((n) => n !== omit)
+    .map((n) =>
+      typeof n === 'string' ? n : { ...n, children: without(n.children, omit) },
+    );
+
+/**
+ * `[title](url)` for a plain link. A card (a link around block content) becomes
+ * `[title](url): description`; its title is the heading, else the first part
+ * with text.
+ */
+function link(node: ElementNode, base: string): string {
+  const text = (nodes: Node[]) => collapse(inline(nodes, base)).trim();
+  const href = node.attrs['href'];
+  const title = isInline(node)
+    ? undefined
+    : (findHeading(node) ?? firstPart(node));
+  const label = text(title === undefined ? node.children : [title]);
+  if (label === '' || href === undefined) return text(node.children);
+  const rest = title === undefined ? '' : text(without(node.children, title));
+  return `[${label}](${absoluteUrl(href, base)})${rest === '' ? '' : `: ${rest}`}`;
+}
+
 function inline(nodes: Node[], base: string): string {
   let out = '';
+  let afterLink = false;
   for (const node of nodes) {
     if (typeof node === 'string') {
       out += collapse(node);
+      if (node !== '') afterLink = false;
       continue;
     }
     if (DROP.has(node.tag)) continue;
     const inner = () => inline(node.children, base);
     switch (node.tag) {
       case 'a': {
-        const text = collapse(inner()).trim();
-        const href = node.attrs['href'];
-        out +=
-          href === undefined || text === ''
-            ? text
-            : `[${text}](${absoluteUrl(href, base)})`;
-        break;
+        const text = link(node, base);
+        // Citations sit side by side in the HTML, spaced only by CSS
+        if (afterLink && text !== '') out += ' ';
+        out += text;
+        afterLink ||= text !== '';
+        continue;
       }
       case 'strong':
       case 'b': {
@@ -181,6 +228,7 @@ function inline(nodes: Node[], base: string): string {
         out += INLINE_TAGS.has(node.tag) ? inner() : ` ${inner()} `;
       }
     }
+    afterLink = false;
   }
   return out;
 }
@@ -238,7 +286,10 @@ function list(node: ElementNode, base: string, depth: number): string[] {
         base,
       ),
     ).trim();
-    lines.push(`${pad}${marker} ${text}`);
+    // Some lists print their own number inside the item
+    const own =
+      ordered && text.startsWith(`${marker} `) ? marker.length + 1 : 0;
+    lines.push(`${pad}${marker} ${text.slice(own)}`);
     for (const child of item.children) {
       if (isNested(child)) lines.push(...list(child, base, depth + 1));
     }
@@ -293,7 +344,7 @@ function blocks(node: ElementNode, base: string): string[] {
     }
     if (DROP.has(child.tag)) continue;
     flush();
-    const level = /^h([1-6])$/.exec(child.tag);
+    const level = HEADING.exec(child.tag);
     if (level !== null) {
       const text = collapse(inline(child.children, base)).trim();
       if (text !== '') out.push(`${'#'.repeat(Number(level[1]))} ${text}`);
@@ -316,6 +367,12 @@ function blocks(node: ElementNode, base: string): string[] {
       // Card-style link wrapping block content: keep it as one linked line
       const text = inline([child], base).trim();
       if (text !== '') out.push(text);
+    } else if (child.tag === 'aside') {
+      // A callout's title labels the box; as a heading it would leave the
+      // section around it empty
+      out.push(
+        ...blocks(child, base).map((b) => b.replace(/^#{1,6} (.+)$/, '**$1**')),
+      );
     } else if (child.tag === 'hr') {
       out.push('---');
     } else if (child.tag === 'details') {

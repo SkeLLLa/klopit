@@ -13,13 +13,17 @@ const SKIP = 'build output not found - run `pnpm run build` first';
 
 const read = (path: string) => readFileSync(join(build, path), 'utf8');
 
-function docsUrls(): string[] {
-  return [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)]
-    .map((m) => m[1])
-    .filter((url) =>
-      /^https:\/\/klopit\.co\.pl\/(?:(?:pl|uk)\/)?docs\//.test(url),
-    );
-}
+// The sitemap lists exactly the indexable pages
+const pageUrls = (): string[] =>
+  [...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+
+const docsUrls = (): string[] =>
+  pageUrls().filter((url) =>
+    /^https:\/\/klopit\.co\.pl\/(?:(?:pl|uk)\/)?docs\//.test(url),
+  );
+
+const mirrorOf = (url: string): string =>
+  join(new URL(url).pathname, 'index.md');
 
 void test('converter handles the docs subset', () => {
   const md = htmlToMarkdown(
@@ -45,6 +49,53 @@ void test('converter handles the docs subset', () => {
   );
 });
 
+const convert = (html: string) => htmlToMarkdown(html, `${SITE}/docs/`);
+
+void test('header content is kept and a callout title is a label, not a heading', () => {
+  assert.equal(
+    convert(
+      `<header><h1>Guide</h1></header><h2>Fees</h2>
+<aside><div><h2>In short</h2><p>The answer.</p></div></aside>`,
+    ),
+    '# Guide\n\n## Fees\n\n**In short**\n\nThe answer.\n',
+  );
+});
+
+void test('card links keep title and description apart', () => {
+  assert.equal(
+    convert(
+      `<a href="/docs/pit-38"><svg/><div><h2>PIT-38 <em>guide</em></h2><p>Who files it.</p></div></a>
+<ul><li><a href="/docs/ibi"><div><h3>IBI</h3></div><p>PDF</p><p>Read</p></a></li></ul>
+<a href="/data"><div><span>Import CSV</span></div><p>Upload files.</p></a>
+<a href="/docs/ibi/rsu"><svg/><div><div>RSU</div><div>Import PDFs.</div></div></a>
+<a href="/docs/faq"><h3>FAQ</h3></a>`,
+    ),
+    [
+      `[PIT-38 *guide*](${SITE}/docs/pit-38/): Who files it.`,
+      `- [IBI](${SITE}/docs/ibi/): PDF Read`,
+      `[Import CSV](${SITE}/data/): Upload files.`,
+      `[RSU](${SITE}/docs/ibi/rsu/): Import PDFs.`,
+      `[FAQ](${SITE}/docs/faq/)`,
+    ].join('\n\n') + '\n',
+  );
+});
+
+void test('ordered list items that print their own number are not numbered twice', () => {
+  assert.equal(
+    convert('<ol><li><span>1. Import</span></li><li>2026 data</li></ol>'),
+    '1. Import\n2. 2026 data\n',
+  );
+});
+
+void test('adjacent links are separated by one space', () => {
+  assert.equal(
+    convert(
+      '<p>Rule <span><a href="https://a.pl/1">1</a><!----><a href="https://a.pl/2">2</a> <a href="https://a.pl/3">3</a></span>, (<a href="https://a.pl/4">4</a>).</p>',
+    ),
+    'Rule [1](https://a.pl/1) [2](https://a.pl/2) [3](https://a.pl/3), ([4](https://a.pl/4)).\n',
+  );
+});
+
 void test('llms-full.txt contains every English docs URL from the sitemap', (t) => {
   if (!existsSync(build)) {
     t.skip(SKIP);
@@ -67,10 +118,7 @@ void test('llms-full.txt and mirrors have no leftover HTML or script content', (
     t.skip(SKIP);
     return;
   }
-  const files = [
-    'llms-full.txt',
-    ...docsUrls().map((u) => `${u.slice(SITE.length)}index.md`),
-  ];
+  const files = ['llms-full.txt', ...pageUrls().map(mirrorOf)];
   for (const file of files) {
     const text = read(file);
     assert.doesNotMatch(
@@ -86,22 +134,64 @@ void test('llms-full.txt and mirrors have no leftover HTML or script content', (
   }
 });
 
-void test('every docs page has a markdown mirror per locale', (t) => {
+void test('every indexable page has a markdown mirror per locale', (t) => {
   if (!existsSync(build)) {
     t.skip(SKIP);
     return;
   }
-  const urls = docsUrls();
-  for (const locale of ['en', 'pl', 'uk']) {
-    const prefix =
-      locale === 'en' ? `${SITE}/docs/` : `${SITE}/${locale}/docs/`;
-    const own = urls.filter((u) => u.startsWith(prefix));
-    assert.ok(own.length > 0, locale);
-    for (const url of own) {
-      const mirror = join(url.slice(SITE.length), 'index.md');
-      assert.ok(existsSync(join(build, mirror)), `missing ${mirror}`);
-      assert.ok(read(mirror).includes(`Source: ${url}`));
+  const urls = pageUrls();
+  for (const prefix of ['', '/pl', '/uk']) {
+    for (const path of ['/', '/about/', '/support/', '/docs/']) {
+      const url = `${SITE}${prefix}${path}`;
+      assert.ok(urls.includes(url), `${url} is not in the sitemap`);
     }
+  }
+  for (const url of urls) {
+    const mirror = mirrorOf(url);
+    assert.ok(existsSync(join(build, mirror)), `missing ${mirror}`);
+    assert.ok(read(mirror).endsWith(`\n\nSource: ${url}\n`), mirror);
+  }
+  const mirrors = readdirSync(build, { recursive: true, encoding: 'utf8' });
+  assert.equal(
+    mirrors.filter((f) => /(?:^|[\\/])index\.md$/.test(f)).length,
+    urls.length,
+    'noindex pages and redirects have no mirror',
+  );
+});
+
+void test('every mirror has one H1 and no empty section', (t) => {
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
+  for (const url of pageUrls()) {
+    const mirror = mirrorOf(url);
+    // The converter separates blocks with a blank line
+    const blocks = read(mirror).trimEnd().split('\n\n');
+    assert.equal(blocks.pop(), `Source: ${url}`, mirror);
+    const levels = blocks.map((b) => /^(#{1,6}) /.exec(b)?.[1].length ?? 0);
+    assert.equal(levels.filter((l) => l === 1).length, 1, `${mirror}: H1`);
+    for (const [i, level] of levels.entries()) {
+      if (level === 0) continue;
+      const next = levels.at(i + 1);
+      // A heading may be followed by text or by a deeper heading only
+      if (i + 1 < levels.length && (next === 0 || (next ?? 0) > level))
+        continue;
+      assert.fail(`${mirror}: empty section "${blocks[i]}"`);
+    }
+  }
+});
+
+void test('llms-full.txt has the answers and no pages outside the docs', (t) => {
+  if (!existsSync(build)) {
+    t.skip(SKIP);
+    return;
+  }
+  const full = read('llms-full.txt');
+  assert.ok(full.includes('The safe limit of the credit is 15%'));
+  assert.ok(full.includes('not the trade date'));
+  for (const path of ['/', '/about/', '/support/']) {
+    assert.ok(!full.includes(`Source: ${SITE}${path}\n`), path);
   }
 });
 
