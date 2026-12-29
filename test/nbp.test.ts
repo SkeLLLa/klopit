@@ -224,6 +224,42 @@ void describe('nbp', () => {
       );
     });
 
+    void it('requests table A by default and table B when asked', async () => {
+      fetchMock.mock.resetCalls();
+      fetchMock.mock.mockImplementation(async () =>
+        mockResponse({
+          ...nbpResponse('TWD', [
+            { no: '011/B/NBP/2025', effectiveDate: '2025-03-19', mid: 0.1164 },
+          ]),
+          table: 'B',
+        }),
+      );
+      const range = { startDate: '2025-03-17', endDate: '2025-03-20' };
+
+      await fetchRates({ currency: 'USD', ...range });
+      const result = await fetchRates({
+        currency: 'TWD',
+        table: 'B',
+        ...range,
+      });
+
+      const base = 'https://api.nbp.pl/api/exchangerates/rates';
+      assert.deepEqual(
+        fetchMock.mock.calls.map((call) => call.arguments[0]),
+        [
+          `${base}/a/USD/2025-03-17/2025-03-20/?format=json`,
+          `${base}/b/TWD/2025-03-17/2025-03-20/?format=json`,
+        ],
+      );
+      assert.deepEqual(result.get('2025-03-19'), {
+        date: '2025-03-19',
+        rate: 0.1164,
+        currency: 'TWD',
+        table: '011/B/NBP/2025',
+      });
+      assert.equal(result.get('2025-03-20'), undefined);
+    });
+
     void it('uppercases currency code in API requests', async () => {
       fetchMock.mock.resetCalls();
       fetchMock.mock.mockImplementation(async () =>

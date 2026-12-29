@@ -5,7 +5,7 @@
   import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { db } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
-  import { getCachedRates } from '#lib/services/rates.js';
+  import { fetchRatesForDay } from '#lib/services/rates.js';
   import { pageTitle } from '#lib/state/page-title.svelte.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
   import {
@@ -50,11 +50,9 @@
     fetching = true;
     fetchError = '';
     try {
-      const isoDate = toDateInput(parsedDate);
-      await getCachedRates({
-        currency: fetchCurrency.trim().toUpperCase(),
-        startDate: isoDate,
-        endDate: isoDate,
+      await fetchRatesForDay({
+        currency: fetchCurrency.trim(),
+        date: toDateInput(parsedDate),
       });
     } catch (e) {
       fetchError = e instanceof Error ? e.message : String(e);
@@ -80,7 +78,9 @@
     for (const r of rows) {
       currencySeen[r.currency] = true;
       byDate[r.date] ??= {};
-      byDate[r.date][r.currency] = r.rate;
+      // Tables A and B have separate records for a day; an empty one must not
+      // hide the rate of the other.
+      byDate[r.date][r.currency] ??= r.rate;
     }
 
     const currencies = Object.keys(currencySeen).toSorted();
@@ -93,6 +93,11 @@
 
     return { currencies, rows: pivotedRows };
   });
+
+  /** Four decimals would leave almost nothing of a rate such as 0.0002345. */
+  function formatRate(rate: number): string {
+    return rate < 0.01 ? rate.toPrecision(4) : rate.toFixed(4);
+  }
 </script>
 
 <h1 class="sr-only">{m.page_rates()}</h1>
@@ -208,7 +213,7 @@
                 <td
                   class="px-3 py-2 text-right tabular-nums text-slate-700 dark:text-slate-300"
                 >
-                  {rate !== null ? rate.toFixed(4) : '\u2014'}
+                  {rate !== null ? formatRate(rate) : '\u2014'}
                 </td>
               {/each}
             </tr>

@@ -3,6 +3,7 @@ import {
   NbpRateNotYetPublishedError,
   type NbpRate,
   type NbpRateMap,
+  type NbpTable,
 } from '../../core/nbp.js';
 import { resolveSettlementDate } from '../../core/tax/settlement.js';
 import { db, type NbpRateRecord } from '../db.js';
@@ -14,7 +15,17 @@ const log = createLogger('rates');
 const PREFETCH_DAYS_BEFORE = 14;
 const PREFETCH_DAYS_AFTER = 78; // 14 + 78 + 1 = 93 (max NBP range)
 const PREFETCH_WINDOW_DAYS = PREFETCH_DAYS_BEFORE + PREFETCH_DAYS_AFTER + 1;
+/**
+ * Covers table B as well: its longest gap is 12 days, 2029-12-21 to 2030-01-02,
+ * because Wednesday 26 December and the two days before it are holidays.
+ */
 const MAX_WALK_BACK_DAYS = 14;
+/**
+ * First table B day of a currency that NBP moved from table A to table B. From
+ * that day on its last table A rate is outdated and must not be used. RUB: last
+ * in table A on 2022-03-08 (0.0330), first in table B on 2022-03-09 (0.0333).
+ */
+const TABLE_B_SINCE = new Map([['RUB', '2022-03-09']]);
 const TRADE_SETTLEMENT_BUSINESS_DAYS = 2;
 
 // ---------------------------------------------------------------------------
@@ -69,8 +80,9 @@ function eachDay(start: Date, end: Date): string[] {
 
 /**
  * Current calendar day in Poland (YYYY-MM-DD). NBP publishes table A on
- * business days around midday Warsaw time; the API rejects (400) any range
- * ending after this day and answers 404 for today until publication.
+ * business days and table B once a week, both around midday Warsaw time; the
+ * API rejects (400) any range ending after this day and answers 404 for today
+ * until publication.
  */
 export function todayInWarsaw(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
@@ -81,8 +93,27 @@ export function todayInWarsaw(now: Date = new Date()): string {
   }).format(now);
 }
 
-function makeRecordId(args: { currency: string; date: string }): string {
-  return `${args.currency}:${args.date}`;
+/** Whether `TABLE_B_SINCE` says that a currency was in table B on a day. */
+function isInTableBOn(args: { currency: string; date: string }): boolean {
+  const since = TABLE_B_SINCE.get(args.currency);
+  return since !== undefined && args.date >= since;
+}
+
+/**
+ * Cache key of a currency: `USD` for table A, `TWD/B` for table B. With a
+ * shared key, the walk over table A would stop at an old table B rate and never
+ * fetch the newer table B.
+ */
+function cacheKey(args: { currency: string; table: NbpTable }): string {
+  return args.table === 'A' ? args.currency : `${args.currency}/${args.table}`;
+}
+
+function makeRecordId(args: {
+  currency: string;
+  table: NbpTable;
+  date: string;
+}): string {
+  return `${cacheKey(args)}:${args.date}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -104,10 +135,11 @@ function isAuthoritative(rec: NbpRateRecord): boolean {
 
 async function loadCachedRecords(args: {
   currency: string;
+  table: NbpTable;
   dates: string[];
 }): Promise<Map<string, NbpRateRecord>> {
   const ids = args.dates.map((date) =>
-    makeRecordId({ currency: args.currency, date }),
+    makeRecordId({ currency: args.currency, table: args.table, date }),
   );
   const records = await db.nbpRates.bulkGet(ids);
   const map = new Map<string, NbpRateRecord>();
@@ -127,6 +159,7 @@ async function loadCachedRecords(args: {
  */
 async function storeRates(args: {
   currency: string;
+  table: NbpTable;
   dates: string[];
   rateMap: NbpRateMap;
   today: string;
@@ -136,7 +169,7 @@ async function storeRates(args: {
     const rate = args.rateMap.get(date);
     if (rate === undefined && date >= args.today) continue;
     records.push({
-      id: makeRecordId({ currency: args.currency, date }),
+      id: makeRecordId({ currency: args.currency, table: args.table, date }),
       currency: args.currency,
       date,
       rate: rate?.rate ?? null,
@@ -181,9 +214,11 @@ function findUncachedSpans(args: {
 // Public API
 // ---------------------------------------------------------------------------
 
-/** Fetch rates for a date range with IndexedDB caching */
+/** Fetch rates for a date range from one table, with IndexedDB caching */
 export async function getCachedRates(args: {
   currency: string;
+  /** Default: table A. */
+  table?: NbpTable | undefined;
   startDate: string;
   endDate: string;
 }): Promise<NbpRateMap> {
@@ -200,10 +235,13 @@ export async function getCachedRates(args: {
     return result;
   }
 
+  const table = args.table ?? 'A';
+  const key = cacheKey({ currency: upperCurrency, table });
   const today = todayInWarsaw();
   const allDates = eachDay(parseDate(args.startDate), parseDate(args.endDate));
   const cached = await loadCachedRecords({
     currency: upperCurrency,
+    table,
     dates: allDates,
   });
 
@@ -214,18 +252,17 @@ export async function getCachedRates(args: {
 
   if (uncachedSpans.length > 0) {
     log.debug(
-      `getCachedRates(${upperCurrency}): ${String(uncachedSpans.length)} uncached span(s) over ${String(allDates.length)} days`,
+      `getCachedRates(${key}): ${String(uncachedSpans.length)} uncached span(s) over ${String(allDates.length)} days`,
     );
   }
 
   for (const span of uncachedSpans) {
-    log.debug(
-      `getCachedRates(${upperCurrency}): fetching ${span.start}..${span.end}`,
-    );
+    log.debug(`getCachedRates(${key}): fetching ${span.start}..${span.end}`);
     // Spans are fetched sequentially on purpose to avoid hammering the rate-limited NBP API.
     // oxlint-disable-next-line eslint/no-await-in-loop
     const fetched = await fetchRates({
       currency: upperCurrency,
+      table,
       startDate: span.start,
       endDate: span.end,
     });
@@ -233,6 +270,7 @@ export async function getCachedRates(args: {
     // oxlint-disable-next-line eslint/no-await-in-loop -- persist each span before fetching the next
     const stored = await storeRates({
       currency: upperCurrency,
+      table,
       dates: eachDay(parseDate(span.start), parseDate(span.end)),
       rateMap: fetched,
       today,
@@ -265,12 +303,108 @@ export async function getCachedRates(args: {
 }
 
 /**
+ * Walk back from the day before `referenceDate` to the last rate in one table,
+ * skipping weekends and days confirmed to have no table (cached as `rate:
+ * null`). If a date has no cache entry (gap), triggers a prefetch before
+ * continuing. Returns `undefined` when `MAX_WALK_BACK_DAYS` hold no rate.
+ */
+async function walkBack(args: {
+  currency: string;
+  table: NbpTable;
+  referenceDate: Date;
+}): Promise<NbpRate | undefined> {
+  const { currency, table } = args;
+  const today = todayInWarsaw();
+  let candidate = addDays(args.referenceDate, -1);
+
+  for (let i = 0; i < MAX_WALK_BACK_DAYS; i++) {
+    const dateStr = toDateString(candidate);
+
+    // Skip weekends without hitting the cache
+    if (isWeekend(candidate)) {
+      candidate = addDays(candidate, -1);
+      continue;
+    }
+
+    // Check cache for this specific date
+    const recordId = makeRecordId({ currency, table, date: dateStr });
+    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential (stops at first business day with a rate)
+    const record = await db.nbpRates.get(recordId);
+
+    if (record !== undefined && isAuthoritative(record)) {
+      // Cache hit — either a real rate or confirmed holiday (null)
+      if (record.rate !== null) {
+        return {
+          date: record.date,
+          rate: record.rate,
+          currency: record.currency,
+          table: record.table,
+        };
+      }
+      // rate is null → confirmed holiday, walk back further
+      candidate = addDays(candidate, -1);
+      continue;
+    }
+
+    if (dateStr > today) {
+      // The required table cannot exist yet; never request it (NBP: 400).
+      throw new NbpRateNotYetPublishedError({ currency, date: dateStr });
+    }
+
+    // Cache miss — gap detected, prefetch a range around this date. The end
+    // is clamped to today; the start then moves back to keep the full
+    // 93-day window (still a single NBP request).
+    let prefetchStart = toDateString(addDays(candidate, -PREFETCH_DAYS_BEFORE));
+    let prefetchEnd = toDateString(addDays(candidate, PREFETCH_DAYS_AFTER));
+    if (prefetchEnd > today) {
+      prefetchEnd = today;
+      prefetchStart = toDateString(
+        addDays(parseDate(today), -(PREFETCH_WINDOW_DAYS - 1)),
+      );
+    }
+
+    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential
+    await getCachedRates({
+      currency,
+      table,
+      startDate: prefetchStart,
+      endDate: prefetchEnd,
+    });
+
+    // Re-check the same date now that it's cached
+    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential
+    const freshRecord = await db.nbpRates.get(recordId);
+
+    if (freshRecord !== undefined && freshRecord.rate !== null) {
+      return {
+        date: freshRecord.date,
+        rate: freshRecord.rate,
+        currency: freshRecord.currency,
+        table: freshRecord.table,
+      };
+    }
+
+    if (dateStr === today) {
+      // Today's table is not out yet (published around midday Warsaw time), or
+      // today has no table B. Which one is known only tomorrow.
+      throw new NbpRateNotYetPublishedError({ currency, date: dateStr });
+    }
+
+    // Still null (holiday) or somehow missing — walk back
+    candidate = addDays(candidate, -1);
+  }
+
+  return undefined;
+}
+
+/**
  * Get the NBP fixing rate for a reference date.
  *
- * Per Polish tax law, uses the average NBP rate from the last business day
- * BEFORE the reference date. Walks backwards skipping weekends and confirmed
- * holidays (cached as `rate: null`). If a date has no cache entry (gap),
- * triggers a prefetch before continuing.
+ * Art. 11a ust. 1-3 updof: the average NBP rate from the last business day
+ * BEFORE the reference date. The act names no table, so a currency outside
+ * table A uses the last table B announced before that date. Table B is asked
+ * only when table A held no rate for `MAX_WALK_BACK_DAYS`, or from the day in
+ * `TABLE_B_SINCE`; an error on table A is thrown and never falls through.
  *
  * Throws `NbpRateNotYetPublishedError` when the required business day is today
  * (before publication) or in the future, instead of walking back to an older,
@@ -292,88 +426,20 @@ export async function getFixingRate(args: {
       ? parseDate(args.date)
       : addBusinessDays(parseDate(args.date), args.settlementBusinessDays);
   const referenceDateStr = toDateString(referenceDate);
-  const today = todayInWarsaw();
-  let candidate = addDays(referenceDate, -1);
 
-  for (let i = 0; i < MAX_WALK_BACK_DAYS; i++) {
-    const dateStr = toDateString(candidate);
-
-    // Skip weekends without hitting the cache
-    if (isWeekend(candidate)) {
-      candidate = addDays(candidate, -1);
-      continue;
-    }
-
-    // Check cache for this specific date
-    const recordId = makeRecordId({ currency: upperCurrency, date: dateStr });
-    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential (stops at first business day with a rate)
-    const record = await db.nbpRates.get(recordId);
-
-    if (record !== undefined && isAuthoritative(record)) {
-      // Cache hit — either a real rate or confirmed holiday (null)
-      if (record.rate !== null) {
-        return {
-          date: record.date,
-          rate: record.rate,
-          currency: record.currency,
-          table: record.table,
-        };
-      }
-      // rate is null → confirmed holiday, walk back further
-      candidate = addDays(candidate, -1);
-      continue;
-    }
-
-    if (dateStr > today) {
-      // The required table cannot exist yet; never request it (NBP: 400).
-      throw new NbpRateNotYetPublishedError({
-        currency: upperCurrency,
-        date: dateStr,
-      });
-    }
-
-    // Cache miss — gap detected, prefetch a range around this date. The end
-    // is clamped to today; the start then moves back to keep the full
-    // 93-day window (still a single NBP request).
-    let prefetchStart = toDateString(addDays(candidate, -PREFETCH_DAYS_BEFORE));
-    let prefetchEnd = toDateString(addDays(candidate, PREFETCH_DAYS_AFTER));
-    if (prefetchEnd > today) {
-      prefetchEnd = today;
-      prefetchStart = toDateString(
-        addDays(parseDate(today), -(PREFETCH_WINDOW_DAYS - 1)),
-      );
-    }
-
-    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential
-    await getCachedRates({
+  const onlyTableB = isInTableBOn({
+    currency: upperCurrency,
+    date: toDateString(addDays(referenceDate, -1)),
+  });
+  const tables: NbpTable[] = onlyTableB ? ['B'] : ['A', 'B'];
+  for (const table of tables) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- table B is asked only after table A came back empty
+    const rate = await walkBack({
       currency: upperCurrency,
-      startDate: prefetchStart,
-      endDate: prefetchEnd,
+      table,
+      referenceDate,
     });
-
-    // Re-check the same date now that it's cached
-    // oxlint-disable-next-line eslint/no-await-in-loop -- walk-back is inherently sequential
-    const freshRecord = await db.nbpRates.get(recordId);
-
-    if (freshRecord !== undefined && freshRecord.rate !== null) {
-      return {
-        date: freshRecord.date,
-        rate: freshRecord.rate,
-        currency: freshRecord.currency,
-        table: freshRecord.table,
-      };
-    }
-
-    if (dateStr === today) {
-      // Today's table is not out yet (published around midday Warsaw time).
-      throw new NbpRateNotYetPublishedError({
-        currency: upperCurrency,
-        date: dateStr,
-      });
-    }
-
-    // Still null (holiday) or somehow missing — walk back
-    candidate = addDays(candidate, -1);
+    if (rate) return rate;
   }
 
   log.warn(
@@ -400,6 +466,58 @@ export async function getTradeSettlementFixingRate(args: {
 }
 
 /**
+ * Cache the rates of a range from the tables `getFixingRate` will ask, so that
+ * parallel per-row lookups send no requests of their own. Table B is fetched
+ * only when the currency is not in table A: an empty fortnight before the end
+ * of the range proves that, a shorter one may be holidays. An error on table A
+ * is thrown before table B is asked. `currency` must be upper case.
+ */
+async function prefetchRates(args: {
+  currency: string;
+  startDate: string;
+  endDate: string;
+}): Promise<void> {
+  const { currency, startDate } = args;
+  const tableA = await getCachedRates(args);
+
+  const today = todayInWarsaw();
+  const endDate = args.endDate > today ? today : args.endDate;
+  const coversWalkBack =
+    startDate <= toDateString(addDays(parseDate(endDate), -MAX_WALK_BACK_DAYS));
+  const notInTableA =
+    coversWalkBack && [...tableA.values()].every((rate) => rate === undefined);
+
+  if (notInTableA || isInTableBOn({ currency, date: endDate })) {
+    await getCachedRates({ ...args, table: 'B' });
+  }
+}
+
+/**
+ * Fetch the rate of one day for the rates page. A day without a table A rate
+ * also gets the fortnight before it, from the tables `getFixingRate` would ask,
+ * so the last rate announced by that day is shown.
+ */
+export async function fetchRatesForDay(args: {
+  currency: string;
+  date: string;
+}): Promise<void> {
+  const currency = args.currency.toUpperCase();
+  const { date } = args;
+  const rates = await getCachedRates({
+    currency,
+    startDate: date,
+    endDate: date,
+  });
+  if (rates.get(date) !== undefined || date > todayInWarsaw()) return;
+
+  await prefetchRates({
+    currency,
+    startDate: toDateString(addDays(parseDate(date), -MAX_WALK_BACK_DAYS)),
+    endDate: date,
+  });
+}
+
+/**
  * Prefetch a short walk-back window for each carry-in cost date. Carry-ins can
  * be years older than the session, so they are fetched per date instead of
  * widening the session-wide range. Failures are logged; the per-row lookup then
@@ -422,7 +540,7 @@ async function prefetchCarryInRates(args: {
   for (const { currency, date } of windows.values()) {
     try {
       // oxlint-disable-next-line eslint/no-await-in-loop -- sequential to avoid hammering the rate-limited NBP API
-      await getCachedRates({
+      await prefetchRates({
         currency,
         startDate: toDateString(addDays(date, -PREFETCH_DAYS_BEFORE)),
         endDate: toDateString(date),
@@ -546,7 +664,7 @@ export async function fetchRatesForSession(args: {
   );
   const results = await Promise.allSettled(
     currencyList.map((currency) =>
-      getCachedRates({ currency, startDate, endDate }),
+      prefetchRates({ currency, startDate, endDate }),
     ),
   );
   results.forEach((res, i) => {
