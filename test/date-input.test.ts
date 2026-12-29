@@ -7,6 +7,7 @@ import {
   fromDateInput,
   fromDatetimeLocal,
 } from '../src/lib/utils/date-input.js';
+import { parseDate, parseDatetime } from '../src/lib/utils/format-date.js';
 
 void describe('fromDateInput', () => {
   void it('parses as a local date regardless of timezone', () => {
@@ -47,5 +48,24 @@ void describe('fromDatetimeLocal', () => {
     assert.equal(fromDatetimeLocal('2025-03-10'), null);
     assert.equal(fromDatetimeLocal('2025-02-30T10:00'), null);
     assert.equal(fromDatetimeLocal('2025-03-10T25:00'), null);
+  });
+});
+
+void describe('typed dates', () => {
+  void it('parses real dates as local time', () => {
+    assert.deepEqual(parseDate('31.12.2026'), new Date(2026, 11, 31));
+    assert.deepEqual(
+      parseDatetime('31/12/2026, 23:59'),
+      new Date(2026, 11, 31, 23, 59),
+    );
+  });
+
+  void it('rejects dates that would roll over into the next year or month', () => {
+    assert.equal(parseDate('32.12.2026'), null);
+    assert.equal(parseDate('30.02.2026'), null);
+    assert.equal(parseDate('01.13.2026'), null);
+    assert.equal(parseDatetime('32.12.2026, 10:00'), null);
+    assert.equal(parseDatetime('31.12.2026, 24:00'), null);
+    assert.equal(parseDatetime('31.12.2026, 23:60'), null);
   });
 });

@@ -7,6 +7,11 @@
   import AccountField from './AccountField.svelte';
 
   import { m } from '#lib/paraglide/messages.js';
+  import { fromDateInput, fromDatetimeLocal } from '#lib/utils/date-input.js';
+  import {
+    parseNumberInput,
+    type NumberInput,
+  } from '#lib/utils/dividend-input.js';
   import {
     formatDatetime,
     parseDatetime,
@@ -21,11 +26,7 @@
   }
 
   function pickerValueToDate(s: string): Date | null {
-    const result = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/.exec(s);
-    if (!result) return null;
-    const [, Y, M, D, h, mi] = result;
-    const d = new Date(+Y, +M - 1, +D, +h, +mi);
-    return isNaN(d.getTime()) ? null : d;
+    return fromDatetimeLocal(s.replace(' ', 'T'));
   }
 
   let {
@@ -43,6 +44,15 @@
     oncancel: () => void;
   } = $props();
 
+  type TradeField =
+    | 'symbol'
+    | 'datetime'
+    | 'settlementDate'
+    | 'quantity'
+    | 'price'
+    | 'currency'
+    | 'foreignTax';
+
   // Parent wraps this form in `{#key editingId}`, so `initial` is always a
   // fresh snapshot at construction time — intentionally non-reactive here.
   const seed = untrack(() => initial);
@@ -56,14 +66,14 @@
     seed?.datetime ? dateToPickerValue(seed.datetime) : '',
   );
   let type: 'buy' | 'sell' = $state(seed?.type ?? 'buy');
-  let quantity = $state(seed?.quantity?.toString() ?? '');
-  let price = $state(seed?.price?.toString() ?? '');
-  let proceeds = $state(seed?.proceeds?.toString() ?? '');
+  let quantity: NumberInput = $state(seed?.quantity?.toString() ?? '');
+  let price: NumberInput = $state(seed?.price?.toString() ?? '');
+  let proceeds: NumberInput = $state(seed?.proceeds?.toString() ?? '');
   let proceedsManuallyEdited = $state(false);
   let lastAutoSource = $state(
     `${seed?.quantity?.toString() ?? ''}|${seed?.price?.toString() ?? ''}`,
   );
-  let commission = $state(seed?.commission?.toString() ?? '0');
+  let commission: NumberInput = $state(seed?.commission?.toString() ?? '0');
   let commissionCurrency = $state(seed?.commissionCurrency ?? '');
   let currency = $state(seed?.currency ?? 'USD');
   let accountChoice: string | undefined = $state(seed?.account);
@@ -71,18 +81,18 @@
   const account = $derived(
     accountChoice ?? (accounts.length === 1 ? accounts[0] : undefined),
   );
-  let foreignTax = $state(seed?.foreignTax?.toString() ?? '');
+  let settlementDate = $state(
+    seed?.settlementDate
+      ? dateToPickerValue(seed.settlementDate).slice(0, 10)
+      : '',
+  );
+  let foreignTax: NumberInput = $state(seed?.foreignTax?.toString() ?? '');
   let foreignTaxDate = $state(
     seed?.foreignTaxDate
       ? dateToPickerValue(seed.foreignTaxDate).slice(0, 10)
       : '',
   );
-  let errors: Partial<
-    Record<
-      'symbol' | 'datetime' | 'quantity' | 'price' | 'currency' | 'foreignTax',
-      string
-    >
-  > = $state({});
+  let errors: Partial<Record<TradeField, string>> = $state({});
 
   // Anchor the picker view to the session year when no date is set yet.
   // This only seeds svelty-picker's internal value; the text input stays
@@ -94,10 +104,9 @@
   });
 
   function computedProceeds(): number | null {
-    const qty = parseFloat(quantity);
-    const p = parseFloat(price);
-    if (isNaN(qty) || isNaN(p)) return null;
-    return qty * p;
+    const auto =
+      (parseNumberInput(quantity) ?? NaN) * (parseNumberInput(price) ?? NaN);
+    return Number.isFinite(auto) ? auto : null;
   }
 
   function formatAutoProceeds(value: number): string {
@@ -121,7 +130,8 @@
 
   function handleProceedsInput() {
     const auto = computedProceeds();
-    if (proceeds.trim() === '') {
+    const entered = parseNumberInput(proceeds);
+    if (entered === undefined) {
       proceedsManuallyEdited = false;
       if (auto !== null) {
         proceeds = formatAutoProceeds(auto);
@@ -129,7 +139,7 @@
       return;
     }
     proceedsManuallyEdited =
-      auto === null || proceeds.trim() !== formatAutoProceeds(auto);
+      auto === null || entered !== Number(formatAutoProceeds(auto));
   }
 
   function handleDatetimeInput() {
@@ -147,31 +157,31 @@
   }
 
   function validate(): boolean {
-    const e: Partial<
-      Record<
-        | 'symbol'
-        | 'datetime'
-        | 'quantity'
-        | 'price'
-        | 'currency'
-        | 'foreignTax',
-        string
-      >
-    > = {};
+    const e: Partial<Record<TradeField, string>> = {};
     if (!symbol.trim()) e.symbol = m.data_validation_required();
     if (!datetimeText.trim()) {
       e.datetime = m.data_validation_required();
     } else if (!parsedDatetime) {
       e.datetime = datetimePlaceholder();
     }
-    const qty = parseFloat(quantity);
+    if (settlementDate && parsedDatetime) {
+      const settled = fromDateInput(settlementDate);
+      const tradeDay = fromDateInput(
+        dateToPickerValue(parsedDatetime).slice(0, 10),
+      );
+      if (!settled) e.settlementDate = m.tradeinput_date_invalid();
+      else if (tradeDay && settled < tradeDay) {
+        e.settlementDate = m.tradeinput_settlement_before_trade();
+      }
+    }
+    const qty = parseNumberInput(quantity) ?? NaN;
     if (isNaN(qty) || qty <= 0)
       e.quantity = m.data_validation_must_be_positive();
-    const p = parseFloat(price);
+    const p = parseNumberInput(price) ?? NaN;
     if (isNaN(p) || p < 0) e.price = m.data_validation_must_be_non_negative();
     if (!currency.trim()) e.currency = m.data_validation_required();
-    if (type === 'sell' && foreignTax.trim() !== '') {
-      const ft = parseFloat(foreignTax);
+    if (type === 'sell') {
+      const ft = parseNumberInput(foreignTax) ?? 0;
       if (isNaN(ft) || ft < 0)
         e.foreignTax = m.data_validation_must_be_non_negative();
     }
@@ -183,13 +193,11 @@
     event.preventDefault();
     if (!validate()) return;
 
-    const qty = parseFloat(quantity);
-    const p = parseFloat(price);
-    const proc = proceeds ? parseFloat(proceeds) : qty * p;
-    const comm = parseFloat(commission) || 0;
-    const ft =
-      type === 'sell' && foreignTax.trim() !== '' ? parseFloat(foreignTax) : 0;
-    const ftDate = ft > 0 ? pickerValueToDate(`${foreignTaxDate} 00:00`) : null;
+    const qty = parseNumberInput(quantity) ?? 0;
+    const p = parseNumberInput(price) ?? 0;
+    const proc = parseNumberInput(proceeds) ?? qty * p;
+    const comm = parseNumberInput(commission) ?? 0;
+    const ft = type === 'sell' ? (parseNumberInput(foreignTax) ?? 0) : 0;
 
     onsave({
       symbol: symbol.trim().toUpperCase(),
@@ -205,8 +213,11 @@
       ).toUpperCase(),
       type,
       account,
-      ...(ft > 0 ? { foreignTax: ft } : {}),
-      ...(ftDate ? { foreignTaxDate: ftDate } : {}),
+      // Always present: `undefined` clears a stored value on edit.
+      settlementDate: fromDateInput(settlementDate) ?? undefined,
+      foreignTax: ft > 0 ? ft : undefined,
+      foreignTaxDate:
+        ft > 0 ? (fromDateInput(foreignTaxDate) ?? undefined) : undefined,
     });
   }
 </script>
@@ -281,6 +292,24 @@
       </div>
       {#if errors.datetime}
         <span class="text-xs text-red-500">{errors.datetime}</span>
+      {/if}
+    </div>
+    <div>
+      <label
+        for="trade-settlement-date"
+        class="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400"
+      >
+        {m.tradeinput_settlement_date()}
+      </label>
+      <input
+        id="trade-settlement-date"
+        type="date"
+        bind:value={settlementDate}
+        aria-describedby="trade-settlement-help"
+        class="w-full rounded border border-slate-300 px-2 py-1.5 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+      />
+      {#if errors.settlementDate}
+        <span class="text-xs text-red-500">{errors.settlementDate}</span>
       {/if}
     </div>
     <div>
@@ -451,6 +480,12 @@
       </div>
     {/if}
   </div>
+  <p
+    id="trade-settlement-help"
+    class="text-xs text-slate-500 dark:text-slate-400"
+  >
+    {m.tradeinput_settlement_help()}
+  </p>
   {#if type === 'sell'}
     <div class="space-y-1 text-xs text-slate-500 dark:text-slate-400">
       <p>{m.data_foreign_tax_help_treaty()}</p>

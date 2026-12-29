@@ -1,7 +1,8 @@
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
-function build(
+/** Local date from calendar parts (month 1-12), or null when they don't exist. */
+export function localDate(
   y: number,
   mo: number,
   d: number,
@@ -25,7 +26,7 @@ function build(
 export function fromDateInput(v: string): Date | null {
   const match = DATE_RE.exec(v);
   if (!match) return null;
-  return build(+match[1], +match[2], +match[3]);
+  return localDate(+match[1], +match[2], +match[3]);
 }
 
 /**
@@ -35,7 +36,7 @@ export function fromDateInput(v: string): Date | null {
 export function fromDatetimeLocal(v: string): Date | null {
   const match = DATETIME_RE.exec(v);
   if (!match) return null;
-  return build(
+  return localDate(
     +match[1],
     +match[2],
     +match[3],

@@ -1,3 +1,5 @@
+import { localDate } from './date-input.js';
+
 import { getLocale } from '#lib/paraglide/runtime.js';
 
 const localeMap: Record<string, string> = {
@@ -73,7 +75,7 @@ export function datePlaceholder(): string {
 /**
  * Parse a locale-formatted datetime string (e.g. "11/04/2026, 14:30" or
  * "11.04.2026, 14:30") into a Date. Accepts `/`, `.`, or `-` as date
- * separators. Returns null if unparseable.
+ * separators. Returns null if unparseable or not a real date (32.12.2026).
  */
 const datetimeRe =
   /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})[,\s]+(\d{1,2}):(\d{2})$/;
@@ -82,14 +84,12 @@ export function parseDatetime(input: string): Date | null {
   const result = datetimeRe.exec(input.trim());
   if (!result) return null;
   const [, day, month, year, hour, minute] = result;
-  const d = new Date(+year, +month - 1, +day, +hour, +minute);
-  if (isNaN(d.getTime())) return null;
-  return d;
+  return localDate(+year, +month, +day, +hour, +minute);
 }
 
 /**
  * Parse a locale-formatted date string (e.g. "11/04/2026" or "11.04.2026") into
- * a Date. Returns null if unparseable.
+ * a Date. Returns null if unparseable or not a real date (32.12.2026).
  */
 const dateRe = /^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/;
 
@@ -97,9 +97,7 @@ export function parseDate(input: string): Date | null {
   const result = dateRe.exec(input.trim());
   if (!result) return null;
   const [, day, month, year] = result;
-  const d = new Date(+year, +month - 1, +day);
-  if (isNaN(d.getTime())) return null;
-  return d;
+  return localDate(+year, +month, +day);
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');

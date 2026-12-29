@@ -3,10 +3,17 @@
   import { isIncentiveBuy } from '../../core/tax/incentive.js';
   import type { IncentiveRegime, Trade } from '../../core/types.js';
 
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { setIncentiveRegimeForSymbol } from '#lib/services/incentive.js';
 
   let { sessionId, trades }: { sessionId: string; trades: Trade[] } = $props();
+
+  const sources = pickLegalSources({
+    keys: ['art22', 'art23', 'art24', 'kis718771'],
+  });
 
   const symbols = $derived([
     ...new Set(trades.filter((t) => isIncentiveBuy(t)).map((t) => t.symbol)),
@@ -31,6 +38,15 @@
       <p>{m.data_incentive_help_qualifying()}</p>
       <p>{m.data_incentive_help_taxed()}</p>
       <p>{m.data_incentive_help_check()}</p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <a
+          href={localizeHref('/docs/ibi/rsu')}
+          class="underline underline-offset-2"
+        >
+          {m.nav_docs_ibi_rsu()}
+        </a>
+        <GroundingLinks {sources} />
+      </div>
     </div>
   </details>
   <div class="flex flex-wrap items-center gap-3 text-xs">

@@ -3,23 +3,32 @@
   import { Pencil, Plus, Trash2 } from '@lucide/svelte';
   import { untrack } from 'svelte';
 
-  import type { CorporateAction } from '../../core/types.js';
+  import type { CorporateAction, MergerTreatment } from '../../core/types.js';
   import AccountField from './AccountField.svelte';
   import EmptyState from './EmptyState.svelte';
   import TransferForm from './TransferForm.svelte';
 
   import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type CorporateActionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { listSessionAccounts } from '#lib/services/accounts.js';
   import {
     addTransfer,
     updateCorporateAction,
     deleteCorporateAction,
+    suggestMergerTreatment,
   } from '#lib/services/data.js';
   import { formatAccount } from '#lib/utils/account.js';
   import { fromDatetimeLocal } from '#lib/utils/date-input.js';
+  import {
+    describeEntryError,
+    parseNumberInput,
+    type NumberInput,
+  } from '#lib/utils/dividend-input.js';
   import { formatDatetime, toDatetimeLocal } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
   import type { TransferPrefill } from '#lib/utils/transfer-link.js';
@@ -37,11 +46,26 @@
     onprefillused?: (() => void) | undefined;
   } = $props();
 
-  const records = useLiveQuery(() =>
-    db.corporateActions.where('sessionId').equals(sessionId).sortBy('datetime'),
+  const records = useLiveQuery(
+    () =>
+      db.corporateActions
+        .where('sessionId')
+        .equals(sessionId)
+        .sortBy('datetime'),
+    { deps: () => sessionId },
   );
 
-  const accounts = useLiveQuery(() => listSessionAccounts({ sessionId }));
+  const accounts = useLiveQuery(() => listSessionAccounts({ sessionId }), {
+    deps: () => sessionId,
+  });
+
+  const sources = pickLegalSources({
+    keys: ['art22', 'art24', 'art30a', 'kis718309'],
+  });
+
+  const hasMerger = $derived(
+    (records.current ?? []).some((row) => row.type === 'merger'),
+  );
 
   const showAccount = $derived((accounts.current?.length ?? 0) > 1);
 
@@ -105,6 +129,11 @@
   let editConversionRatio = $state('');
   let editCashPerShare = $state('');
   let editCashCurrency = $state('');
+  let editNewSharesValue: NumberInput = $state('');
+  // No preselection: the user has to choose.
+  let editTreatment: MergerTreatment | '' = $state('');
+  let neutralConfirmed = $state(false);
+  let editError = $state('');
   let editAccount: string | undefined = $state(undefined);
   let deleteTarget: CorporateActionRecord | null = $state(null);
 
@@ -128,31 +157,60 @@
     editConversionRatio = String(row.conversionRatio ?? '');
     editCashPerShare = String(row.cashPerShare ?? '');
     editCashCurrency = row.cashCurrency ?? '';
+    editNewSharesValue = row.newSharesValue;
+    editTreatment = row.mergerTreatment ?? '';
+    neutralConfirmed = row.mergerTreatment === 'neutral';
+    editError = '';
     editAccount = row.account;
   }
 
   async function saveEdit() {
     if (editingId === null) return;
     const datetime = fromDatetimeLocal(editDatetime);
-    if (!datetime) return;
+    if (!datetime) {
+      editError = m.tradeinput_date_invalid();
+      return;
+    }
+    const isMerger = editType === 'merger';
+    if (isMerger && editTreatment === 'neutral' && !neutralConfirmed) {
+      editError = m.merger_neutral_confirm_required();
+      return;
+    }
+    try {
+      await updateCorporateAction({
+        id: editingId,
+        changes: {
+          type: editType,
+          symbol: editSymbol.trim().toUpperCase(),
+          isin: editIsin.trim() || undefined,
+          datetime,
+          numerator: parseFloat(editNumerator) || 0,
+          denominator: parseFloat(editDenominator) || 0,
+          targetSymbol: editTargetSymbol.trim().toUpperCase() || undefined,
+          targetIsin: editTargetIsin.trim() || undefined,
+          conversionRatio: parseFloat(editConversionRatio) || undefined,
+          cashPerShare: parseFloat(editCashPerShare) || undefined,
+          cashCurrency: editCashCurrency.trim().toUpperCase() || undefined,
+          account: editAccount,
+          ...(isMerger
+            ? {
+                newSharesValue: parseNumberInput(editNewSharesValue),
+                mergerTreatment: editTreatment || undefined,
+              }
+            : {}),
+        },
+      });
+      editingId = null;
+    } catch (e) {
+      editError = describeEntryError(e);
+    }
+  }
+
+  async function confirmTaxable(id: number) {
     await updateCorporateAction({
-      id: editingId,
-      changes: {
-        type: editType,
-        symbol: editSymbol.trim().toUpperCase(),
-        isin: editIsin.trim() || undefined,
-        datetime,
-        numerator: parseFloat(editNumerator) || 0,
-        denominator: parseFloat(editDenominator) || 0,
-        targetSymbol: editTargetSymbol.trim().toUpperCase() || undefined,
-        targetIsin: editTargetIsin.trim() || undefined,
-        conversionRatio: parseFloat(editConversionRatio) || undefined,
-        cashPerShare: parseFloat(editCashPerShare) || undefined,
-        cashCurrency: editCashCurrency.trim().toUpperCase() || undefined,
-        account: editAccount,
-      },
+      id,
+      changes: { mergerTreatment: 'taxable' },
     });
-    editingId = null;
   }
 
   async function handleDelete() {
@@ -196,6 +254,29 @@
         />
       {/key}
     </div>
+  {/if}
+
+  {#if hasMerger}
+    <details
+      class="mb-3 rounded-md border border-slate-200 p-3 text-xs text-slate-600 dark:border-slate-700 dark:text-slate-300"
+    >
+      <summary class="cursor-pointer font-medium">
+        {m.merger_guide_summary()}
+      </summary>
+      <div class="mt-2 space-y-2">
+        <p>{m.merger_guide_neutral()}</p>
+        <p>{m.merger_guide_taxable()}</p>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <a
+            href={localizeHref('/docs/pit-38')}
+            class="underline underline-offset-2"
+          >
+            {m.nav_docs_pit38()}
+          </a>
+          <GroundingLinks {sources} />
+        </div>
+      </div>
+    </details>
   {/if}
 
   {#if !records.current || records.current.length === 0}
@@ -363,6 +444,55 @@
                           class="w-24 rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
                         />
                       </div>
+                      <label
+                        class="flex flex-col gap-0.5 text-xs text-slate-500 dark:text-slate-400"
+                        title={m.merger_new_shares_value_hint()}
+                      >
+                        {m.merger_new_shares_value()}
+                        <input
+                          type="number"
+                          step="any"
+                          min="0"
+                          bind:value={editNewSharesValue}
+                          onkeydown={handleKeydown}
+                          class="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        />
+                        <span>{m.merger_new_shares_value_hint()}</span>
+                      </label>
+                      <label
+                        class="flex flex-col gap-0.5 text-xs text-slate-500 dark:text-slate-400"
+                      >
+                        {m.merger_treatment()}
+                        <select
+                          bind:value={editTreatment}
+                          class="rounded border border-slate-300 px-2 py-1 text-sm dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                          <option value="">{m.merger_unset()}</option>
+                          <option value="neutral">{m.merger_neutral()}</option>
+                          <option value="taxable">{m.merger_taxable()}</option>
+                        </select>
+                      </label>
+                      {#if editTreatment === 'neutral'}
+                        <label
+                          class="flex max-w-sm items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
+                        >
+                          <input
+                            type="checkbox"
+                            bind:checked={neutralConfirmed}
+                            class="mt-0.5"
+                          />
+                          <span>{m.merger_neutral_confirm()}</span>
+                        </label>
+                      {:else if
+                        editTreatment === 'taxable' &&
+                        parseNumberInput(editNewSharesValue) === undefined
+                      }
+                        <p
+                          class="max-w-sm text-xs text-amber-700 dark:text-amber-300"
+                        >
+                          {m.merger_value_missing()}
+                        </p>
+                      {/if}
                     </div>
                   {/if}
                 </td>
@@ -382,6 +512,11 @@
                       {m.data_cancel()}
                     </button>
                   </div>
+                  {#if editError}
+                    <span role="alert" class="text-xs text-red-500">
+                      {editError}
+                    </span>
+                  {/if}
                 </td>
               </tr>
             {:else}
@@ -468,6 +603,44 @@
                             ({m.data_merger_taxable()})
                           </span>
                         </span>
+                      {/if}
+                      {#if row.mergerTreatment}
+                        <span class="text-xs">
+                          {m.merger_treatment()}:
+                          {row.mergerTreatment === 'neutral'
+                            ? m.merger_neutral()
+                            : m.merger_taxable()}
+                        </span>
+                        {#if
+                          row.mergerTreatment === 'taxable' &&
+                          row.newSharesValue === undefined
+                        }
+                          <span
+                            class="text-xs text-amber-700 dark:text-amber-300"
+                          >
+                            {m.merger_value_missing()}
+                          </span>
+                        {/if}
+                      {:else}
+                        <span
+                          class="max-w-sm text-xs text-amber-700 dark:text-amber-300"
+                        >
+                          {m.merger_unset_note()}
+                          {#if suggestMergerTreatment(row) === 'taxable'}
+                            {m.merger_suggest_taxable()}
+                          {/if}
+                        </span>
+                        {#if suggestMergerTreatment(row) === 'taxable'}
+                          <button
+                            type="button"
+                            onclick={() =>
+                              void confirmTaxable(row.id as number)
+                            }
+                            class="self-start rounded border border-amber-400 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-200"
+                          >
+                            {m.merger_confirm_taxable()}
+                          </button>
+                        {/if}
                       {/if}
                     </div>
                   {/if}

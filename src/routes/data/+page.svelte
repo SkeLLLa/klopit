@@ -8,6 +8,7 @@
   import DataTabs, { type TabId } from './DataTabs.svelte';
   import DividendsTable from './DividendsTable.svelte';
   import EmptyState from './EmptyState.svelte';
+  import OtherCostsTable from './OtherCostsTable.svelte';
   import SessionBar from './SessionBar.svelte';
   import SessionInfo from './SessionInfo.svelte';
   import SkippedTable from './SkippedTable.svelte';
@@ -21,6 +22,7 @@
     isCarryInCostMissing,
     isCarryInIgnored,
   } from '#lib/services/carry-in.js';
+  import { describeImportWarning } from '#lib/services/import-warnings.js';
   import {
     deriveImportWarnings,
     mergeImportWarnings,
@@ -82,82 +84,102 @@
     corporateActions: number;
     creditInterest: number;
     carryIn: number;
+    otherCosts: number;
   }
 
-  const allCounts = useLiveQuery<TabCounts>(async () => {
-    if (!activeSessionId) {
+  const allCounts = useLiveQuery<TabCounts>(
+    async () => {
+      if (!activeSessionId) {
+        return {
+          trades: 0,
+          dividends: 0,
+          withholding: 0,
+          corporateActions: 0,
+          creditInterest: 0,
+          carryIn: 0,
+          otherCosts: 0,
+        };
+      }
+      const [
+        trades,
+        dividends,
+        withholding,
+        corporateActions,
+        creditInterest,
+        carryIn,
+        otherCosts,
+      ] = await Promise.all([
+        db.trades.where('sessionId').equals(activeSessionId).count(),
+        db.dividends.where('sessionId').equals(activeSessionId).count(),
+        db.withholdingTaxes.where('sessionId').equals(activeSessionId).count(),
+        db.corporateActions.where('sessionId').equals(activeSessionId).count(),
+        db.creditInterests.where('sessionId').equals(activeSessionId).count(),
+        db.carryInPositions.where('sessionId').equals(activeSessionId).count(),
+        db.otherCosts.where('sessionId').equals(activeSessionId).count(),
+      ]);
       return {
-        trades: 0,
-        dividends: 0,
-        withholding: 0,
-        corporateActions: 0,
-        creditInterest: 0,
-        carryIn: 0,
+        trades,
+        dividends,
+        withholding,
+        corporateActions,
+        creditInterest,
+        carryIn,
+        otherCosts,
       };
-    }
-    const [
-      trades,
-      dividends,
-      withholding,
-      corporateActions,
-      creditInterest,
-      carryIn,
-    ] = await Promise.all([
-      db.trades.where('sessionId').equals(activeSessionId).count(),
-      db.dividends.where('sessionId').equals(activeSessionId).count(),
-      db.withholdingTaxes.where('sessionId').equals(activeSessionId).count(),
-      db.corporateActions.where('sessionId').equals(activeSessionId).count(),
-      db.creditInterests.where('sessionId').equals(activeSessionId).count(),
-      db.carryInPositions.where('sessionId').equals(activeSessionId).count(),
-    ]);
-    return {
-      trades,
-      dividends,
-      withholding,
-      corporateActions,
-      creditInterest,
-      carryIn,
-    };
-  });
+    },
+    { deps: () => activeSessionId },
+  );
   // Carry-ins without an acquisition cost (imported from MTM or legacy rows),
   // except rows the last calculation did not use.
-  const carryInsMissingCost = useLiveQuery<string[]>(async () => {
-    if (!activeSessionId) return [];
-    const [rows, summary] = await Promise.all([
-      db.carryInPositions.where('sessionId').equals(activeSessionId).toArray(),
-      db.taxSummaries.get(activeSessionId),
-    ]);
-    const warnings = summary?.carryInWarnings ?? [];
-    return [
-      ...new Set(
-        rows
-          .filter(
-            (row) =>
-              isCarryInCostMissing(row) && !isCarryInIgnored(row, warnings),
-          )
-          .map((row) => row.symbol),
-      ),
-    ];
-  });
+  const carryInsMissingCost = useLiveQuery<string[]>(
+    async () => {
+      if (!activeSessionId) return [];
+      const [rows, summary] = await Promise.all([
+        db.carryInPositions
+          .where('sessionId')
+          .equals(activeSessionId)
+          .toArray(),
+        db.taxSummaries.get(activeSessionId),
+      ]);
+      const warnings = summary?.carryInWarnings ?? [];
+      return [
+        ...new Set(
+          rows
+            .filter(
+              (row) =>
+                isCarryInCostMissing(row) && !isCarryInIgnored(row, warnings),
+            )
+            .map((row) => row.symbol),
+        ),
+      ];
+    },
+    { deps: () => activeSessionId },
+  );
   // RSU / ESPP lots without a chosen regime make the result a draft.
-  const incentiveMissingRegime = useLiveQuery<string[]>(async () => {
-    if (!activeSessionId) return [];
-    return symbolsMissingIncentiveRegime(
-      await db.trades.where('sessionId').equals(activeSessionId).toArray(),
-    );
-  });
-  const schwabFmvNotice = useLiveQuery<boolean>(async () => {
-    if (!activeSessionId) return false;
-    const session = await db.sessions.get(activeSessionId);
-    if (!session || session.schwabFmvNoticeDismissed) return false;
-    return needsSchwabFmvNotice({
-      files: session.files,
-      trades: await db.trades
-        .where('sessionId')
-        .equals(activeSessionId)
-        .toArray(),
-    });
-  });
+  const incentiveMissingRegime = useLiveQuery<string[]>(
+    async () => {
+      if (!activeSessionId) return [];
+      return symbolsMissingIncentiveRegime(
+        await db.trades.where('sessionId').equals(activeSessionId).toArray(),
+      );
+    },
+    { deps: () => activeSessionId },
+  );
+  const schwabFmvNotice = useLiveQuery<boolean>(
+    async () => {
+      if (!activeSessionId) return false;
+      const session = await db.sessions.get(activeSessionId);
+      if (!session || session.schwabFmvNoticeDismissed) return false;
+      return needsSchwabFmvNotice({
+        files: session.files,
+        trades: await db.trades
+          .where('sessionId')
+          .equals(activeSessionId)
+          .toArray(),
+      });
+    },
+    { deps: () => activeSessionId },
+  );
   const inMemorySkippedRows = $derived(
     activeSessionId
       ? skippedRowsStore.getSkippedRows({ sessionId: activeSessionId })
@@ -188,8 +210,28 @@
     withholding: allCounts.current?.withholding ?? 0,
     corporateActions: allCounts.current?.corporateActions ?? 0,
     carryIn: allCounts.current?.carryIn ?? 0,
+    otherCosts: allCounts.current?.otherCosts ?? 0,
     skipped: skippedCount,
   });
+
+  // Every table that can produce income on its own: a refund of withholding tax
+  // is added back (art. 45 ust. 3a) and a merger can pay cash.
+  const hasData = $derived(
+    counts.trades +
+      counts.dividends +
+      counts.interest +
+      counts.withholding +
+      counts.corporateActions >
+      0,
+  );
+  const queryFailed = $derived(
+    [
+      allCounts,
+      carryInsMissingCost,
+      incentiveMissingRegime,
+      schwabFmvNotice,
+    ].some((query) => query.error !== undefined),
+  );
 
   // --- Dialogs ---
   let showDeleteSessionConfirm = $state(false);
@@ -240,8 +282,20 @@
       <ActionBar
         sessionId={activeSession.id}
         session={activeSession}
-        hasData={counts.trades > 0 || counts.dividends > 0}
+        {hasData}
       />
+
+      {#if queryFailed}
+        <p role="alert" class="text-sm text-red-600 dark:text-red-400">
+          {m.tradeinput_query_failed()}
+        </p>
+      {/if}
+
+      {#if activeSession.year >= 2027}
+        <p class="text-xs text-slate-500 dark:text-slate-400">
+          {m.tradeinput_oki_notice()}
+        </p>
+      {/if}
 
       {#if importWarnings.length > 0}
         <details
@@ -262,8 +316,8 @@
             })}
           </summary>
           <ul class="mt-2 list-disc space-y-1 pl-5 text-xs">
-            {#each importWarnings as warning (warning.section + warning.kind)}
-              <li>{warning.message}</li>
+            {#each importWarnings as warning, i (i)}
+              <li>{describeImportWarning({ warning })}</li>
             {/each}
           </ul>
         </details>
@@ -337,7 +391,10 @@
               sessionYear={activeSession.year}
             />
           {:else if tab === 'dividends'}
-            <DividendsTable sessionId={activeSession.id} />
+            <DividendsTable
+              sessionId={activeSession.id}
+              sessionYear={activeSession.year}
+            />
           {:else if tab === 'interest'}
             <CreditInterestTable sessionId={activeSession.id} />
           {:else if tab === 'withholding'}
@@ -354,6 +411,8 @@
               sessionId={activeSession.id}
               sessionYear={activeSession.year}
             />
+          {:else if tab === 'otherCosts'}
+            <OtherCostsTable sessionId={activeSession.id} />
           {:else if tab === 'skipped'}
             <SkippedTable sessionId={activeSession.id} />
           {/if}

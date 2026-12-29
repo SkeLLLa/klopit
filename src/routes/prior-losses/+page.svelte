@@ -1,6 +1,8 @@
 <script lang="ts">
   import { AlertCircle, ArrowRight, Info } from '@lucide/svelte';
 
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import PriorLossTable from '#lib/components/PriorLossTable.svelte';
   import { m } from '#lib/paraglide/messages.js';
   import { localizeHref } from '#lib/paraglide/runtime.js';
@@ -8,6 +10,8 @@
   import { useSessionBootstrap } from '#lib/utils/use-session-bootstrap.svelte.js';
 
   pageTitle.set(m.page_prior_losses());
+
+  const sources = pickLegalSources({ keys: ['art9', 'mfLosses'] });
 
   // Bootstrap session state if user lands here directly.
   const bootstrap = useSessionBootstrap();
@@ -31,7 +35,20 @@
     class="flex items-start gap-2 rounded border border-blue-200 bg-blue-50 px-3 py-2 text-xs text-blue-800 dark:border-blue-500/40 dark:bg-blue-500/10 dark:text-blue-200"
   >
     <Info size={14} class="mt-0.5 shrink-0" />
-    <span>{m.prior_losses_cap_explainer()}</span>
+    <div class="space-y-1">
+      <p>{m.prior_losses_cap_explainer()}</p>
+      <p>{m.lossmethod_explain_half()}</p>
+      <p>{m.lossmethod_explain_one_off()}</p>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <a
+          href={localizeHref('/docs/pit-38')}
+          class="underline underline-offset-2"
+        >
+          {m.nav_docs_pit38()}
+        </a>
+        <GroundingLinks {sources} />
+      </div>
+    </div>
   </div>
 
   {#if !session}

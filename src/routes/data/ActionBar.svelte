@@ -5,6 +5,7 @@
 
   import type { SessionRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { InputsChangedError } from '#lib/services/session.js';
   import { calculateSessionTaxes } from '#lib/services/tax.js';
   import { isSessionStale } from '#lib/utils/stale.js';
 
@@ -37,7 +38,12 @@
     try {
       await calculateSessionTaxes({ sessionId });
     } catch (e) {
-      recalcError = e instanceof Error ? e.message : String(e);
+      recalcError =
+        e instanceof InputsChangedError
+          ? m.tradeinput_inputs_changed()
+          : m.data_recalculate_error({
+              error: e instanceof Error ? e.message : String(e),
+            });
     } finally {
       recalculating = false;
     }
@@ -65,7 +71,7 @@
       </p>
       {#if recalcError}
         <p role="alert" class="text-xs text-red-600 dark:text-red-400">
-          {m.data_recalculate_error({ error: recalcError })}
+          {recalcError}
         </p>
       {/if}
     </div>

@@ -12,24 +12,33 @@
     deleteCreditInterest,
   } from '#lib/services/data.js';
   import { fromDateInput } from '#lib/utils/date-input.js';
+  import {
+    describeEntryError,
+    parseNumberInput,
+    type NumberInput,
+  } from '#lib/utils/dividend-input.js';
   import { formatDate, toDateInput } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
   let { sessionId }: { sessionId: string } = $props();
 
-  const interests = useLiveQuery(() =>
-    db.creditInterests.where('sessionId').equals(sessionId).sortBy('date'),
+  const interests = useLiveQuery(
+    () =>
+      db.creditInterests.where('sessionId').equals(sessionId).sortBy('date'),
+    { deps: () => sessionId },
   );
 
   let editingId: number | null = $state(null);
   let editDate = $state('');
-  let editAmount = $state('');
+  let editAmount: NumberInput = $state('');
+  let editError = $state('');
   let editCurrency = $state('');
   let editDescription = $state('');
   let deleteTarget: CreditInterestRecord | null = $state(null);
 
   function startEdit(row: CreditInterestRecord) {
     editingId = row.id as number;
+    editError = '';
     editDate = toDateInput(row.date);
     editAmount = String(row.amount);
     editCurrency = row.currency;
@@ -39,17 +48,24 @@
   async function saveEdit() {
     if (editingId === null) return;
     const date = fromDateInput(editDate);
-    if (!date) return;
-    await updateCreditInterest({
-      id: editingId,
-      changes: {
-        date,
-        amount: parseFloat(editAmount),
-        currency: editCurrency.trim().toUpperCase(),
-        description: editDescription.trim(),
-      },
-    });
-    editingId = null;
+    if (!date) {
+      editError = m.tradeinput_date_invalid();
+      return;
+    }
+    try {
+      await updateCreditInterest({
+        id: editingId,
+        changes: {
+          date,
+          amount: parseNumberInput(editAmount) ?? NaN,
+          currency: editCurrency.trim().toUpperCase(),
+          description: editDescription.trim(),
+        },
+      });
+      editingId = null;
+    } catch (e) {
+      editError = describeEntryError(e);
+    }
   }
 
   async function handleDelete() {
@@ -137,6 +153,11 @@
                       {m.data_cancel()}
                     </button>
                   </div>
+                  {#if editError}
+                    <span role="alert" class="text-xs text-red-500">
+                      {editError}
+                    </span>
+                  {/if}
                 </td>
               </tr>
             {:else}

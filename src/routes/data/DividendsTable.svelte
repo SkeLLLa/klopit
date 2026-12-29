@@ -7,15 +7,19 @@
   import EmptyState from './EmptyState.svelte';
 
   import DeleteConfirm from '#lib/components/DeleteConfirm.svelte';
+  import GroundingLinks from '#lib/components/docs/GroundingLinks.svelte';
+  import { pickLegalSources } from '#lib/components/docs/sources.js';
   import MissingIsinLookup from '#lib/components/ui/MissingIsinLookup.svelte';
   import { db, type DividendRecord } from '#lib/db.js';
   import { m } from '#lib/paraglide/messages.js';
+  import { localizeHref } from '#lib/paraglide/runtime.js';
   import { resolveDividendCountry } from '#lib/services/country-overrides.js';
   import {
     saveDividend,
     deleteDividend,
     listDividendWithholding,
   } from '#lib/services/data.js';
+  import { describeEntryError } from '#lib/utils/dividend-input.js';
   import { formatDate } from '#lib/utils/format-date.js';
   import { useLiveQuery } from '#lib/utils/live-query.svelte.js';
 
@@ -24,12 +28,14 @@
     sessionYear,
   }: { sessionId: string; sessionYear?: number | undefined } = $props();
 
-  const dividends = useLiveQuery(() =>
-    db.dividends.where('sessionId').equals(sessionId).sortBy('date'),
+  const dividends = useLiveQuery(
+    () => db.dividends.where('sessionId').equals(sessionId).sortBy('date'),
+    { deps: () => sessionId },
   );
 
-  const withholding = useLiveQuery(() =>
-    listDividendWithholding({ sessionId }),
+  const withholding = useLiveQuery(
+    () => listDividendWithholding({ sessionId }),
+    { deps: () => sessionId },
   );
 
   const linked = (id: number | undefined) =>
@@ -44,18 +50,31 @@
     (excludeDividendId?: number) => (symbol: string, isin: string) =>
       resolveDividendCountry({ sessionId, symbol, isin, excludeDividendId });
 
+  const sources = pickLegalSources({ keys: ['art30a'] });
+
+  let saveError = $state('');
   let showAddForm = $state(false);
   let editingId: number | null = $state(null);
   let deleteTarget: DividendRecord | null = $state(null);
 
   async function handleAdd(result: DividendFormResult) {
-    await saveDividend({ sessionId, ...result });
-    showAddForm = false;
+    saveError = '';
+    try {
+      await saveDividend({ sessionId, ...result });
+      showAddForm = false;
+    } catch (e) {
+      saveError = describeEntryError(e);
+    }
   }
 
   async function handleUpdate(id: number, result: DividendFormResult) {
-    await saveDividend({ sessionId, id, ...result });
-    editingId = null;
+    saveError = '';
+    try {
+      await saveDividend({ sessionId, id, ...result });
+      editingId = null;
+    } catch (e) {
+      saveError = describeEntryError(e);
+    }
   }
 
   async function handleDelete() {
@@ -66,10 +85,27 @@
 </script>
 
 <div>
+  <div
+    class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400"
+  >
+    <a
+      href={localizeHref('/docs/dividends/us-15-or-19')}
+      class="underline underline-offset-2 hover:text-slate-700 dark:hover:text-slate-200"
+    >
+      {m.nav_docs_div_usa()}
+    </a>
+    <GroundingLinks {sources} />
+  </div>
+  {#if saveError}
+    <p role="alert" class="mb-3 text-sm text-red-600 dark:text-red-400">
+      {saveError}
+    </p>
+  {/if}
   {#if !showAddForm}
     <div class="mb-3">
       <button
         onclick={() => {
+          saveError = '';
           showAddForm = true;
           editingId = null;
         }}
@@ -119,6 +155,7 @@
                   {#key editingId}
                     <DividendForm
                       initial={row}
+                      defaultYear={sessionYear}
                       initialWithholding={
                         linked(row.id)
                           ? -(linked(row.id)?.amount ?? 0)
@@ -176,6 +213,7 @@
                   <div class="flex gap-1">
                     <button
                       onclick={() => {
+                        saveError = '';
                         editingId = row.id as number;
                         showAddForm = false;
                       }}
