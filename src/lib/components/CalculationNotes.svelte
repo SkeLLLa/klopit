@@ -336,7 +336,7 @@
 {/snippet}
 
 {#snippet noticeItem(notice: CalculationNotice)}
-  {@const content = NOTICE_CONTENT[notice.code]}
+  {const content = $derived(NOTICE_CONTENT[notice.code])}
   <li class="space-y-1.5">
     <p class="font-medium">
       {content.title(years)}

@@ -83,7 +83,7 @@
 
   <div class="space-y-3">
     {#each faqs as { id, question, answer } (id)}
-      {@const guide = guideByFaqId[id]}
+      {const guide = $derived(guideByFaqId[id])}
       <details
         {id}
         class="group scroll-mt-20 rounded-xl border border-slate-200 bg-white shadow-sm transition-colors hover:border-emerald-300 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-emerald-600"

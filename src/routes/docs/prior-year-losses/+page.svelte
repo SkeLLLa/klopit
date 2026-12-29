@@ -77,7 +77,7 @@
   </header>
 
   {#each data.sections as { id, body, items } (id)}
-    {@const section = content.sections[id]}
+    {const section = $derived(content.sections[id])}
     <section {id} class="space-y-3 scroll-mt-20">
       <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
         {section.title}

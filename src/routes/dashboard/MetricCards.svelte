@@ -177,9 +177,9 @@
         </p>
       {/if}
       {#if card.prevValue !== undefined}
-        {@const delta = card.value - card.prevValue}
-        {@const favorable = card.lowerIsBetter ? delta < 0 : delta > 0}
-        {@const neutral = card.color === 'amber'}
+        {const delta = $derived(card.value - card.prevValue)}
+        {const favorable = $derived(card.lowerIsBetter ? delta < 0 : delta > 0)}
+        {const neutral = $derived(card.color === 'amber')}
         <p
           class="mt-1 flex items-center gap-1 text-xs {neutral
             ? 'text-slate-500 dark:text-slate-400'

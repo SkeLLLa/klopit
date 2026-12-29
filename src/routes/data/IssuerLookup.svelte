@@ -72,7 +72,7 @@
     {#if lookup.loading}
       {m.data_issuer_checking()}
     {:else if lookup.issuer}
-      {@const found = lookup.issuer}
+      {const found = $derived(lookup.issuer)}
       <IssuerResult
         issuer={found}
         {currentCountry}

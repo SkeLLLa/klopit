@@ -95,8 +95,8 @@
 
   <div class="columns-1 gap-4 sm:columns-2">
     {#each docsSection?.children ?? [] as child (child.labelKey)}
-      {@const Icon = iconMap[child.icon]}
-      {@const desc = getDescription(child)}
+      {const Icon = $derived(iconMap[child.icon])}
+      {const desc = $derived(getDescription(child))}
       <div
         class="mb-4 break-inside-avoid rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
       >
@@ -135,8 +135,8 @@
           >
             <ul class="space-y-2">
               {#each child.children as sub (sub.labelKey)}
-                {@const SubIcon = iconMap[sub.icon]}
-                {@const subDesc = getDescription(sub)}
+                {const SubIcon = $derived(iconMap[sub.icon])}
+                {const subDesc = $derived(getDescription(sub))}
                 <li>
                   <a
                     href={pageHref(sub.href)}
