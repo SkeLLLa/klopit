@@ -7,6 +7,9 @@
 
   const content = $derived(data.content);
 
+  // Sources of `content.faqPairs`, by position.
+  const faqKeys = [[], ['kis588488'], []];
+
   $effect(() => {
     pageTitle.set(content.pageTitle);
   });
@@ -101,6 +104,23 @@
       {/if}
     </section>
   {/each}
+
+  <section id="faq" class="space-y-4 scroll-mt-20">
+    <h2 class="text-xl font-semibold text-slate-900 dark:text-slate-100">
+      {content.faqTitle}
+    </h2>
+    {#each content.faqPairs as item, index (item.q)}
+      <div class="space-y-1">
+        <h3 class="text-base font-semibold text-slate-800 dark:text-slate-200">
+          {item.q}
+        </h3>
+        <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+          {item.a}
+          {@render citations(faqKeys[index])}
+        </p>
+      </div>
+    {/each}
+  </section>
 
   <section class="space-y-3">
     <h2

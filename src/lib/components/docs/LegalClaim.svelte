@@ -17,9 +17,9 @@
   let { body, sources, keys, title, class: className = '' }: Props = $props();
 
   const defaultTitles = {
-    en: 'Legal claim',
-    pl: 'Teza prawna',
-    uk: 'Правова теза',
+    en: 'In short',
+    pl: 'W skrócie',
+    uk: 'Коротко',
   } as const;
 
   const claimTitle = $derived(title ?? defaultTitles[getLocale()]);
@@ -36,9 +36,9 @@
       <Scale size={16} />
     </span>
     <div class="min-w-0 flex-1 space-y-2">
-      <h2 class="text-sm font-semibold text-slate-900 dark:text-slate-100">
+      <p class="text-sm font-semibold text-slate-900 dark:text-slate-100">
         {claimTitle}
-      </h2>
+      </p>
       <p class="text-sm leading-relaxed text-slate-700 dark:text-slate-300">
         {body}
         <GroundingLinks {sources} {keys} />
