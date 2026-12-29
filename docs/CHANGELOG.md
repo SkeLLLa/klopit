@@ -1,3 +1,17 @@
+## [1.27.0](https://github.com/SkeLLLa/klopit/compare/v1.26.3...v1.27.0) (2026-12-29)
+
+### 🛠 Fixes
+
+* handle IBKR position flips and shorts open during a merger ([9cb1366](https://github.com/SkeLLLa/klopit/commit/9cb13660c48b354c55678939cc8422f4925f2b14))
+
+### 🚀 Features
+
+* support IBKR short sales and import borrow fees ([e8c4db4](https://github.com/SkeLLLa/klopit/commit/e8c4db4677db182087c3eb084c832aa54a0ef7c6))
+
+### 🧾 Other
+
+* **deps-dev:** bump the all-minor-patch group with 5 updates ([d0ffad3](https://github.com/SkeLLLa/klopit/commit/d0ffad304c928221e92aeaa413f1624a6cfd5a38))
+
 ## [1.26.3](https://github.com/SkeLLLa/klopit/compare/v1.26.2...v1.26.3) (2026-12-14)
 
 ### 🛠 Fixes
