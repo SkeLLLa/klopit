@@ -66,9 +66,10 @@ export interface Trade {
   /**
    * Broker-reported position effect (IBKR Trades `Code`: O = opening, C =
    * closing). A sell marked `open` starts a short position; a buy marked
-   * `close` covers one. Absent when the broker/row does not say.
+   * `close` covers one. `close-open` closes the whole position and opens the
+   * opposite one with the rest. Absent when the broker/row does not say.
    */
-  positionEffect?: 'open' | 'close' | undefined;
+  positionEffect?: 'open' | 'close' | 'close-open' | undefined;
   /** Origin of this trade; absent means regular trade. */
   source?: TradeSource | undefined;
   /**
@@ -354,6 +355,8 @@ export interface TradeResult {
   costPln: number;
   /** Sell commission in PLN, already included in costPln (unset for non-sells). */
   sellCommissionPln?: number | undefined;
+  /** Cover buy commission in PLN, already included in costPln; set with `short`. */
+  coverCommissionPln?: number | undefined;
   gainLossPln: number;
   rateUnavailable: boolean;
   /** A FIFO lot consumed by this sell had no NBP rate; its cost was counted as 0. */
@@ -606,6 +609,11 @@ export interface TaxSummary {
    * form is a draft.
    */
   unmatchedShortCoverCount: number;
+  /**
+   * Short positions open when their instrument merged in the tax year. Their
+   * result is not calculated, so the form is a draft.
+   */
+  mergedShortCount: number;
 }
 
 /**

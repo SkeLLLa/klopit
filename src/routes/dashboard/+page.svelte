@@ -295,6 +295,13 @@
                   quantity: String(warning.quantity),
                   date: formatDate(warning.before),
                 })}
+              {:else if warning.kind === 'short-position-merger'}
+                {m.import_warning_short_position_merger({
+                  symbol: warning.instrument,
+                  account: formatAccount(warning.account),
+                  quantity: String(warning.quantity),
+                  date: formatDate(warning.date),
+                })}
               {:else if warning.kind === 'short-position-open'}
                 {m.import_warning_short_position_open({
                   symbol: warning.instrument,

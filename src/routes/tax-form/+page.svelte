@@ -59,6 +59,8 @@
   const unassignedOverlapCount = $derived(taxSummary?.unassignedOverlapCount ?? 0);
   // Buy trades closing a short whose opening short sale is not in this session.
   const unmatchedShortCoverCount = $derived(taxSummary?.unmatchedShortCoverCount ?? 0);
+  // Shorts open when their instrument merged; their result is not calculated.
+  const mergedShortCount = $derived(taxSummary?.mergedShortCount ?? 0);
   const incomplete = $derived(isTaxFormIncomplete(taxSummary));
   const stale = $derived(
     isSessionStale({
@@ -309,6 +311,18 @@
               <div>
                 <p class="font-medium">{m.tax_form_unmatched_short_cover_title()}</p>
                 <p>{m.tax_form_unmatched_short_cover_body({ count: unmatchedShortCoverCount })}</p>
+                <a
+                  href={localizeHref('/data')}
+                  class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"
+                >
+                  {m.nav_data()}
+                </a>
+              </div>
+            {/if}
+            {#if mergedShortCount > 0}
+              <div>
+                <p class="font-medium">{m.tax_form_merged_short_title()}</p>
+                <p>{m.tax_form_merged_short_body({ count: mergedShortCount })}</p>
                 <a
                   href={localizeHref('/data')}
                   class="mt-1 inline-block text-xs font-medium text-red-700 hover:underline dark:text-red-300"

@@ -230,5 +230,8 @@ function buildSummary(args: {
     unmatchedShortCoverCount: args.carryInWarnings.filter(
       (w) => w.kind === 'short-cover-unmatched',
     ).length,
+    mergedShortCount: args.carryInWarnings.filter(
+      (w) => w.kind === 'short-position-merger',
+    ).length,
   };
 }

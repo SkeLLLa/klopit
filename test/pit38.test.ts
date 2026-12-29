@@ -31,6 +31,7 @@ function makeSummary(overrides: Partial<TaxSummary> = {}): TaxSummary {
     inconsistentCarryInCount: 0,
     unassignedOverlapCount: 0,
     unmatchedShortCoverCount: 0,
+    mergedShortCount: 0,
     ...overrides,
   };
 }
