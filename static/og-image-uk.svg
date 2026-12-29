@@ -95,7 +95,7 @@
     x="280" y="416"
     font-family="Onest, system-ui, sans-serif"
     font-size="19" fill="#475569"
-  >Імпортуйте дані брокера · Перевірте FIFO і курси НБП · Згенеруйте PIT-38</text>
+  >Імпортуйте дані брокера · Перевірте FIFO і курси NBP · Згенеруйте PIT-38</text>
 
   <!-- ── Divider ── -->
   <line x1="80" y1="450" x2="640" y2="450" stroke="#1E293B" stroke-width="1.5"/>
