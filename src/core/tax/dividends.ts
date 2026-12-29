@@ -345,15 +345,19 @@ function computeEvent(input: ComputeArgs): DividendResult {
     warnings.push({ kind: 'wht-net-refund' });
   }
 
+  const creditCapRate = getDividendCreditCapRate({
+    country,
+    year: first.eventDate.getFullYear(),
+  });
+
   // W-8BEN lapse (withheld rate above treaty rate). W-8BEN is a US form, so it
   // cannot lapse for an ADR whose issuer is not US.
   const isNonUsAdr = divRows.some((leg) => leg.row.isAdr) && country !== 'US';
   if (taxableAmountOriginal > 0 && withholdingTaxOriginal > 0) {
     const withheldRate = withholdingTaxOriginal / taxableAmountOriginal;
-    const treatyRate = getDividendCreditCapRate({ country });
     const tolerance = 0.005; // ±0.5% tolerance for rounding
 
-    if (withheldRate > treatyRate + tolerance) {
+    if (withheldRate > creditCapRate + tolerance) {
       if (isPil) {
         warnings.push({ kind: 'pil-excess-not-credited' });
       } else if (!isNonUsAdr) {
@@ -366,7 +370,6 @@ function computeEvent(input: ComputeArgs): DividendResult {
     warnings.push({ kind: 'pil-substitute' });
   }
 
-  const creditCapRate = getDividendCreditCapRate({ country });
   const deductibleWithholdingPln = Math.min(
     withholdingTaxPln,
     amountPln * creditCapRate,
@@ -867,7 +870,10 @@ export function calculateDividends(
       exchangeRate: sample.rate,
       rateUnavailable: legs.some((leg) => leg.rateUnavailable),
       country,
-      creditCapRate: getDividendCreditCapRate({ country }),
+      creditCapRate: getDividendCreditCapRate({
+        country,
+        year: date.getFullYear(),
+      }),
       deductibleWithholdingPln: 0,
       taxPlnGross: 0,
       taxToPayPln: 0,

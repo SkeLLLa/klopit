@@ -76,6 +76,11 @@
   let pickerValue = $state(seed?.date ? dateToPickerValue(seed.date) : '');
   let amount = $state(seed?.amount?.toString() ?? '');
   let currency = $state(seed?.currency ?? 'USD');
+  // The treaty cap depends on the payment year; before a date is entered, use
+  // the session year.
+  const rateYear = $derived(
+    parsedDate?.getFullYear() ?? defaultYear ?? new Date().getFullYear(),
+  );
   let withholding = $state(untrack(() => initialWithholding)?.toString() ?? '');
   let country = $state('');
   let countryInfo = $state<DividendCountryInfo | null>(null);
@@ -387,7 +392,7 @@
       <p>
         {m.data_dividend_country_known({
           country: countryInfo.country,
-          rate: `${(getDividendCreditCapRate({ country: countryInfo.country }) * 100).toFixed(0)}%`,
+          rate: `${(getDividendCreditCapRate({ country: countryInfo.country, year: rateYear }) * 100).toFixed(0)}%`,
         })}
         {#if countryInfo.source === 'override'}
           {m.data_dividend_country_hint({

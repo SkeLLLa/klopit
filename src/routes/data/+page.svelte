@@ -360,7 +360,10 @@
         {/snippet}
       </DataTabs>
 
-      <CountryMappingTable sessionId={activeSession.id} />
+      <CountryMappingTable
+        sessionId={activeSession.id}
+        sessionYear={activeSession.year}
+      />
 
       <DeleteConfirm
         message={m.data_delete_session_confirm()}
